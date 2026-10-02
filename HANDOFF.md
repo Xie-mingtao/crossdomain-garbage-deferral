@@ -53,6 +53,13 @@
 - **git init + 首次提交**：必须在跑真实数据前完成（否则首批真实产物的 `meta_code_commit` 永久无效）。当前 `code_commit()` 仍返回 `nogit`。
 - Colab T4 / Kaggle 手机验证账号状态（学生核对）→ 回填 `docs\16 §2.3`；数据集下载定 W1 第一天（10-05）。
 
+### 5. 仓库行尾一致性修复（本轮自查发现）
+
+- **现象**：`snapshot.py create` 报出 "142 files changed, 79481 insertions(+), 79481 deletions(-)" 的完美对称假 diff。
+- **根因**：工作区文件为 CRLF、历史 blob 为 LF（首次提交时系统 `core.autocrlf=true` 生效），而 repo-local `.git/config` 为 `core.autocrlf=false`；`git status` 仅靠索引 stat 缓存维持“干净”，任何重哈希（touch、`git add -A`、快照脚本的临时索引）都会暴露 142 文件行尾假改动。
+- **修复**：`git config core.autocrlf true`（repo-local，与系统默认一致）；`git add -A` 刷新索引后 `git diff --cached`、`git diff HEAD` 均为空，status 对 touch 稳定。
+- **影响**：修复后快照树与 HEAD 同口径（LF），`snapshot.py diff/create` 不再出现行尾噪声；首个快照 `20261002T152712Z` 为修复前 CRLF 树（与当时磁盘逐字节一致，保留作历史），本轮收尾快照为修复后树。
+
 ## 本轮裁决：E-002 → 方案 A（已落文档，无阻塞）
 
 **结论**：保留 §6.1 的 kept-set 公式（不改定义、不加 running-max）。§13.4 的 A4 期望值 0.03125 属"有效排序"场景，已改标注并补齐三个夹具（Codex 已独立复算）：
@@ -87,6 +94,7 @@
 - **pyparsing 必须钉 3.1.2**：3.2.3 新构建会让 matplotlib 抛 `PyparsingDeprecationWarning`，被 `pytest.ini` 的 `error::DeprecationWarning` 判为失败；
 - **ONNX 导出依赖 `onnxscript`**（torch 2.14 新导出路径必需；缺则 `ModuleNotFoundError`）；已写入 `requirements-local.txt`；
 - **toolbox 0.1.1 口径差异**：无分类 ECE、无 risk/coverage API，仅趋势核对；
+- **Git 行尾**：repo-local 已钉 `core.autocrlf=true`（blob=LF、工作区=CRLF）；**勿改回 false**，否则 `git status` 仅靠 stat 缓存维持干净，touch 即出现 142 文件假 EOL diff（见上节 5）；
 - 训练只能在 Colab / Kaggle；概率不落盘；`artifacts\` 与 `data\raw\` 只读；工作区历史资产（`raw\`、`txt\`、`oa\`、`.snapshots\`、`tools\` 历史脚本）勿动；图表一律脚本生成。
 
 ## 下一步（W1，10-05 起）
