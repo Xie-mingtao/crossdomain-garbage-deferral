@@ -82,14 +82,16 @@
 
 ## 已知约束与坑（勿踩；全文见 docs\08）
 
-- **user-site 双环境**：numpy / matplotlib / pandas / pillow 与 Anaconda 副本并存（`ENABLE_USER_SITE: True`）；**D13 已决：W1 迁独立 conda env `wood`**（步骤与三项验收见 docs\08 §6.1）；迁移完成前若遇诡异 import / ABI 错误先查这里；
+- ~~**user-site 双环境**~~：**已消除**（D13 执行完成，2026-10-02）——当前统一用 `envs\wood`，其 `ENABLE_USER_SITE=False`；base 仍会解析到 user-site，**不要用 base 跑验收**（证据见 docs\17 §7）；
+- **pytest 的临时目录**：本机环境对 `Path.mkdir(mode=0o700)` 建的目录不可写，故 pytest 必须显式给 `--basetemp`（推荐 `--basetemp=D:\wood\.pytest_tmp`，已入 .gitignore）；默认 tmp 路径会导致收集期大量 ERROR；
+- **pyparsing 必须钉 3.1.2**：3.2.3 新构建会让 matplotlib 抛 `PyparsingDeprecationWarning`，被 `pytest.ini` 的 `error::DeprecationWarning` 判为失败；
 - **ONNX 导出依赖 `onnxscript`**（torch 2.14 新导出路径必需；缺则 `ModuleNotFoundError`）；已写入 `requirements-local.txt`；
 - **toolbox 0.1.1 口径差异**：无分类 ECE、无 risk/coverage API，仅趋势核对；
 - 训练只能在 Colab / Kaggle；概率不落盘；`artifacts\` 与 `data\raw\` 只读；工作区历史资产（`raw\`、`txt\`、`oa\`、`.snapshots\`、`tools\` 历史脚本）勿动；图表一律脚本生成。
 
 ## 下一步（W1，10-05 起）
 
-0. **环境迁移（D13，第一天）**：按 docs\08 §6.1 建独立 conda env `wood`，过四项验收（解释器/numpy 路径指向 env、`env_check`、`crossval_toolbox`、ONNX 往返自检、`pytest tests -q` 期望 **196 passed 起**）；完成后在 docs\17 **追加**新证据节（base 节保留为历史）；
+0. ~~环境迁移（D13）~~ → **已完成 2026-10-02**（四项验收全过，`pytest` **208 passed**，证据 docs\17 §7）；~~git init~~ → **已完成**（基线提交 `a0f72cb`，工作区干净）。**W1 第一天只剩数据与账号两件事**；
 1. 数据下载 + 许可回填（docs\16 手册；RealWaste = CC BY 4.0）；跑 C1（`data.prepare`）与 C2（`data.validate`），产出首个 `mapping_report.md`；
 2. 训练平台：Colab 主 + Kaggle 备（D2）；Kaggle 手机验证第一天完成；账号状态回填 docs\16 §2.3；
 3. 首个真实 seed 训练与导出（C3/C4 → C5/C6/C7），随后 E1–E5 主实验按 docs\00 §9 推进。
@@ -98,9 +100,10 @@
 - Colab / Kaggle 账号状态：待学生确认（W1 第一天落实 Kaggle 手机验证）；
 - RealWaste 实际规模：W1 下载后按 docs\16 核对并回填 `mapping_report.md`。
 
-## 待学生确认（本轮遗留）
+## 待学生确认 / 待外部回填
 
-1. ~~是否在 W1 迁移到独立 conda env~~ → **已决（D13）：W1 第一天迁移 `wood`**；若希望现在立刻迁移（0.5 天）也可以，需学生发口令；
-2. Colab / Kaggle 账号状态：**学生验证中**（W1 第一天需完成 Kaggle 手机验证并回填 docs\16 §2.3）；
-3. DeepSeek 的角色：默认**转为独立评审**（见上节）；若继续参与实现，请指定互斥的写集；
-4. `git init`（D3）是否现在执行：当前 `D:\wood` 尚无 `.git`，`code_commit()` 返回 `nogit`（不影响功能，影响溯源字段）。
+1. ~~迁移 conda env `wood`~~ → ✅ 已完成（2026-10-02）；
+2. ~~`git init`（D3）~~ → ✅ 已完成（基线提交 `a0f72cb`；此后 `code_commit()` 返回真实哈希，产物溯源字段生效）；
+3. Colab / Kaggle 账号状态：**学生验证中**（W1 第一天需完成 Kaggle 手机验证并回填 docs\16 §2.3）；
+4. RealWaste 许可条款与规模：W1 下载后核对并回填 `mapping_report.md` / docs\16；
+5. DeepSeek 的角色：默认**转为独立评审**（见上节）；若继续参与实现，请指定互斥的写集。
