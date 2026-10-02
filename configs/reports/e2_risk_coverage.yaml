@@ -1,0 +1,25 @@
+# M09 报告示例：E2 风险–覆盖率曲线 + E5 预算–精度曲线 + 可靠性图
+report_id: e2_risk_coverage
+title: "跨域风险–覆盖率与预算–精度（合成夹具示例）"
+figures:
+  - id: F2_rc_msp_vs_ens
+    type: risk_coverage
+    runs:
+      - {method: msp, seed: 0, ts_setting: none}
+      - {method: ens, seed: 0, ts_setting: none}
+    split: tgt_test
+  - id: F5_1_budget_accuracy
+    type: budget_accuracy
+    runs:
+      - {method: msp, seed: 0, ts_setting: none}
+      - {method: ens, seed: 0, ts_setting: none}
+    split: tgt_test
+    budgets: [0.05, 0.10, 0.20, 0.30, 0.50]
+tables:
+  - id: T5_1_budget_acc
+    type: budget_accuracy
+    runs:
+      - {method: msp, seed: 0, ts_setting: none}
+      - {method: ens, seed: 0, ts_setting: none}
+    split: tgt_test
+    budgets: [0.05, 0.10, 0.20, 0.30, 0.50]

@@ -1,0 +1,20 @@
+﻿Wong Kok Sheik	1713159	Koksheik Wong | papers=190 | h=30 | 
+Raphael Phan	145016295	R. C. Phan | papers=163 | h=34 | 
+Vishnu Monn Baskaran	34287833	V. M. Baskaran | papers=86 | h=14 | 
+Chee Ming Ting	40218449	C. Ting | papers=100 | h=21 | 
+Lay Ki Soon	47247517	Lay-Ki Soon | papers=97 | h=15 | 
+Chern Hong Lim	1852119	C. Lim | papers=25 | h=8 | 
+Huey Fang Ong	2501102255	Fang-Ong Huey | papers=16 | h=6 | 
+Ganesh Krishnasamy	3316885	G. Krishnasamy | papers=35 | h=7 | 
+Wern Han Lim	8131385	W. Lim | papers=15 | h=3 | 
+Mei Kuan Lim	2267521715	Mei-Kuan Lim | papers=25 | h=8 | 
+Fuad Noman	51466331	Fuad M. Noman | papers=44 | h=12 | School of Information Technology, Monash University Malaysia
+Arghya Pal	50200698	Arghya Pal | papers=82 | h=12 | 
+Asad Malik	31144325	A. Malik | papers=138 | h=29 | 
+Geong Sen Poh	2027194	G. Poh | papers=49 | h=15 | 
+Nik Nailah Abdullah	2029223	N. Abdullah | papers=30 | h=6 | 
+Muhammad Fermi Pasha	1801924	M. Pasha | papers=83 | h=20 | 
+Su Wei Tan	2277142095	S. Tan | papers=3 | h=2 | 
+Chee Keong Tan	3638345	Chee-Keong Tan | papers=66 | h=17 | 
+Junn Yong Loo	152361175	J. Loo | papers=38 | h=9 | 
+Wai Peng Wong	46687918	W. Wong | papers=88 | h=30 | 

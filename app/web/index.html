@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨域图像识别 · 过度自信与选择性弃权演示（研究原型）</title>
+<style>
+  :root { --bg:#0f1420; --panel:#1a2233; --line:#2c3852; --text:#e8edf7; --dim:#94a3b8;
+          --accent:#4da3ff; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0 0 4px; font-size:18px; }
+  header p { margin:0; color:var(--dim); font-size:12.5px; }
+  .banner { margin:12px 24px 0; padding:8px 12px; border:1px solid #7c5c11; border-radius:8px;
+            background:#2a2310; color:#f6d67a; font-size:12.5px; }
+  main { display:grid; grid-template-columns:minmax(320px,440px) 1fr; gap:16px; padding:16px 24px 32px; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 10px; font-size:14px; color:var(--dim); font-weight:600; }
+  #drop { border:1.5px dashed #3b4a68; border-radius:10px; padding:28px 12px; text-align:center;
+          color:var(--dim); cursor:pointer; transition:.15s; }
+  #drop.hover { border-color:var(--accent); color:var(--accent); background:#16233a; }
+  #preview { max-width:100%; max-height:300px; border-radius:8px; display:none; margin-top:10px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px;
+         padding:7px 0; border-bottom:1px dashed #26324a; font-size:13.5px; }
+  .row:last-child { border-bottom:none; }
+  .k { color:var(--dim); }
+  .v { font-variant-numeric:tabular-nums; text-align:right; }
+  .bar { height:10px; background:#0d1524; border-radius:5px; overflow:hidden; margin-top:4px; }
+  .bar > i { display:block; height:100%; background:var(--accent); width:0%; transition:.25s; }
+  .bar.cal > i { background:var(--ok); }
+  .bignum { font-size:30px; font-weight:700; }
+  .tag { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:600; }
+  .tag.accept { background:#0c2f23; color:var(--ok); border:1px solid #1d6b4e; }
+  .tag.defer  { background:#2f2710; color:var(--warn); border:1px solid #8a6a12; }
+  .tag.unknown{ background:#331717; color:var(--bad); border:1px solid #8a2f2f; }
+  button { background:var(--accent); color:#06101f; border:0; border-radius:8px; padding:10px 18px;
+           font-weight:700; cursor:pointer; font-size:14px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  select { background:#0d1524; color:var(--text); border:1px solid var(--line); border-radius:8px;
+           padding:9px 10px; font-size:13.5px; }
+  #err { color:var(--bad); font-size:13px; min-height:18px; margin-top:8px; }
+  details { margin-top:10px; color:var(--dim); font-size:12.5px; }
+  pre { white-space:pre-wrap; word-break:break-all; background:#0d1524; border-radius:8px;
+        padding:10px; font-size:12px; color:#cbd5e1; }
+  .muted { color:var(--dim); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>跨域图像识别 · 过度自信与选择性弃权演示（研究原型）</h1>
+  <p>上传一张图片，查看：预测类别 / 原始置信度 vs 温度校准置信度 / 不确定性分数 / 是否转人工复核。</p>
+</header>
+<div class="banner">研究原型：仅用于论文实验与答辩演示，不作为实际投放指导；类别集合固定为 TrashNet 六类。</div>
+
+<main>
+  <section class="card">
+    <h2>① 输入</h2>
+    <div id="drop">点击选择图片，或拖拽到此处<br><span class="muted">jpg / png</span></div>
+    <input type="file" id="file" accept="image/png,image/jpeg" hidden>
+    <img id="preview" alt="上传图片预览">
+    <div style="display:flex; gap:10px; align-items:center; margin-top:12px;">
+      <select id="method" title="请求 method；服务端仅部署配置中的方法">
+        <option value="msp">method = msp（默认）</option>
+        <option value="mcd">method = mcd</option>
+        <option value="ens">method = ens</option>
+      </select>
+      <button id="go" disabled>开始推理</button>
+    </div>
+    <div id="err"></div>
+  </section>
+
+  <section class="card">
+    <h2>② 模型输出</h2>
+    <div id="empty" class="muted">等待推理……</div>
+    <div id="result" style="display:none">
+      <div class="row"><span class="k">预测类别</span>
+        <span class="v"><span class="bignum" id="cls">–</span> <span id="clsEn" class="muted"></span></span></div>
+      <div class="row"><span class="k">弃权决策</span><span class="v"><span id="decision" class="tag">–</span></span></div>
+      <div class="row"><span class="k">决策原因</span><span class="v" id="reason">–</span></div>
+      <div class="row" style="display:block">
+        <div style="display:flex; justify-content:space-between">
+          <span class="k">原始置信度（未校准）</span><span class="v" id="rawv">–</span></div>
+        <div class="bar"><i id="rawbar"></i></div>
+      </div>
+      <div class="row" style="display:block">
+        <div style="display:flex; justify-content:space-between">
+          <span class="k">校准置信度（温度缩放 T=<span id="T">–</span>）</span><span class="v" id="calv">–</span></div>
+        <div class="bar cal"><i id="calbar"></i></div>
+      </div>
+      <div class="row"><span class="k">不确定性分数（<span id="scoreName">–</span>，越大越该复核）</span>
+        <span class="v" id="score">–</span></div>
+      <div class="row"><span class="k">预测熵（nat）</span><span class="v" id="entropy">–</span></div>
+      <div class="row"><span class="k">弃权阈值 / OOD 熵阈值</span><span class="v" id="thr">–</span></div>
+      <div class="row"><span class="k">预计人工复核占比</span><span class="v" id="budget">–</span></div>
+      <div class="row"><span class="k">耗时（预处理 / 推理 / 总计 ms）</span><span class="v" id="timing">–</span></div>
+      <details><summary>原始响应 JSON（可溯源）</summary><pre id="json"></pre></details>
+    </div>
+    <details open><summary>模型卡摘要（GET /model_card）</summary><pre id="card">加载中……</pre></details>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const CN = { cardboard:"纸板", glass:"玻璃", metal:"金属", paper:"纸张", plastic:"塑料", trash:"其他垃圾" };
+let currentFile = null;
+let cardData = null;
+
+const drop = $("drop"), fileInput = $("file"), preview = $("preview"), go = $("go");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("hover"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("hover"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault(); drop.classList.remove("hover");
+  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", () => fileInput.files.length && setFile(fileInput.files[0]));
+function setFile(f) {
+  if (!f.type.startsWith("image/")) { showErr("仅支持 jpg / png 图片"); return; }
+  currentFile = f; showErr("");
+  preview.src = URL.createObjectURL(f); preview.style.display = "block";
+  go.disabled = false;
+}
+function showErr(msg) { $("err").textContent = msg || ""; }
+
+async function loadCard() {
+  try {
+    const r = await fetch("/model_card"); const j = await r.json();
+    cardData = j;
+    $("card").textContent = JSON.stringify({
+      run_id: j.run_id, method: j.method, backbone: j.backbone, ts_setting: j.ts_setting,
+      T: j.T, image_size: j.image_size, model_loaded: j.model_loaded,
+      deferral: j.deferral, evaluation_summary: j.evaluation_summary,
+      known_limitations: j.known_limitations,
+    }, null, 2);
+  } catch (e) { $("card").textContent = "model_card 加载失败：" + e; }
+}
+
+go.addEventListener("click", async () => {
+  if (!currentFile) return;
+  go.disabled = true; showErr(""); $("empty").style.display = "none";
+  $("result").style.display = "block";
+  const fd = new FormData();
+  fd.append("image", currentFile);
+  fd.append("method", $("method").value);
+  try {
+    const r = await fetch("/predict", { method:"POST", body:fd });
+    const j = await r.json();
+    if (!r.ok) { $("result").style.display = "none"; $("empty").style.display = "block";
+                 showErr(`HTTP ${r.status} ${j.error?.code || ""}：${j.error?.message || ""}`); return; }
+    render(j);
+  } catch (e) { showErr("请求失败：" + e); }
+  finally { go.disabled = false; }
+});
+
+function render(j) {
+  const p = j.prediction, u = j.uncertainty, d = j.deferral, t = j.timing;
+  const unknown = p.class_name === "unknown";
+  $("cls").textContent = unknown ? "拒识" : (CN[p.class_name] || p.class_name);
+  $("clsEn").textContent = unknown ? "(unknown)" : p.class_name;
+  const tag = $("decision");
+  tag.textContent = { accept:"自动通过", defer:"转人工复核" }[d.decision] || d.decision;
+  tag.className = "tag " + (unknown ? "unknown" : d.decision);
+  $("reason").textContent = d.reason || "—";
+  $("rawv").textContent = (p.confidence_raw * 100).toFixed(2) + "%";
+  $("calv").textContent = (p.confidence_calibrated * 100).toFixed(2) + "%";
+  $("rawbar").style.width = (p.confidence_raw * 100).toFixed(1) + "%";
+  $("calbar").style.width = (p.confidence_calibrated * 100).toFixed(1) + "%";
+  $("T").textContent = (j.model.T ?? 1).toFixed(4);
+  $("scoreName").textContent = u.score_name;
+  $("score").textContent = u.score.toFixed(4);
+  $("entropy").textContent = u.entropy.toFixed(4);
+  $("thr").textContent = d.threshold.toFixed(2) + " / " + (cardData?.deferral?.entropy_threshold ?? "–");
+  $("budget").textContent = d.estimated_review_budget_used_pct == null
+    ? "未回填（E5 实验后）" : d.estimated_review_budget_used_pct + "%";
+  $("timing").textContent = `${t.preprocess_ms.toFixed(1)} / ${t.inference_ms.toFixed(1)} / ${t.total_ms.toFixed(1)}`;
+  $("json").textContent = JSON.stringify(j, null, 2);
+}
+
+loadCard();
+</script>
+</body>
+</html>

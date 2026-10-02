@@ -1,0 +1,106 @@
+# HANDOFF —— 状态交接（接手方开工前必读）
+
+- 更新时间：2026-10-02（W1 前实现收口：**M01–M13 + M10/M11/M12 应用层全部落地，208 用例全绿**；docs\04 v1.3-frozen 记录 E-003；**评审 08 的 P1–P4 已全部落地**（OOD CI 修复 + 分层 bootstrap 入规范 + T1 低支撑标注 + docstring 对齐）；**D13 已执行**并新增 docs\17 §7 环境证据）
+- 当前阶段：**W1 前的全部可本机实现已完成**；下一档 **W1（10-05）开工**——等真实数据（TrashNet/RealWaste）与 Colab/Kaggle 训练
+
+## 当前状态
+
+| 项 | 状态 |
+| --- | --- |
+| `docs\00_项目总方案.md` | ✅ v1.0.1-frozen |
+| `docs\01_文档清单与优先级.md` | ✅ v1.2（04→v1.3、07→v1.2、09 完成） |
+| `docs\04_接口契约.md` | ✅ v1.3-frozen（E-001/E-002/E-003；温度解析规则；batch 扩展码） |
+| `docs\07_评价指标与统计规范.md` | ✅ v1.2-frozen（kept-set/`queue_error`/`k_support`；AURC 已知限制） |
+| `docs\08_可复现性手册.md` | 🟡 v0.2-draft（M13 冒烟、M10 自检、E7 基准；W2 初版 / W8 定稿） |
+| `docs\09_测试与验收方案.md` | ✅ v1.0（C1–C12 + Gate 1 判据 + 边界清单） |
+| `docs\15/16/17`、`requirements-local.txt` | ✅ 已冻结/已核实；**17 已追加 §7（conda env `wood` 迁移证据）**，§1–§6 保留为 base 历史；`requirements-local.txt` 顶部改为当前生效环境 = `envs\wood` |
+| `DECISIONS.md` | ✅ D1–D13 + O1–O6 全已决；E-001/E-002/E-003 已入变更记录区 |
+| `analysis\lib\` | ✅ probs/calibration/selective/ood/stats（kept-set、float64、自然对数）；**`stats.bootstrap_ci_stratified` 为两样本指标唯一入口**（docs\07 §12.1） |
+| `analysis\validate_artifact.py` + `fixtures.py` | ✅ M05（V1–V11 + `content_digest` + 12 种破坏注入） |
+| `analysis\temperature.py` / `metrics.py` / `stats.py` / `report.py` | ✅ M06–M09（T1–T8；长表指标 + CI；配对 bootstrap；图/表/报告 + provenance） |
+| `data\prepare.py` / `validate.py` | ✅ M01/M02（CLI config 化；manifest 语义修复；D1–D10 复验） |
+| `train\finetune.py` / `export_logits.py` | ✅ M03/M04（CPU 冒烟；mcd 复用；内置校验 + 隔离；ONNX 导出） |
+| `app\serve.py` + `app\web\index.html` | ✅ M10/M11（§7 REST + 单页前端；tests/app 覆盖 A1–A5 与错误码） |
+| `tools\run_smoke.py` / `bench_onnx.py` | ✅ M13 端到端冒烟（1 图 + 1 报告）；E7 效率基准（M07 同 schema） |
+| `tests\` | ✅ **208 用例全绿**（analysis 136 + app 26 + data 35 + train 11）；base 与 `envs\wood` 双侧复现 |
+
+## 本轮（评审 08 落地 + D13 迁移）——已完成，无阻塞
+
+### 1. P1（阻塞级）已修：OOD 指标 bootstrap CI 恒为 `null`
+
+- **根因**：`analysis\metrics.py` 把 `id_scores(300)` 与 `ood_scores(120)` 传给同一个 `_bootstrap_ci`，该函数按**第一个数组长度**生成一套索引套到所有数组 → 1000 次全部 `IndexError` → 被 `except` 吞成 NaN → 返回 `(None, None)`。
+- **修复**：新增 `analysis\lib\stats.bootstrap_ci_stratified`（每层独立重采样后拼接），两处 OOD 调用改用它；`_bootstrap_ci` 增**长度一致性守卫**（不再静默）+ 异常计数；`meta.bootstrap_errors = {count, first_error}`；**关键指标 CI=null 时 CLI 与冒烟打印 WARN**（docs\09 §10）。
+- **实测**（C11 冒烟，300 ID/120 OOD、seed 0、1000 次）：`auroc` CI95 = **[0.4465159722222222, 0.5658552083333332]**，与 DeepSeek 独立复算的 [0.446516, 0.565855] **逐位一致**；`fpr@95tpr` CI95 = [0.97, 0.9966666666666667]；`bootstrap_errors.count = 0`。
+- 回归固化：`tests\analysis\test_metrics.py::TestOODBootstrapCI::test_stratified_ci_matches_reviewed_snapshot`（按 1e-12 冻结上述数值）。
+
+### 2. P2-P4 已落地
+
+- **P2（规范）**：`docs\07 §12.1` 增硬规则——两样本指标（AUROC、FPR@95TPR）**必须分层重采样**，禁止对合并数组套同一套索引（长度不同必越界，长度相同也破坏类结构）。
+- **P3（文字）**：`train\export_logits.py` 模块 docstring 同步实现——索引写 `{out_dir}/index.csv`；隔离区按 `_quarantine_dir_for(out_dir)` 判定（默认 `artifacts/runs` → 契约 §6.3 的 `artifacts/_quarantine/`；自定义 `out_dir`（冒烟/CI）→ `out_dir/_quarantine/`，避免污染正式产物目录）。
+- **P3（核对）**：`analysis\report.py` 的 T1 主表已带 `k_support` / `low_support` / `flag` 三列，`low_support=true` 行标 `†`，并输出表注"† k_support < 30，仅作参考，不作结论性表述"。冒烟实例：`coverage@95acc = 0.0033`、`k_support = 1`，行内已标 `†`。
+- **附带修复**：`tools\crossval_toolbox.py` 的 A4 期望值仍是 E-002 之前的写法（拿坏排序夹具断言 0.03125）→ 迁移验收时暴露为 FAIL；已切成 A4（0.03125，有效排序）/ A4b（0.6145833，坏排序）/ A4c（0.8541667，最差排序）。
+
+### 3. D13 已执行：conda env `wood`
+
+- 解释器 `C:\Users\13399\anaconda3\envs\wood\python.exe`（py3.13.16）+ `PYTHONNOUSERSITE=1`/`PIP_USER=0`（写进 env config vars）；`numpy.__file__` 指向 `envs\wood`，**坑 1 已消除**。
+- 四项验收全过：`env_check` / `crossval_toolbox`（全 PASS）/ `check_onnx_roundtrip`（概率偏差 **1.490e-08**）/ `pytest`（**208 passed**，28.3 s）。
+- 与 base 数值逐位一致（冒烟 acc 0.6733、aurc 0.1016/0.1048、msp-vs-mcd delta -0.7241 CI [-0.7760, -0.6700]）。
+- 迁移中发现的两个真实问题（已修）：① base 侧 `PYTHONNOUSERSITE=1` 后 `import onnx` 失败（protobuf gencode 6.31.1 vs runtime 5.29.3）——即坑 1 的又一例证，`wood` 内装 `protobuf==6.33.0` 消除；② pyparsing 3.2.3 新构建 × matplotlib 3.10.6 抛 `PyparsingDeprecationWarning`，被 `pytest.ini` 判为错误 → 钉 `pyparsing==3.1.2`（不放宽测试策略）。
+- **W1 起所有本机命令一律在 `wood` 中执行**（base 证据按历史归档）。
+
+### 4. 仍未由我完成的外部项
+
+- **git init + 首次提交**：必须在跑真实数据前完成（否则首批真实产物的 `meta_code_commit` 永久无效）。当前 `code_commit()` 仍返回 `nogit`。
+- Colab T4 / Kaggle 手机验证账号状态（学生核对）→ 回填 `docs\16 §2.3`；数据集下载定 W1 第一天（10-05）。
+
+## 本轮裁决：E-002 → 方案 A（已落文档，无阻塞）
+
+**结论**：保留 §6.1 的 kept-set 公式（不改定义、不加 running-max）。§13.4 的 A4 期望值 0.03125 属"有效排序"场景，已改标注并补齐三个夹具（Codex 已独立复算）：
+
+- 有效排序（唯一错误 = 最不确定）→ AURC = **0.03125** ≤ err_all；
+- 坏排序（唯一错误 = 最有把握）→ AURC = **0.6145833** ≥ err_all（v1.1 曾误记为 0.03125）；
+- 最差排序（最有把握的两个全错）→ AURC = **0.8541667**。
+
+**曲线非单调**（新增正确样本会使保留集错误率下降）列为**已知性质**：不得作为实现自检项、不得平滑或强制取上界；AURC 仅作**同口径横向比较**（docs\07 v1.2 §6.2）。docs\07 → v1.2-frozen、docs\04 → v1.2-frozen；**公式与已交付行为不变，单测无需改**（E-002 的 B/C 描述含数值笔误：C 与 A 定义等价、0.0625 属步长积分口径、B 的 running-max 实际会给 1.0）。
+
+## 给 DeepSeek 的下一步（角色调整：转为独立评审，不再阻塞主实现）
+
+学生已明确：**Codex 接手全部剩余实现**。DeepSeek 的可选工作（不阻塞 W1）：
+
+1. **独立评审** M02–M10 实现与 docs\09：重点审 `data/prepare.py` manifest 语义、`train/export_logits.py` 的 mcd 口径与隔离逻辑、`app/serve.py` 的错误码与 A1–A5；
+2. **复算抽检**：任选 2 个 metrics 从 `.npz` 手算核对（accuracy/ECE/AURC），把命令与结果写 `codex-prompts\08_评审回复.md`；
+3. **W1 数据核对**：数据下载后按 docs\16 与 `mapping_report.md` 模板独立复验类计数与许可条款（RealWaste CC BY 4.0）。
+
+> 若学生希望 DeepSeek 继续写代码，需先明确"写哪一块、与 Codex 的写集如何互斥"，防止双头修改。
+## 关键口径（冻结后不得擅改）
+
+- 产物：**45 个导出 run**（5 split × 3 方法 × 3 seeds）；训练 run **12 次**；`mcd` 验证集产物必需；
+- 温度：按方法各自拟合，禁止跨方法套用；禁止用 `*_test` 拟合 T；跨方法对比必须同 `ts_setting`；
+- 指标：risk / AURC / acc@cov 一律 **kept-set**；`queue_error` 仅 E5；`k_support < 30` 标 `low_support`；
+- `content_digest` 算法：见 `DECISIONS.md` 冻结记录（契约 §2.6）；
+- 数据注入主路径：raw zip 一次上传 → `/content/raw/` → **同会话**跑完该 seed 的 5 个 split 导出。
+
+## 已知约束与坑（勿踩；全文见 docs\08）
+
+- **user-site 双环境**：numpy / matplotlib / pandas / pillow 与 Anaconda 副本并存（`ENABLE_USER_SITE: True`）；**D13 已决：W1 迁独立 conda env `wood`**（步骤与三项验收见 docs\08 §6.1）；迁移完成前若遇诡异 import / ABI 错误先查这里；
+- **ONNX 导出依赖 `onnxscript`**（torch 2.14 新导出路径必需；缺则 `ModuleNotFoundError`）；已写入 `requirements-local.txt`；
+- **toolbox 0.1.1 口径差异**：无分类 ECE、无 risk/coverage API，仅趋势核对；
+- 训练只能在 Colab / Kaggle；概率不落盘；`artifacts\` 与 `data\raw\` 只读；工作区历史资产（`raw\`、`txt\`、`oa\`、`.snapshots\`、`tools\` 历史脚本）勿动；图表一律脚本生成。
+
+## 下一步（W1，10-05 起）
+
+0. **环境迁移（D13，第一天）**：按 docs\08 §6.1 建独立 conda env `wood`，过四项验收（解释器/numpy 路径指向 env、`env_check`、`crossval_toolbox`、ONNX 往返自检、`pytest tests -q` 期望 **196 passed 起**）；完成后在 docs\17 **追加**新证据节（base 节保留为历史）；
+1. 数据下载 + 许可回填（docs\16 手册；RealWaste = CC BY 4.0）；跑 C1（`data.prepare`）与 C2（`data.validate`），产出首个 `mapping_report.md`；
+2. 训练平台：Colab 主 + Kaggle 备（D2）；Kaggle 手机验证第一天完成；账号状态回填 docs\16 §2.3；
+3. 首个真实 seed 训练与导出（C3/C4 → C5/C6/C7），随后 E1–E5 主实验按 docs\00 §9 推进。
+## 外部待确认（不猜）
+
+- Colab / Kaggle 账号状态：待学生确认（W1 第一天落实 Kaggle 手机验证）；
+- RealWaste 实际规模：W1 下载后按 docs\16 核对并回填 `mapping_report.md`。
+
+## 待学生确认（本轮遗留）
+
+1. ~~是否在 W1 迁移到独立 conda env~~ → **已决（D13）：W1 第一天迁移 `wood`**；若希望现在立刻迁移（0.5 天）也可以，需学生发口令；
+2. Colab / Kaggle 账号状态：**学生验证中**（W1 第一天需完成 Kaggle 手机验证并回填 docs\16 §2.3）；
+3. DeepSeek 的角色：默认**转为独立评审**（见上节）；若继续参与实现，请指定互斥的写集；
+4. `git init`（D3）是否现在执行：当前 `D:\wood` 尚无 `.git`，`code_commit()` 返回 `nogit`（不影响功能，影响溯源字段）。

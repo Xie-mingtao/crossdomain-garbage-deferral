@@ -1,0 +1,359 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/RTqIV7pQI+OVA5iu6m9efTKs0y8</id>
+  <title>arXiv Query: search_query=&amp;id_list=1706.04599,1506.02142,1612.01474,1806.01768,1705.08500,1610.02136,1906.02530,1704.00841,2002.03458,2106.09848,2007.14062,2109.10254&amp;start=0&amp;max_results=20</title>
+  <updated>2026-10-01T15:24:59Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=20&amp;id_list=1706.04599,1506.02142,1612.01474,1806.01768,1705.08500,1610.02136,1906.02530,1704.00841,2002.03458,2106.09848,2007.14062,2109.10254" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>20</opensearch:itemsPerPage>
+  <opensearch:totalResults>12</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2007.14062v2</id>
+    <title>Big Bird: Transformers for Longer Sequences</title>
+    <updated>2021-01-08T07:41:50Z</updated>
+    <link href="https://arxiv.org/abs/2007.14062v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2007.14062v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Transformers-based models, such as BERT, have been one of the most successful deep learning models for NLP. Unfortunately, one of their core limitations is the quadratic dependency (mainly in terms of memory) on the sequence length due to their full attention mechanism. To remedy this, we propose, BigBird, a sparse attention mechanism that reduces this quadratic dependency to linear. We show that BigBird is a universal approximator of sequence functions and is Turing complete, thereby preserving these properties of the quadratic, full attention model. Along the way, our theoretical analysis reveals some of the benefits of having $O(1)$ global tokens (such as CLS), that attend to the entire sequence as part of the sparse attention mechanism. The proposed sparse attention can handle sequences of length up to 8x of what was previously possible using similar hardware. As a consequence of the capability to handle longer context, BigBird drastically improves performance on various NLP tasks such as question answering and summarization. We also propose novel applications to genomics data.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-07-28T08:34:04Z</published>
+    <arxiv:primary_category term="cs.LG"/>
+    <arxiv:journal_ref>Neural Information Processing Systems (NeurIPS) 2020</arxiv:journal_ref>
+    <author>
+      <name>Manzil Zaheer</name>
+    </author>
+    <author>
+      <name>Guru Guruganesh</name>
+    </author>
+    <author>
+      <name>Avinava Dubey</name>
+    </author>
+    <author>
+      <name>Joshua Ainslie</name>
+    </author>
+    <author>
+      <name>Chris Alberti</name>
+    </author>
+    <author>
+      <name>Santiago Ontanon</name>
+    </author>
+    <author>
+      <name>Philip Pham</name>
+    </author>
+    <author>
+      <name>Anirudh Ravula</name>
+    </author>
+    <author>
+      <name>Qifan Wang</name>
+    </author>
+    <author>
+      <name>Li Yang</name>
+    </author>
+    <author>
+      <name>Amr Ahmed</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1906.02530v2</id>
+    <title>Can You Trust Your Model's Uncertainty? Evaluating Predictive Uncertainty Under Dataset Shift</title>
+    <updated>2019-12-17T21:30:28Z</updated>
+    <link href="https://arxiv.org/abs/1906.02530v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1906.02530v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Modern machine learning methods including deep learning have achieved great success in predictive accuracy for supervised learning tasks, but may still fall short in giving useful estimates of their predictive {\em uncertainty}. Quantifying uncertainty is especially critical in real-world settings, which often involve input distributions that are shifted from the training distribution due to a variety of factors including sample bias and non-stationarity. In such settings, well calibrated uncertainty estimates convey information about when a model's output should (or should not) be trusted. Many probabilistic deep learning methods, including Bayesian-and non-Bayesian methods, have been proposed in the literature for quantifying predictive uncertainty, but to our knowledge there has not previously been a rigorous large-scale empirical comparison of these methods under dataset shift. We present a large-scale benchmark of existing state-of-the-art methods on classification problems and investigate the effect of dataset shift on accuracy and calibration. We find that traditional post-hoc calibration does indeed fall short, as do several other previous methods. However, some methods that marginalize over models give surprisingly strong results across a broad spectrum of tasks.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2019-06-06T11:42:53Z</published>
+    <arxiv:comment>Advances in Neural Information Processing Systems, 2019</arxiv:comment>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>Yaniv Ovadia</name>
+    </author>
+    <author>
+      <name>Emily Fertig</name>
+    </author>
+    <author>
+      <name>Jie Ren</name>
+    </author>
+    <author>
+      <name>Zachary Nado</name>
+    </author>
+    <author>
+      <name>D Sculley</name>
+    </author>
+    <author>
+      <name>Sebastian Nowozin</name>
+    </author>
+    <author>
+      <name>Joshua V. Dillon</name>
+    </author>
+    <author>
+      <name>Balaji Lakshminarayanan</name>
+    </author>
+    <author>
+      <name>Jasper Snoek</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1705.08500v2</id>
+    <title>Selective Classification for Deep Neural Networks</title>
+    <updated>2017-06-01T14:10:34Z</updated>
+    <link href="https://arxiv.org/abs/1705.08500v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1705.08500v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Selective classification techniques (also known as reject option) have not yet been considered in the context of deep neural networks (DNNs). These techniques can potentially significantly improve DNNs prediction performance by trading-off coverage. In this paper we propose a method to construct a selective classifier given a trained neural network. Our method allows a user to set a desired risk level. At test time, the classifier rejects instances as needed, to grant the desired risk (with high probability). Empirical results over CIFAR and ImageNet convincingly demonstrate the viability of our method, which opens up possibilities to operate DNNs in mission-critical applications. For example, using our method an unprecedented 2% error in top-5 ImageNet classification can be guaranteed with probability 99.9%, and almost 60% test coverage.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2017-05-23T19:43:56Z</published>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Yonatan Geifman</name>
+    </author>
+    <author>
+      <name>Ran El-Yaniv</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1706.04599v2</id>
+    <title>On Calibration of Modern Neural Networks</title>
+    <updated>2017-08-03T13:29:46Z</updated>
+    <link href="https://arxiv.org/abs/1706.04599v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1706.04599v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Confidence calibration -- the problem of predicting probability estimates representative of the true correctness likelihood -- is important for classification models in many applications. We discover that modern neural networks, unlike those from a decade ago, are poorly calibrated. Through extensive experiments, we observe that depth, width, weight decay, and Batch Normalization are important factors influencing calibration. We evaluate the performance of various post-processing calibration methods on state-of-the-art architectures with image and document classification datasets. Our analysis and experiments not only offer insights into neural network learning, but also provide a simple and straightforward recipe for practical settings: on most datasets, temperature scaling -- a single-parameter variant of Platt Scaling -- is surprisingly effective at calibrating predictions.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2017-06-14T17:33:50Z</published>
+    <arxiv:comment>ICML 2017</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Chuan Guo</name>
+    </author>
+    <author>
+      <name>Geoff Pleiss</name>
+    </author>
+    <author>
+      <name>Yu Sun</name>
+    </author>
+    <author>
+      <name>Kilian Q. Weinberger</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1806.01768v3</id>
+    <title>Evidential Deep Learning to Quantify Classification Uncertainty</title>
+    <updated>2018-10-31T23:49:45Z</updated>
+    <link href="https://arxiv.org/abs/1806.01768v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1806.01768v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deterministic neural nets have been shown to learn effective predictors on a wide range of machine learning problems. However, as the standard approach is to train the network to minimize a prediction loss, the resultant model remains ignorant to its prediction confidence. Orthogonally to Bayesian neural nets that indirectly infer prediction uncertainty through weight uncertainties, we propose explicit modeling of the same using the theory of subjective logic. By placing a Dirichlet distribution on the class probabilities, we treat predictions of a neural net as subjective opinions and learn the function that collects the evidence leading to these opinions by a deterministic neural net from data. The resultant predictor for a multi-class classification problem is another Dirichlet distribution whose parameters are set by the continuous output of a neural net. We provide a preliminary analysis on how the peculiarities of our new loss function drive improved uncertainty estimation. We observe that our method achieves unprecedented success on detection of out-of-distribution queries and endurance against adversarial perturbations.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2018-06-05T16:07:27Z</published>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Murat Sensoy</name>
+    </author>
+    <author>
+      <name>Lance Kaplan</name>
+    </author>
+    <author>
+      <name>Melih Kandemir</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2106.09848v2</id>
+    <title>PAC Prediction Sets Under Covariate Shift</title>
+    <updated>2022-03-16T03:43:13Z</updated>
+    <link href="https://arxiv.org/abs/2106.09848v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2106.09848v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>An important challenge facing modern machine learning is how to rigorously quantify the uncertainty of model predictions. Conveying uncertainty is especially important when there are changes to the underlying data distribution that might invalidate the predictive model. Yet, most existing uncertainty quantification algorithms break down in the presence of such shifts. We propose a novel approach that addresses this challenge by constructing \emph{probably approximately correct (PAC)} prediction sets in the presence of covariate shift. Our approach focuses on the setting where there is a covariate shift from the source distribution (where we have labeled training examples) to the target distribution (for which we want to quantify uncertainty). Our algorithm assumes given importance weights that encode how the probabilities of the training examples change under the covariate shift. In practice, importance weights typically need to be estimated; thus, we extend our algorithm to the setting where we are given confidence intervals for the importance weights. We demonstrate the effectiveness of our approach on covariate shifts based on DomainNet and ImageNet. Our algorithm satisfies the PAC constraint, and gives prediction sets with the smallest average normalized size among approaches that always satisfy the PAC constraint.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-06-17T23:28:42Z</published>
+    <arxiv:comment>Accepted to ICLR 2022</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Sangdon Park</name>
+    </author>
+    <author>
+      <name>Edgar Dobriban</name>
+    </author>
+    <author>
+      <name>Insup Lee</name>
+    </author>
+    <author>
+      <name>Osbert Bastani</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1610.02136v3</id>
+    <title>A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks</title>
+    <updated>2018-10-03T07:32:57Z</updated>
+    <link href="https://arxiv.org/abs/1610.02136v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1610.02136v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We consider the two related problems of detecting if an example is misclassified or out-of-distribution. We present a simple baseline that utilizes probabilities from softmax distributions. Correctly classified examples tend to have greater maximum softmax probabilities than erroneously classified and out-of-distribution examples, allowing for their detection. We assess performance by defining several tasks in computer vision, natural language processing, and automatic speech recognition, showing the effectiveness of this baseline across all. We then show the baseline can sometimes be surpassed, demonstrating the room for future research on these underexplored detection tasks.</summary>
+    <category term="cs.NE" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2016-10-07T04:06:01Z</published>
+    <arxiv:comment>Published as a conference paper at ICLR 2017. 1 Figure in 1 Appendix. Minor changes from the previous version</arxiv:comment>
+    <arxiv:primary_category term="cs.NE"/>
+    <arxiv:journal_ref>International Conference on Learning Representations 2017</arxiv:journal_ref>
+    <author>
+      <name>Dan Hendrycks</name>
+    </author>
+    <author>
+      <name>Kevin Gimpel</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2109.10254v1</id>
+    <title>Uncertainty Toolbox: an Open-Source Library for Assessing, Visualizing, and Improving Uncertainty Quantification</title>
+    <updated>2021-09-21T15:32:06Z</updated>
+    <link href="https://arxiv.org/abs/2109.10254v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2109.10254v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>With increasing deployment of machine learning systems in various real-world tasks, there is a greater need for accurate quantification of predictive uncertainty. While the common goal in uncertainty quantification (UQ) in machine learning is to approximate the true distribution of the target data, many works in UQ tend to be disjoint in the evaluation metrics utilized, and disparate implementations for each metric lead to numerical results that are not directly comparable across different works. To address this, we introduce Uncertainty Toolbox, an open-source python library that helps to assess, visualize, and improve UQ. Uncertainty Toolbox additionally provides pedagogical resources, such as a glossary of key terms and an organized collection of key paper references. We hope that this toolbox is useful for accelerating and uniting research efforts in uncertainty in machine learning.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-09-21T15:32:06Z</published>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Youngseog Chung</name>
+    </author>
+    <author>
+      <name>Ian Char</name>
+    </author>
+    <author>
+      <name>Han Guo</name>
+    </author>
+    <author>
+      <name>Jeff Schneider</name>
+    </author>
+    <author>
+      <name>Willie Neiswanger</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1704.00841v1</id>
+    <title>Van der Waals Engineering of Ferromagnetic Semiconductor Heterostructures for Spin and Valleytronics</title>
+    <updated>2017-04-04T00:28:39Z</updated>
+    <link href="https://arxiv.org/abs/1704.00841v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1704.00841v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The integration of magnetic material with semiconductors has been fertile ground for fundamental science as well as of great practical interest toward the seamless integration of information processing and storage. Here we create van der Waals heterostructures formed by an ultrathin ferromagnetic semiconductor CrI3 and a monolayer of WSe2. We observe unprecedented control of the spin and valley pseudospin in WSe2, where we detect a large magnetic exchange field of nearly 13 T and rapid switching of the WSe2 valley splitting and polarization via flipping of the CrI3 magnetization. The WSe2 photoluminescence intensity strongly depends on the relative alignment between photo-excited spins in WSe2 and the CrI3 magnetization, due to ultrafast spin-dependent charge hopping across the heterostructure interface. The photoluminescence detection of valley pseudospin provides a simple and sensitive method to probe the intriguing domain dynamics in the ultrathin magnet, as well as the rich spin interactions within the heterostructure.</summary>
+    <category term="cond-mat.mes-hall" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2017-04-04T00:28:39Z</published>
+    <arxiv:comment>Supplementary Materials included. To appear in Science Advances</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mes-hall"/>
+    <arxiv:journal_ref>Science Advances 31 May 2017: Vol. 3, no. 5, e1603113</arxiv:journal_ref>
+    <author>
+      <name>Ding Zhong</name>
+    </author>
+    <author>
+      <name>Kyle L. Seyler</name>
+    </author>
+    <author>
+      <name>Xiayu Linpeng</name>
+    </author>
+    <author>
+      <name>Ran Cheng</name>
+    </author>
+    <author>
+      <name>Nikhil Sivadas</name>
+    </author>
+    <author>
+      <name>Bevin Huang</name>
+    </author>
+    <author>
+      <name>Emma Schmidgall</name>
+    </author>
+    <author>
+      <name>Takashi Taniguchi</name>
+    </author>
+    <author>
+      <name>Kenji Watanabe</name>
+    </author>
+    <author>
+      <name>Michael A. McGuire</name>
+    </author>
+    <author>
+      <name>Wang Yao</name>
+    </author>
+    <author>
+      <name>Di Xiao</name>
+    </author>
+    <author>
+      <name>Kai-Mei C. Fu</name>
+    </author>
+    <author>
+      <name>Xiaodong Xu</name>
+    </author>
+    <arxiv:doi>10.1126/sciadv.1603113</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1126/sciadv.1603113" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1506.02142v6</id>
+    <title>Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning</title>
+    <updated>2016-10-04T16:50:26Z</updated>
+    <link href="https://arxiv.org/abs/1506.02142v6" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1506.02142v6" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep learning tools have gained tremendous attention in applied machine learning. However such tools for regression and classification do not capture model uncertainty. In comparison, Bayesian models offer a mathematically grounded framework to reason about model uncertainty, but usually come with a prohibitive computational cost. In this paper we develop a new theoretical framework casting dropout training in deep neural networks (NNs) as approximate Bayesian inference in deep Gaussian processes. A direct result of this theory gives us tools to model uncertainty with dropout NNs -- extracting information from existing models that has been thrown away so far. This mitigates the problem of representing uncertainty in deep learning without sacrificing either computational complexity or test accuracy. We perform an extensive study of the properties of dropout's uncertainty. Various network architectures and non-linearities are assessed on tasks of regression and classification, using MNIST as an example. We show a considerable improvement in predictive log-likelihood and RMSE compared to existing state-of-the-art methods, and finish by using dropout's uncertainty in deep reinforcement learning.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2015-06-06T12:30:43Z</published>
+    <arxiv:comment>12 pages, 6 figures; fixed a mistake with standard error and added a new table with updated results (marked "Update [October 2016]"); Published in ICML 2016</arxiv:comment>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>Yarin Gal</name>
+    </author>
+    <author>
+      <name>Zoubin Ghahramani</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2002.03458v1</id>
+    <title>Throughput Analysis and User Barring Design for Uplink NOMA-Enabled Random Access</title>
+    <updated>2020-02-09T21:57:27Z</updated>
+    <link href="https://arxiv.org/abs/2002.03458v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2002.03458v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Being able to accommodate multiple simultaneous transmissions on a single channel, non-orthogonal multiple access (NOMA) appears as an attractive solution to support massive machine type communication (mMTC) that faces a massive number of devices competing to access the limited number of shared radio resources. In this paper, we first analytically study the throughput performance of NOMA-based random access (RA), namely NOMA-RA. We show that while increasing the number of power levels in NOMA-RA leads to a further gain in maximum throughput, the growth of throughput gain is slower than linear. This is due to the higher-power dominance characteristic in power-domain NOMA known in the literature. We explicitly quantify the throughput gain for the very first time in this paper. With our analytical model, we verify the performance advantage of the proposed NOMA-RA scheme by comparing with the baseline multi-channel slotted ALOHA (MS-ALOHA), with and without capture effect. Despite the higher-power dominance effect, the maximum throughput of NOMA-RA with four power levels achieves over three times that of the MS-ALOHA. However, our analytical results also reveal the sensitivity of load on the throughput of NOMA-RA. To cope with the potential bursty traffic in mMTC scenarios, we propose adaptive load regulation through a practical user barring algorithm. By estimating the current load based on the observable channel feedback, the algorithm adaptively controls user access to maintain the optimal loading of channels to achieve maximum throughput. When the proposed user barring algorithm is applied, simulations demonstrate that the instantaneous throughput of NOMA-RA always remains close to the maximum throughput confirming the effectiveness of our load regulation.</summary>
+    <category term="eess.SP" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IT" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-02-09T21:57:27Z</published>
+    <arxiv:primary_category term="eess.SP"/>
+    <author>
+      <name>Wenjuan Yu</name>
+    </author>
+    <author>
+      <name>Chuan Heng Foh</name>
+    </author>
+    <author>
+      <name>Atta ul Quddus</name>
+    </author>
+    <author>
+      <name>Yuanwei Liu</name>
+    </author>
+    <author>
+      <name>Rahim Tafazolli</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1612.01474v3</id>
+    <title>Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles</title>
+    <updated>2017-11-04T01:33:43Z</updated>
+    <link href="https://arxiv.org/abs/1612.01474v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1612.01474v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deep neural networks (NNs) are powerful black box predictors that have recently achieved impressive performance on a wide spectrum of tasks. Quantifying predictive uncertainty in NNs is a challenging and yet unsolved problem. Bayesian NNs, which learn a distribution over weights, are currently the state-of-the-art for estimating predictive uncertainty; however these require significant modifications to the training procedure and are computationally expensive compared to standard (non-Bayesian) NNs. We propose an alternative to Bayesian NNs that is simple to implement, readily parallelizable, requires very little hyperparameter tuning, and yields high quality predictive uncertainty estimates. Through a series of experiments on classification and regression benchmarks, we demonstrate that our method produces well-calibrated uncertainty estimates which are as good or better than approximate Bayesian NNs. To assess robustness to dataset shift, we evaluate the predictive uncertainty on test examples from known and unknown distributions, and show that our method is able to express higher uncertainty on out-of-distribution examples. We demonstrate the scalability of our method by evaluating predictive uncertainty estimates on ImageNet.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2016-12-05T18:54:43Z</published>
+    <arxiv:comment>NIPS 2017</arxiv:comment>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>Balaji Lakshminarayanan</name>
+    </author>
+    <author>
+      <name>Alexander Pritzel</name>
+    </author>
+    <author>
+      <name>Charles Blundell</name>
+    </author>
+  </entry>
+</feed>

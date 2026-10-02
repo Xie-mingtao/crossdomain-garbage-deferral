@@ -1,0 +1,13 @@
+# M07 指标长表配置（契约 §4；docs\07 §6/§7/§12）
+bootstrap:
+  resamples: 1000
+  seed: 12345
+coverage_points: [0.05, 0.10, 0.20, 0.50]
+budgets: [0.05, 0.10, 0.15, 0.20, 0.30, 0.50]
+accuracy_targets: [0.95, 0.90]
+calibration:
+  primary_bins: 15
+  secondary_bins: 10
+human_acc: 1.0
+src_acc: null            # 不填则自动从同 method/seed/ts 的 src_test 指标文件读取
+efficiency_file: null    # 由 E7 基准产出的 JSON；不填则不输出效率指标

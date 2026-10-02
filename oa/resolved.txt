@@ -1,0 +1,34 @@
+﻿Chan Chee Seng	A5070805897	Chee Seng Chan | works=255 | h=41 | Nanyang Technological University
+Loo Chu Kiong	A5063587446	Chu Kiong Loo | works=385 | h=32 | Information Technology University
+Norisma Idris	A5025895244	Norisma Binti Idris | works=110 | h=25 | University of Malaya
+Aznul Qalid Md Sabri	A5061102335	Aznul Qalid Md Sabri | works=76 | h=20 | University of Malaya
+Miss Laiha Mat Kiah	A5028305832	Miss Laiha Mat Kiah | works=177 | h=45 | University of Malaya
+Rafidah Md Noor	A5017116281	Rafidah Md Noor | works=211 | h=37 | University of Malaya
+Nor Badrul Anuar	A5047447489	Nor Badrul Anuar | works=204 | h=51 | University of Malaya
+Mohd Yamani Idna Idris	A5055167487	Mohd Yamani Idna Idris | works=166 | h=36 | University of Malaya
+Por Lip Yee	A5003091988	Lip Yee Por | works=230 | h=41 | Nanjing University of Information Science and Technology
+Ling Teck Chaw	A5070633385	Teck Chaw Ling | works=58 | h=13 | University of Malaya
+Ang Tan Fong	A5072891369	Tan Fong Ang | works=57 | h=20 | University of Malaya
+Rosli Salleh	A5069933022	Rosli Salleh | works=106 | h=26 | University of Malaya
+Tey Kok Soon	A5000908652	Kok Soon Tey | works=82 | h=26 | University of Malaya
+Ismail Ahmedy	A5022212729	Ismail Ahmedy | works=116 | h=33 | University of Malaya
+Saaidal Razalli Azzuhri	A5018629387	Saaidal Razalli Azzuhri | works=108 | h=19 | University of Malaya
+Amirrudin Kamsin	A5045368227	Amirrudin Kamsin | works=121 | h=28 | University of Malaya
+Abdullah Gani	A5091401182	Abdullah Gani | works=374 | h=73 | Shenyang Aerospace University
+Teh Ying Wah	A5082364037	Teh Ying Wah | works=100 | h=29 | University of Malaya
+Nor Liyana Mohd Shuib	A5010457539	Liyana Mohd Shuib | works=153 | h=41 | University of Malaya
+Vimala Balakrishnan	A5041573811	Vimala Balakrishnan | works=172 | h=32 | Korea University
+Sri Devi Ravana	A5007931408	Sri Devi Ravana | works=108 | h=18 | University of Malaya
+Azah Anir Norman	A5085581530	Azah Anir Norman | works=71 | h=16 | University of Malaya
+Kasturi Dewi Varathan	A5041429327	Kasturi Dewi Varathan | works=54 | h=19 | University of Malaya
+Maizatul Akmar Ismail	A5019928819	Maizatul Akmar Ismail | works=132 | h=24 | University of Malaya
+Norjihan Abdul Ghani	A5008546990	Norjihan Binti Abdul Ghani | works=79 | h=17 | University of Malaya
+Suraya Hamid	A5101941109	Suraya Binti Hamid | works=113 | h=22 | University of Malaya
+Chiew Thiam Kian	A5015735119	Thiam Kian Chiew | works=44 | h=13 | University of Malaya
+Siti Hafizah Ab Hamid	A5001320706	Siti Hafizah Ab Hamid | works=91 | h=23 | University of Malaya
+Mumtaz Begum Peer Mustafa	A5000431978	Mumtaz Begum Mustafa | works=58 | h=14 | University of Malaya
+Raja Jamilah Raja Yusof	A5050055348	Raja Jamilah Raja Yusof | works=70 | h=7 | University of Malaya
+Woo Chaw Seng	A5037884260	Woo Chaw Seng | works=51 | h=15 | University of Malaya
+Saw Shier Nee	A5065383551	Shier Nee Saw | works=51 | h=14 | University of Malaya
+Ong Sim Ying	A5009216437	Simying Ong | works=44 | h=8 | University of Malaya
+Chiam Yin Kia	A5068022507	Yin Kia Chiam | works=36 | h=9 | University of Malaya

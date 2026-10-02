@@ -1,0 +1,58 @@
+# 本机分析环境固化
+#
+# ============ 当前生效环境（D13 迁移后；W1 起统一使用）============
+#   解释器：C:\Users\13399\anaconda3\envs\wood\python.exe  (Python 3.13.16)
+#   隔离：  conda env config vars set PYTHONNOUSERSITE=1 PIP_USER=0 -n wood
+#   安装：  conda create -n wood python=3.13 -y
+#           python -m pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cpu
+#           python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-local.txt
+#   验收：  docs\08 §6.1 四项全过（实测证据见 docs\17 §7；2026-10-02，208 passed）
+#
+# ============ 历史（D1 冻结，保留为记录，不作为 W1 后的证据来源）============
+#   解释器：C:\Users\13399\anaconda3\python.exe  (Python 3.13.5, Anaconda base)
+#   base 的 numpy/matplotlib/pandas/pillow/protobuf 会解析到 user-site（坑 1），
+#   故 base 的证据按"历史"归档；W1 起一律在 envs\wood 中执行。
+#   用途：训练在 Colab/Kaggle；**本机只做分析与推理验证**（docs\00 §5.1）
+#
+# 安装命令（torch 必须走 CPU 索引，否则会拉 CUDA 版，体积 2GB+）：
+#   python -m pip install onnxruntime==1.30.0 onnx
+#   python -m pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cpu
+#   python -m pip install onnxscript                    # torch 2.14 新导出路径必需
+#   python -m pip install uncertainty-toolbox==0.1.1    # 仅交叉验证基准，非主依赖
+#
+# ⚠️ 已知隐患：numpy / matplotlib / pandas / pillow 由 pip 装到了 **user-site**
+#    （C:\Users\13399\AppData\Roaming\Python\Python313\site-packages），与 Anaconda 自有副本并存。
+#    当前 import 解析到 user-site 版本，工作正常，但 conda 更新时可能产生版本漂移。
+#    若出现诡异 import 错误，优先怀疑此点（坑位说明见 docs\08 §4；D13 已决 W1 迁独立 conda env）。
+
+# ---- 核心分析（Anaconda 自带） ----
+scipy==1.15.3
+scikit-learn==1.6.1
+# ---- 由 pip 装到 user-site；若要完全复现，建议改用独立 conda env ----
+numpy==2.2.6
+matplotlib==3.10.6
+pandas==2.3.3
+pillow==11.3.0
+# ---- D1 新增：本机推理与导出验证 ----
+torch==2.14.1+cpu
+torchvision==0.29.1+cpu
+onnx==1.23.1
+onnxruntime==1.30.0
+onnxscript==0.7.2
+onnx_ir==1.0.0
+protobuf==6.33.0
+flatbuffers==25.12.19
+# pyparsing 必须钉在 3.1.x：3.2.3 的新构建会因 matplotlib 3.10.6 仍调用 oneOf()
+# 抛 PyparsingDeprecationWarning，被 pytest.ini 的 error::DeprecationWarning 判为错误
+# （2026-10-02 在 envs\wood 实测；user-site 旧构建不抛，属构建差异而非版本号差异）。
+pyparsing==3.1.2
+ml_dtypes==0.6.0
+setuptools==78.1.0
+# ---- 交叉验证基准（仅 tools/ 使用，不进主流程） ----
+uncertainty-toolbox==0.1.1
+# ---- 系统与服务 ----
+flask==3.1.0
+pytest==8.3.4
+seaborn
+tqdm
+PyYAML

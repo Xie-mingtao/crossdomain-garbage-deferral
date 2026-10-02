@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/0OXUymgFR8KGD5Rn5OMm9Hswi4Y</id>
+  <title>arXiv Query: search_query=ti:"Selective Classification Under Distribution Shift"&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-10-01T15:25:15Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=ti:%22Selective+Classification+Under+Distribution+Shift%22&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2405.05160v2</id>
+    <title>Selective Classification Under Distribution Shifts</title>
+    <updated>2024-11-27T05:48:34Z</updated>
+    <link href="https://arxiv.org/abs/2405.05160v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2405.05160v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In selective classification (SC), a classifier abstains from making predictions that are likely to be wrong to avoid excessive errors. To deploy imperfect classifiers -- either due to intrinsic statistical noise of data or for robustness issue of the classifier or beyond -- in high-stakes scenarios, SC appears to be an attractive and necessary path to follow. Despite decades of research in SC, most previous SC methods still focus on the ideal statistical setting only, i.e., the data distribution at deployment is the same as that of training, although practical data can come from the wild. To bridge this gap, in this paper, we propose an SC framework that takes into account distribution shifts, termed generalized selective classification, that covers label-shifted (or out-of-distribution) and covariate-shifted samples, in addition to typical in-distribution samples, the first of its kind in the SC literature. We focus on non-training-based confidence-score functions for generalized SC on deep learning (DL) classifiers, and propose two novel margin-based score functions. Through extensive analysis and experiments, we show that our proposed score functions are more effective and reliable than the existing ones for generalized SC on a variety of classification tasks and DL classifiers. Code is available at https://github.com/sun-umn/sc_with_distshift.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-05-08T15:52:50Z</published>
+    <arxiv:comment>Paper accepted to Transactions on Machine Learning Research (TMLR), issn: 2835-8856,2024</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Hengyue Liang</name>
+    </author>
+    <author>
+      <name>Le Peng</name>
+    </author>
+    <author>
+      <name>Ju Sun</name>
+    </author>
+  </entry>
+</feed>

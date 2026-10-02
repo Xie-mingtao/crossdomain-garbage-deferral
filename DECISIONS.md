@@ -1,0 +1,81 @@
+# DECISIONS —— 决策记录
+
+- 项目：跨域垃圾图像识别中的模型过度自信检测与选择性弃权研究（`D:\wood`）
+- 规则：接口或范围变更必须在此留痕；一条一记录（日期 / 决策 / 理由 / 影响文件 / 决策人）。
+- 状态口径：`待拍板` → `已决`；冻结后变更走"变更记录区"。
+- 当前阶段：**Phase 0c 完成 + W1 前实现收口**（M01–M12 全部模块与端到端冒烟已实现并测试，195 项单测全绿；docs\04 v1.3-frozen 记录勘误 E-003；docs\09 测试与验收方案已产出）；下一档 **W1（10-05）开工**（等真实数据）。
+
+## 一、已决决策（D1–D13）
+
+> 2026-10-02 学生逐条拍板：**全部按 Codex 推荐执行**；D1、D2 另附补充约束。
+
+| # | 决策 | 结论 | 补充约束 / 备注 | 状态 |
+| --- | --- | --- | --- | --- |
+| D1 | 本机安装 torch / onnx / onnxruntime | **onnxruntime + onnx 必装；torch(CPU) 也装** | 补充约束（学生）：torch 用于**合成 data 冒烟测试**；装进 Anaconda 主环境，版本钉死并记录 `requirements-local.txt` | 已决 |
+| D2 | 训练平台 | **Colab 主 + Kaggle 备**；全实验预估 **10–17 GPU 小时**（含 mcd 的 T=10 导出） | 补充约束（学生）：**Kaggle 手机验证在 W1 第一天完成**，不等额度告急 | 已决 |
+| D3 | git init 与仓库结构 | 单仓 `D:\wood`；继续用 `$project-snapshot` 快照 | `.gitignore` 排除 raw/interim/runs/权重/logs（见 docs\00 §6） | 已决 |
+| D4 | 数据获取路径与存放 | 本机 `data\raw\`；**Colab 主路径写死**：完整 raw zip 一次性上传 → 会话内解压 `/content/raw/` → 同一会话内跑完该 seed 的 5 个 split 导出 | 备用：gdown / HuggingFace / Kaggle Dataset 挂载；下载与验证手册见 docs\16 | 已决 |
+| D5 | 骨干网络 | **B0 唯一主骨干**；B3 不做（仅 W7 有余力再评估） | — | 已决 |
+| D6 | 集成成员数 | **3 成员保留**；额度告急时先砍第 3 成员并声明 | — | 已决 |
+| D7 | 双轨交叉验证 | **强制**（自实现 vs uncertainty-toolbox；细则 docs\07 §13） | 实现口径按 docs\07 v1.1 §13：数值验证 = 解析解（A1–A8）+ 不变量，toolbox 降为可用性 / 趋势核对（实测无分类口径 ECE 与 risk/coverage API）；兜底 netcal 已实测不需要 | 已决 |
+| D8 | 种子策略 | 核心表 3 seeds {0,1,2}；探索性 {100,101} 单 seed | — | 已决 |
+| D9 | MCD 口径 | T=10 固定；预测熵 + 互信息双口径缓存 | — | 已决 |
+| D10 | 弃权工作点 | 固定 1 个工作点（供 API）+ 曲线另出 | 阈值须与实验结果一致并回显 | 已决 |
+| D11 | git 范围与 `sample_ids` | 按契约 R4 分档；`sample_ids` 必填 | — | 已决 |
+| D12 | 时间线锚点 | 导师邮件 W4 / W8 / W14–15；proposal W14–15；Monash 2027-05 批次、UM 滚动投递 | — | 已决 |
+| D13 | 本机分析环境 | **W1 迁移到独立 conda env `wood`**（Python 3.13 同版本；迁移步骤与验收见 docs\08 §6.1） | 消除 user-site 双环境漂移风险（docs\08 坑 1）；失败可 `conda env remove -n wood` 回滚，不影响 base | 已决 |
+
+## 二、契约开放项 O1–O6（已决并随 docs\04 冻结）
+
+| # | 开放项 | 取值 | 状态 |
+| --- | --- | --- | --- |
+| O1 | 统一类别顺序 | `cardboard,glass,metal,paper,plastic,trash`（现值，字母序） | 已决 |
+| O2 | 目标域验证集比例 | 20% | 已决 |
+| O3 | MCD 前向次数 T | 10 | 已决 |
+| O4 | `sample_ids` | 必填 | 已决 |
+| O5 | 弃权阈值工作点 | 固定 1 个 + 曲线另出 | 已决 |
+| O6 | `artifacts\figures\` 入 git | 入 | 已决 |
+
+## 三、冻结记录（2026-10-02）
+
+| 文档 | 版本 | 冻结说明 |
+| --- | --- | --- |
+| `docs\00_项目总方案.md` | v1.0-frozen | 学生评审通过；按学生要求修订三处：产物 39→45（训练 run 12 / 导出 run 45）、导出预算 2.5–3.5 h 与总估 10–17 GPU 时、数据注入主路径写死（zip→/content/raw/→同会话 5 split 导出） |
+| `docs\04_接口契约.md` | v1.0-frozen | O1–O6 取值如上；采纳 DeepSeek 三处方法学修订（§2.7 mcd 验证集产物、§3 T7/T8、§4 同口径对比）；**content_digest 算法**（契约 §2.6）：对 `.npz` **按键名排序**，每个数组取 `dtype.str + shape + sha256(tobytes())`，拼成"一行一个键"的文本后整体取 sha256；结果写入 `artifacts\runs\<run_id>.json` 旁挂文件，作为 Gate 冻结核对与产物校验依据 |
+| `docs\07_评价指标与统计规范.md` | v1.0-frozen | Codex 评审通过；修订 3 处（float64/float32 边界、ECE 空箱口径、交叉验证容差算式）；Q1–Q3 定稿 |
+| `docs\07_评价指标与统计规范.md` | v1.1-frozen | 勘误 E-001 采纳方案 A：§6 全部改 kept-set 口径并新增 `queue_error`（人工队列叙述，不参与 AURC）；§13 按实测修订（toolbox 0.1.1 无分类口径 ECE / 无 risk API）；`coverage@95acc` / `coverage@90acc` 增 `k_support` / `low_support` 规则 |
+| `docs\07_评价指标与统计规范.md` | v1.2-frozen | 勘误 E-002 裁决（方案 A，§6.1 公式不变）：§6.1 增"曲线不保证单调"已知性质；§6.2 增"已知限制"（AURC 仅同口径横向比较）并把数值自检改为梯形权重和=1 / 随机基线=err_all / 有效<随机<最差；§13.4 A4 改为有效排序夹具（0.03125）并新增 A4b（0.6145833）、A4c（0.8541667）；A8 去掉单调性断言 |
+| `docs\04_接口契约.md` | v1.1-frozen | 勘误配套：§4 指标枚举增 `queue_error@cov{K}`、明确 kept-set 与支撑度规则；§6.5 增 C12 ONNX 往返自检（M04 开工前必跑） |
+| `docs\04_接口契约.md` | v1.2-frozen | 勘误 E-002 配套：§4 增"AURC 解释边界"（曲线非单调；AURC 仅同口径横向比较，不得解释为概率面积/风险下界） |
+| `docs\04_接口契约.md` | v1.3-frozen | 勘误 E-003：`meta_run_id` dtype `<U12`→`<U32`（静默截断修复）；温度文件解析规则（显式 → 精确名 → (method,seed) 唯一匹配，多候选报错）；`/predict_batch` 扩展错误码 `batch_too_large` 与 `GET /` 前端说明 |
+| `docs\00_项目总方案.md` | v1.0.1-frozen | 勘误配套与销项：§7 M04 自检、§13 风险 7 改写、§15 表述对齐、§16 待验证 1–3 销项（docs\17） |
+| `docs\15_开源资产复用清单.md` | v1.0 | 0c 产出：A1–A10 结论 / 许可 / 集成 / 论文交代；A4、A10 按实测修订 |
+| `docs\08_可复现性手册.md` | v0.1-draft | 初稿：环境固化 + 两个环境坑 + toolbox 口径差异；W2 初版 / W8 定稿 |
+| `docs\09_测试与验收方案.md` | v1.0 | W1 前产出：单元/契约/端到端清单与证据形式；覆盖 C1–C12（含 C5、C12）与 Gate 1 判据 |
+| `docs\05_数据与类别对齐说明.md` | v1.0 | W1 前产出：统一类别体系/映射规则/K1 语义论证（Miscellaneous Trash→trash 的局限）/OOD 三类/划分与 `samples.csv` 硬规则/`mapping_report.md` 模板/论文禁区 |
+| `docs\06_实验设计说明书.md` | v1.0 | W1 前产出：E1–E7 逐条（目的/输入/命令/输出/判据/降级）+ 共同口径 + 失败决策表 + 执行顺序 |
+| 决策清单 | 19/19 | D1–D13 与 O1–O6 全部已决 |
+
+## 四、变更记录区（冻结后启用）
+
+| 日期 | 变更 | 理由 | 影响文件 | 决策人 |
+| --- | --- | --- | --- | --- |
+| 2026-10-02 | D1–D12 与 O1–O6 全部拍板（按推荐；D1/D2 附补充约束） | 学生评审确认 | DECISIONS.md、docs\00、docs\04 | 学生 |
+| 2026-10-02 | docs\04 增加 §2.7 mcd 验证集产物、§3 T7/T8、§4 同口径规则 | mcd 的 logits 为 T=10 次前向概率平均，校准曲线与 msp 不同；防止跨方法温度混用 | docs\04 | DeepSeek（学生采纳） |
+| 2026-10-02 | 采纳勘误 **E-001 方案 A**：risk 改 kept-set、新增 `queue_error`、`coverage@95acc/90acc` 带 `k_support`（<30 标 `low_support`）；`k=1` 为合法工作点 | AURC 方向反转（好排序 0.8542 > 差排序 0.1458）；文献 [10] 标准定义用 kept-set；实测证伪 deferred-set 口径 | docs\07 v1.1、docs\04 v1.1、docs\00 v1.0.1、`analysis\lib\selective.py`（待切换）、DECISIONS.md | Codex（DeepSeek 提案，学生授权执行） |
+| 2026-10-02 | 修订 docs\07 §13 交叉验证路径：分类 ECE 数值验证 = 闭式解 A1–A3；toolbox 0.1.1 降为可用性 / 趋势核对；netcal 兜底标注"不需要" | 实测 toolbox 0.1.1 无分类口径 ECE（0.041961 vs 0.232083 不可比）、无 risk/coverage API | docs\07 §13、docs\00 §15/§16、docs\08、`analysis\lib\calibration.py`（待调整） | Codex（依据 docs\17 实测） |
+| 2026-10-02 | **M04 ONNX 自检入契约**：新增 C12 `tools\check_onnx_roundtrip.py`，列为 M04 开工前本机自检 | 导出链路可在本机提前暴露问题、不占 Colab 额度；实测偏差 1.49e-08、dynamic batch 生效 | docs\04 §6.5、docs\00 §7、docs\09（W1 前起草时写入验收清单）、M04 任务卡 | Codex |
+| 2026-10-02 | docs\00 §16 待验证第 1–3 项销项；§13 风险 7 改写为 onnxscript 依赖 + user-site 漂移风险 | D1 安装与实测完成（docs\17） | docs\00、docs\08 | Codex |
+| 2026-10-02 | 产出 docs\15（0c）与 docs\08 初稿 | 0c 收口；环境坑与复现路径集中登记 | docs\15、docs\08、docs\01 | Codex |
+| 2026-10-02 | 新增 **D13**：W1 迁移独立 conda env `wood`（Python 3.13） | 消除 user-site 双环境漂移风险；学生拍板确认 | DECISIONS.md、docs\08 §1/§6、docs\00 §13 风险 7 备注、HANDOFF.md、CHANGELOG.md | 学生（Codex 记录） |
+| 2026-10-02 | 修正 `requirements-local.txt` 悬空引用（"见 docs\16 §5" → docs\08 §4） | docs\16 无 §5；坑位说明已集中于 docs\08 §4 | requirements-local.txt（仅注释） | Codex |
+| 2026-10-02 | 落地 **评审 08**（DeepSeek 独立复算 36 项 + 定位 1 个中等问题）：① OOD 指标 bootstrap 改**分层重采样**（`analysis\lib\stats.bootstrap_ci_stratified`），CI 由恒为 `null` 恢复为真区间（冒烟 AUROC CI95 = [0.4465159722222222, 0.5658552083333332]，与评审独立算值逐位一致）；② `_bootstrap_ci` 增数组长度守卫 + 异常计数写 `meta.bootstrap_errors`，**关键指标 CI=null 时 CLI/冒烟打印 WARN**；③ docs\07 §12.1 增硬规则"两样本指标（AUROC/FPR@95TPR）必须分层"；④ T1 主表带出 `k_support`/`low_support` + `†` 标注 + 表注；⑤ `train\export_logits.py` docstring 与隔离区实现对齐（自定义 `out_dir` → `out_dir/_quarantine`） | 评审 08 §3–§5；docs\09 §10"不得静默通过"；T1 低支撑工作点防误读 | docs\07 §12.1、`analysis\lib\stats.py`、`analysis\metrics.py`、`analysis\report.py`、`train\export_logits.py`、`tools\run_smoke.py`、tests\*（+12 例）、`tools\crossval_toolbox.py`（A4/A4b/A4c） | Codex（DeepSeek 评审） |
+| 2026-10-02 | **D13 执行完成**：新建 conda env `wood`（py3.13.16）+ `conda env config vars set PYTHONNOUSERSITE=1 PIP_USER=0`；四项验收全过（env_check / crossval_toolbox / check_onnx_roundtrip / pytest **208 passed**）；与 base 数值逐位一致；迁移中发现并修掉 protobuf 版本冲突（base 侧 `import onnx` 失败）与 pyparsing 3.2.3 弃用告警（钉 `pyparsing==3.1.2`） | 消除 user-site 双环境漂移（docs\08 坑 1）；换环境后原证据失效，必须重跑 | docs\17 §7、requirements-local.txt、docs\00 §5.1、docs\08 §6.1、HANDOFF.md、CHANGELOG.md | Codex（D13 由学生拍板） |
+| 2026-10-02 | 裁决勘误 **E-002 → 方案 A**：保留 §6.1 kept-set 公式，修正 §13.4 A4 夹具；曲线非单调列为已知性质；AURC 限定为同口径横向比较 | Codex 独立复算确认：`err`=[0,0,0,1]（坏排序）AURC=0.6145833、`err`=[1,0,0,0]（有效排序）=0.03125、`err`=[0,0,1,1]（最差）=0.8541667，随机排序期望=err_all；E-002 的 B/C 描述含数值笔误（C 与 A 定义等价；0.0625 属步长积分口径；B 的 running-max 实际会给 1.0） | docs\07 v1.2、docs\04 v1.2、DECISIONS.md、`analysis\lib\selective.py`（docstring 待修，行为不变） | Codex（DeepSeek 提案） |
+| 2026-10-02 | 要求 DeepSeek 修正 `analysis\lib\selective.py` 的 docstring 错误 3 处：模块级"单调不减"、"risk(1)=err_all"、"kept-set 口径下 A4=0.0625"，以及 `risk_coverage_curve`/`queue_error_curve` 的单调性描述 | 与实现和单测直接矛盾：曲线非单调（`test_non_monotonicity_documented`）；risk(k=1) 是最有把握单样本的错误率；0.0625 属步长积分口径 | `analysis\lib\selective.py`（仅注释，行为不变） | Codex |
+| 2026-10-02 | D13 连带：迁移到 env `wood` 后须重跑 `env_check` / `crossval_toolbox` / `check_onnx_roundtrip` / `pytest` 四项，并在 `docs\17` **追加**新证据节（base 证据归档为历史，不改写） | 环境相关数值（torch 体积、ONNX 偏差、toolbox 兼容性）换环境后可能失效，不能直接沿用 | docs\08 §6.1、docs\17、HANDOFF.md、CHANGELOG.md | Codex（DeepSeek 提醒） |
+| 2026-10-02 | 增补勘误 **E-003**：① `meta_run_id` dtype `<U12`→`<U32`（`<U12` 会静默截断 15 字符 run_id，已用未截断往返单测固化）；② 温度文件解析规则入文档（显式文件 → 锚点 run_id 精确名 → `(method, seed)` 唯一匹配；多候选必须报错）；③ `/predict_batch` 扩展错误码 `batch_too_large` | 冻结文本与实现/实测不一致（审计发现）；run_id 实际长度 15+；避免静默猜测温度 | docs\04 v1.3、DECISIONS.md、`analysis/validate_artifact.py`（确认 `<U32`）、`analysis/metrics.py`（规则注释）、`app/serve.py` | Codex（审计） |
+| 2026-10-02 | 审计并修复 DeepSeek 交付物 3 处：① `data/prepare.py` manifest 的 `split_ratios` 语义改为按 **val/test 采样比例**记录（原值误导），新增 `counts.unused_realwaste` 供 M02 精确核对；② `analysis/fixtures.py` 的 `sample_ids` 改为与标签无关（`<base>/item/<i:06d>`），修复跨方法 V10 校验不一致；③ `train/export_logits.py` 的 `index.csv` 改写入 `out_dir`（默认仍 `artifacts/runs`，测试可隔离） | 逐条与契约 §1/§2.6 核对；V10 跨方法冒烟实测暴露 | `data/prepare.py`、`analysis/fixtures.py`、`train/export_logits.py`、`tests/train/test_train_export.py` | Codex（审计） |
+| 2026-10-02 | 完成 **M10 `app/serve.py`**（Flask REST，契约 §7：/predict + /healthz + /model_card + /predict_batch + M11 单页前端；A1–A5 与错误码全实现；预处理与训练 eval 变换逐位一致）与 **M12 应用层测试**（24+2 项）；新增 **E7 效率基准 `tools/bench_onnx.py`**（输出与 M07 `efficiency_file` 同 schema） | W1 前可交付的最小原型系统；Gate 1 判据③可在本机验证 | `app/serve.py`、`app/web/index.html`、`configs/app.yaml`、`tools/bench_onnx.py`、`tests/app/*`、docs\09 | Codex（学生指令：接手全部剩余实现） |
+| 2026-10-02 | Codex | 新增 `docs\05_数据与类别对齐说明.md` v1.0 与 `docs\06_实验设计说明书.md` v1.0（W1 前两件前置文档；K1 局限与 E1–E7 判据/降级齐备） | W1 前收口 |
+| 2026-10-02 | Codex | 真骨干 ONNX 导出修复（M04 前置）：torch 2.14 默认 dynamo 导出对 EfficientNet 的 `dynamic_axes` 转换失败 → 强制 `dynamo=False` + 旧版 TypeError 回退；C12 自检改为复用同一导出函数；新增真骨干回归单测；证据见 docs\17 §7 | `train/export_logits.py`、`tools/check_onnx_roundtrip.py`、`tests/train/test_onnx_backbone.py`、docs\17 | Codex（本机提前拦截 Colab 端故障） |

@@ -1,0 +1,11 @@
+# M08 统计检验示例：E2（tgt_test 上 msp vs ens 的 AURC，同口径 none）
+report_id: e2_msp_vs_ens_aurc_tgt_test
+split: tgt_test
+subset: in6
+metric: aurc
+a: {method: msp, seed: 0, ts_setting: none}
+b: {method: ens, seed: 0, ts_setting: none}
+resamples: 1000
+seed: 12345
+# run_id 也可以直接写死（优先于 method/seed 选择器）：
+# a: {run_id: a3f19c04d821-s0, ts_setting: none}

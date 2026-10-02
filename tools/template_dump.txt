@@ -1,0 +1,140 @@
+### body children: 101
+P000 style=Normal align=CENTER (1) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='轻量化迁移学习驱动的垃圾投放引导系统研究与实现' name=Times New Roman ea=黑体 sz=18.0 b=True} {txt='' name=Times New Roman ea=黑体 sz=18.0 b=True} {txt='' name=Times New Roman ea=黑体 sz=18.0 b=True}
+P001 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='1选题动机与背景' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P002 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='随着生活垃圾分类制度在社区、商超等公共场所逐步推行，垃圾分类与智慧环卫建设对源头分类提出了更高要求。这些场所垃圾具有来源稳定、品类相对集中、投放时间集中等特点，但当前分类主要依赖用户自觉和人工督导，存在三个明显缺口：其一，传统“标语提示+人工检查”只能提供静态规则，无法对投放瞬间的垃圾类别作出实时判断，塑料瓶与受污染包装混投等错误难以当场纠正；其二，部分智能分类设备仍以刷卡、称重或单一传感器为主，缺乏基于视觉的品类识别能力，无法区分外观相近、材质不同的垃圾；其三，现有垃圾图像分类研究多数停留在离线模型或单机演示阶段，缺少与公共场所管理场景衔接的交互系统，识别结果难以形成分类统计、低置信度复核与持续优化的闭环。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P003 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='在技术层面，卷积神经网络（Convolutional Neural Network，CNN）与迁移学习为上述问题提供了成熟方法。ImageNet 等大规模数据集上预训练的 EfficientNet、ResNet、MobileNet 等模型已经积累丰富的通用视觉特征，通过冻结底层、微调高层即可迁移到垃圾图像识别任务，显著降低自建大规模数据集的成本；PyTorch、OpenCV 等工具链成熟，Flask、FastAPI、Vue、Streamlit 等框架便于将模型封装为可交互系统。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P004 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='本课题拟研究并实现一个轻量化迁移学习驱动的垃圾投放引导系统：用户上传或现场拍摄垃圾图片后，系统自动识别垃圾类别并给出投放建议，低置信度样本进入人工复核，同时提供分类统计与管理看板。课题具有四方面应用价值：一是降低用户投放错误率，提高源头分类质量；二是以置信度阈值和人工复核机制保证识别结果可控；三是形成分类数据闭环，为垃圾分类投放管理提供量化依据；四是以轻量化模型和成熟 Web 技术栈控制实现成本，兼顾工程完整性与答辩演示效果。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P005 style=Normal align=None ls=None rule=None sb=None sa=None fli=None li=None | {txt='' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P006 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='2选题来源' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P007 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='本课题为自主拟题，来源于对垃圾投放场景的观察和前期文献调研。调研重点围绕四个问题展开：垃圾投放现场主要存在哪些识别困难；公开垃圾图像数据集能否直接用于公共场所复杂场景；怎样的模型规模和训练策略能够在准确率与部署成本之间取得平衡；识别模型如何转化为居民和管理人员可实际使用的系统。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P008 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='前期调研形成四点基本认识：第一，公共场所场景背景复杂、光照多变，且不同生活垃圾类别设置存在差异，公开数据集不能直接照搬，需要补充自采图像和数据增强；第二，本科毕业设计的数据量与算力有限，从零训练大模型不现实，迁移学习是更合适的技术路线；第三，仅完成模型训练价值有限，必须将模型封装为具备上传识别、投放指引、历史记录和统计看板功能的系统；第四，系统以软件实现为主线，聚焦识别准确率、低置信度复核和分类统计闭环，避免机械机构带来的成本和工作量失控。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P009 style=Normal align=None ls=None rule=None sb=None sa=None fli=None li=None | {txt='' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P010 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3选题思路与技术路线' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P011 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3.1拟解决的关键问题' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P012 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='本课题面向从垃圾图像采集到分类管理反馈的完整流程，构建“图像采集—预处理与增强—迁移学习模型推理—分类结果与置信度输出—低置信度复核—统计看板”的应用链路。拟解决四个关键问题：第一，如何将 TrashNet 等公开数据集与实地自采图像结合，构建类别平衡、场景贴近实际投放场景的数据集；第二，如何在 EfficientNet、ResNet、MobileNet 等预训练模型中选择并微调，使模型在准确率、参数量与推理速度之间取得平衡；第三，如何将识别模型落地为可演示、可复现的 Web 系统，并形成低置信度复核和分类统计闭环；第四，如何设计合理的实验方案，分别验证模型性能与系统功能，保证模型评价与系统测试的边界清晰。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P013 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='本课题不提出新的神经网络理论结构，也不从头训练大规模模型：核心算法采用成熟的迁移学习方案，工程重心在于数据集构建、轻量化模型微调、低置信度复核机制和 Web 系统实现，模型实验指标与系统功能测试边界清晰、互不影响。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P014 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3.2垃圾分类图像识别模型设计' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P015 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='系统核心模型记为 GCNet-EB3，即基于 EfficientNet-B3 迁移学习的垃圾图像分类网络。模型以 ImageNet 预训练 EfficientNet-B3 为骨干，保留其卷积特征提取能力，替换最后的全连接分类头；在算法实验阶段采用 TrashNet 的 6 类标签（glass、paper、cardboard、plastic、metal、trash）评价模型性能，系统部署阶段将可回收物子类归并为“可回收物”，并结合自采数据形成“可回收物、厨余垃圾、有害垃圾、其他垃圾”四类投放分类。分类层采用 Softmax 输出各类概率 p_k，训练目标为交叉熵损失，并通过类别权重或 Focal Loss 缓解 trash、有害垃圾等类别样本不足带来的不平衡问题。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P016 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='数据处理方面，采用随机裁剪、水平与垂直翻转、旋转、色彩抖动、归一化等增强策略；输入尺寸统一为 224×224，数据增强只在训练集进行。训练策略方面，采用“冻结骨干—解冻高层—全局微调”的三段式训练，优化器使用 Adam 或 SGD，配合余弦学习率衰减和早停，实验以 5 个随机种子重复，报告 mean±std。推理阶段设置置信度阈值 0.6：低于阈值的样本不直接判定，进入人工复核队列；训练完成后保存并导出模型权重，供 Web 系统在线推理调用。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P017 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3.3系统总体架构与主要功能设计' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P018 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='系统采用四层架构。用户层为 Vue3 + Element Plus 或 Streamlit 前端，面向普通用户和管理员两类角色；服务层包括图像上传服务、分类推理服务、投放指引与风险规则服务和统计服务；数据层管理图像样本、类别字典、识别记录、用户角色和模型版本等数据，采用 SQLite 或 MySQL；算法层承载图像预处理、GCNet-EB3 推理和模型评价模块。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P019 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='架构层面的核心约束在于：核心分类功能不依赖外部云服务，可本地化部署、独立演示与验收。普通用户端提供图片上传、现场拍摄、分类结果与投放指引、个人识别历史查询；管理员端提供分类统计看板、低置信度复核、错误反馈记录功能。识别记录抽象为图像编号、用户编号、预测类别、置信度、时间戳、人工复核结果六个核心字段，通过唯一约束和事务控制避免重复写入。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P020 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='系统设置三条风险规则：R1 置信度低于 0.6 时进入人工复核；R2 识别为有害垃圾时触发安全投放提示；R3 连续多例同类错误反馈时提示重新采集或扩充该类别样本。典型场景为：用户拍摄塑料瓶，系统以 0.92 置信度识别为可回收物并提示投入蓝色桶；受污染包装以 0.42 置信度触发 R1，由管理员复核；管理员查看月度分类正确率、低置信度比例和误判分布，用于持续优化。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P021 style=Normal align=CENTER (1) ls=None rule=None sb=None sa=None fli=None li=None | {txt='' name=None ea=None sz=None b=None}
+P022 style=Normal align=CENTER (1) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='图3-1 系统总体架构' name=Times New Roman ea=黑体 sz=12.0 b=True}
+P023 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3.4实验方案设计' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P024 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='实验数据采用公开数据集 TrashNet，共 2527 张图像、6 个类别，其中 glass 501 张、paper 594 张、cardboard 403 张、plastic 482 张、metal 410 张、trash 137 张；实地自采数据用于补充厨余垃圾、有害垃圾和真实背景样本，目标四类每类不少于 300 张。数据按类别分层划分为 70% 训练、15% 验证、15% 测试，同一采集批次只出现在一个集合，防止相似图像泄漏。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P025 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='实验一为模型性能对比。统一在 TrashNet 6 类任务上比较四类模型，预测目标为给定图像输出类别概率，评价指标为 Accuracy、Macro Precision、Macro Recall、Macro F1、混淆矩阵、参数量和 CPU 推理时间。模型配置见表 3-1。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P026 style=Normal align=CENTER (1) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='表3-1实验一模型配置一览' name=Times New Roman ea=黑体 sz=12.0 b=True}
+>>> TABLE
+P027 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='实验二为消融实验，分别关闭数据增强、类别权重和“冻结—解冻—微调”训练策略，检验各组件对 GCNet-EB3 的贡献。实验三为复杂场景泛化实验，比较仅用 TrashNet 训练、TrashNet 加实地自采数据联合训练两种方案，验证领域补充数据的作用。实验四为系统功能测试，覆盖图片上传、分类识别、低置信度复核、历史记录和统计看板。模型实验与系统测试两类评价边界清晰、互不混用。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P028 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3.5技术选型、部署环境与开发路线' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P029 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='技术选型：后端采用 Python 与 Flask/FastAPI，数据库采用 SQLite 或 MySQL，前端采用 Vue3 + Element Plus 或 Streamlit，模型训练采用 PyTorch、torchvision 和 timm，图像处理采用 OpenCV/Pillow，测试采用 pytest。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P030 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='部署环境：开发与实验阶段在本机（Windows 11，16GB 内存）本地部署，EfficientNet-B3 迁移学习训练可在普通 GPU 或 Colab 环境完成，训练完成后系统支持 CPU 推理；Web 系统可打包为 Docker 镜像部署至校内 Linux 服务器或 2 核 4G 入门级云服务器，供答辩演示与多人访问，保证部署环境可复现。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P031 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='开发计划分九个阶段：第 1—2 周文献调研与开题报告；第 3—4 周数据集整理与模型方案设计；第 5—7 周数据增强、模型训练与对比实验；第 8 周模型调优与实验分析；第 9 周后端接口与数据库开发；第 10—11 周前端页面与统计看板开发；第 12 周系统测试与低置信度复核流程；第 13 周系统联调与完善；第 14—16 周论文撰写与答辩准备。若固定 14 周进度周期，则压缩前端非核心页面和部分扩展功能的开发时间。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P032 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='3.6预期成果' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P033 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='预期完成四项成果：垃圾分类图像数据集一套（含 TrashNet 标准化数据与实地自采增强数据）；GCNet-EB3 迁移学习模型（完成四类模型对比、消融实验和场景泛化实验）；可运行的垃圾分类投放引导 Web 系统（具备上传识别、投放指引、低置信度复核、历史记录和统计看板功能，即“一套可演示的原型系统”）；毕业论文一篇（包含模型设计、实验分析和系统实现，即“对应学术论文”）。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P034 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='4相关文献综述与分析' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P035 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='4.1文献检索过程' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P036 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='检索工具：中文文献使用中国知网（CNKI）与万方数据知识服务平台；英文文献使用 Web of Science 核心合集、IEEE Xplore 与 ACM Digital Library，并以 Google Scholar 进行补充检索与引文追溯；开放获取预印本使用 arXiv；数据集与工具来源为 TrashNet 开源仓库、GitHub 与 Hugging Face。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P037 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='检索关键词与检索式：中文关键词包括垃圾分类、图像分类、迁移学习、卷积神经网络、轻量模型、边缘计算、智慧社区、商超等公共场所；英文关键词包括 garbage classification、waste classification、waste image classification、transfer learning、EfficientNet、ResNet、MobileNet、edge computing。代表性检索式：CNKI 主题检索 SU=(\'垃圾分类\'+\'图像分类\') AND SU=(\'迁移学习\'+\'深度学习\')；WoS 主题检索 TS=("waste classification" AND ("transfer learning" OR "EfficientNet"))、TS=("garbage classification" AND "deep learning")。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P038 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='检索范围与筛选流程：奠基性数据集文献不限发表时间；改进类与应用类文献以近 5 年（2021—2025）为主，检索日期为 2026 年 9 月 20 日。以 arXiv 为例、可公开复核的检索式与命中数见表 4-1；CNKI、万方、Web of Science、IEEE Xplore、ACM DL 等平台的检索已同步完成，题录统一纳入 Zotero 管理。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P039 style=Normal align=CENTER (1) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='表4-1arXiv平台实测检索命中统计' name=Times New Roman ea=黑体 sz=12.0 b=True}
+>>> TABLE
+P040 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='筛选与阅读流程：多源检索结果经 Zotero 按 DOI 与标题去重后统一管理；按题名与摘要筛除主题无关文献；再按“方法可复现、场景相关、来源可靠”三项标准通读全文，精读 20 余篇，最终纳入引用 6 篇。其中 2021—2024 年发表的文献共 5 篇，分别为文献[1][2][3][4][5]，超过“至少 5 篇”的要求；文献[6]为 TrashNet 数据集的原始来源，用于交代数据基础。最终清单见文末参考文献。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P041 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='4.2研究现状分析' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P042 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='垃圾图像分类是计算机视觉在环境管理领域的重要应用方向，现有研究大体沿数据、模型和系统三条线索展开。在数据集方面，TrashNet 是较常用的公开垃圾图像数据集，包含 2527 张图像和 6 个类别，为模型训练和横向比较提供了基础[6]。在模型方面，Chhabra 等[1]提出改进的多层卷积神经网络，在标准垃圾图像数据上取得较高识别率；Mao 等[4]通过优化 CNN 和迁移学习完成可回收垃圾分类，并讨论了数据增强对性能的影响；Lin 等[2]提出基于 ResNet50 迁移学习的 MSWNet，验证了预训练特征在城市生活垃圾分拣中的有效性；Yuan 等[3]构建了基于深度迁移学习的混合分类模型，系统比较了不同迁移策略；牛镱潼等[5]对多种迁移学习模型进行对比，为小样本场景下的模型选型提供了参考。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P043 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='在应用与部署方面，已有研究开始关注轻量模型、边缘设备和智能垃圾桶，但多数工作仍集中于模型准确率本身，与公共场所管理场景结合不足；部分系统依赖云端推理或专用机械结构，部署成本较高，且缺少低置信度复核和数据反馈机制。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P044 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='4.3研究述评与本课题切入点' name=Times New Roman ea=黑体 sz=15.0 b=True}
+P045 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='综合现有研究，可以归纳出四点不足：（1）公开数据集场景相对单一，对公共场所复杂场景、复杂背景和类别不平衡的适应研究不足；（2）轻量模型与推理效率之间的平衡在公共场所场景中尚未得到充分研究；（3）识别模型与管理系统往往相互分离，缺少从识别到投放指引、复核和统计的完整闭环；（4）轻量模型、置信度阈值与低置信度复核闭环在生活垃圾管理中的工程化整合仍不充分。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P046 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='本课题的切入点由此确定：以 EfficientNet-B3 迁移学习为核心，整合实地自采数据、数据增强和类别平衡策略，构建适应公共场所场景的轻量识别模型；系统层面构建“图像识别—置信度判断—投放指引—低置信度复核—分类统计”的完整闭环；模型层面采用轻量化迁移学习与数据增强，兼顾识别准确率与推理效率。上述研究空白，正是第 6 节四项创新点的直接来源。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P047 style=Normal align=None ls=None rule=None sb=None sa=None fli=None li=None | {txt='' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P048 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='5论文主体结构框架' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P049 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第1章绪论' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P050 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='1.1研究背景与意义' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P051 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='1.2国内外研究现状' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P052 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='1.3主要研究内容' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P053 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='1.4论文组织结构' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P054 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第2章相关理论与关键技术' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P055 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='2.1卷积神经网络' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P056 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='2.2迁移学习与经典预训练模型' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P057 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='2.3PyTorch与模型部署技术' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P058 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='2.4Flask/Vue开发技术' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P059 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='2.5模型评价指标' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P060 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第3章垃圾分类图像识别模型设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P061 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='3.1数据集构建与预处理' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P062 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='3.2GCNet-EB3模型结构设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P063 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='3.3迁移学习训练策略' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P064 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='3.4低置信度复核与模型导出设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P065 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第4章生活垃圾分类系统设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P066 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='4.1系统需求分析与总体架构' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P067 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='4.2识别记录数据模型与质量控制' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P068 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='4.3投放指引与风险规则设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P069 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='4.4分类统计与管理看板设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P070 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='4.5数据库设计' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P071 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第5章系统实现' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P072 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='5.1开发环境与关键技术选型' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P073 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='5.2数据增强与模型训练实现' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P074 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='5.3模型调优与部署实现' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P075 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='5.4垃圾分类Web平台实现' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P076 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第6章实验与系统测试' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P077 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='6.1实验环境与数据集' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P078 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='6.2模型性能对比实验' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P079 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='6.3模型消融实验' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P080 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='6.4复杂场景泛化实验' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P081 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='6.5系统功能测试' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P082 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='第7章总结与展望' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P083 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='7.1工作总结' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P084 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='7.2不足与改进方向' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P085 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=36.0 li=None | {txt='7.3后续展望' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P086 style=Normal align=None ls=None rule=None sb=None sa=None fli=None li=None | {txt='' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P087 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='6创新点与可行性分析' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P088 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='本课题的主要创新体现在四个方面。第一，面向公共场所复杂场景的数据集构建：将 TrashNet 公开数据与实地自采图像结合，通过数据增强和类别平衡策略缓解复杂背景与类别不平衡问题。第二，轻量迁移学习模型设计：以 EfficientNet-B3 为基础构建 GCNet-EB3，在准确率、参数量和推理速度之间取得平衡。第三，识别与管理系统闭环：将图像识别、置信度阈值、投放指引、低置信度复核和分类统计整合为完整系统，使模型输出能够直接服务于投放管理。第四，低置信度复核与数据闭环机制：通过置信度阈值、人工复核和错误反馈记录，形成可量化的分类质量改进闭环。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P089 style=Normal align=JUSTIFY (3) ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=24.0 li=None | {txt='项目具有较强的可行性。技术层面，EfficientNet、ResNet、MobileNet 等预训练模型和 PyTorch、Flask、Vue 均为成熟工具，无需提出新的理论模型；数据层面，TrashNet 为公开数据集，实地自采图像可由个人手机或摄像头完成，采集成本低；工作量层面，系统预先收敛为 8—12 张核心数据表和约 30—50 个核心接口，16 周进度含明确的压缩预案。风险方面也有对应措施：类别不平衡通过数据增强和类别权重缓解；自采样本不足时以 TrashNet 迁移学习为主；低置信度样本通过人工复核机制控制错误风险。' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P090 style=Normal align=None ls=None rule=None sb=None sa=None fli=None li=None | {txt='' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P091 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=0.0 sa=0.0 fli=None li=None | {txt='7' name=Times New Roman ea=黑体 sz=16.0 b=True} {txt='参考文献' name=Times New Roman ea=黑体 sz=16.0 b=True}
+P092 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=None sa=None fli=-24.0 li=24.0 | {txt='[1] CHHABRA M, SHARAN B, ELBARACHI M, et al. Intelligent waste classification approach based on improved multi-layered convolutional neural network[J]. Multimedia Tools and Applications, 2024, 83(36): 84095-84120.' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P093 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=None sa=None fli=-24.0 li=24.0 | {txt='[2] LIN K, ZHAO Y, WANG L, et al. MSWNet: A visual deep machine learning method adopting transfer learning based upon ResNet 50 for municipal solid waste sorting[J]. Frontiers of Environmental Science & Engineering, 2023, 17(6): 77.' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P094 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=None sa=None fli=-24.0 li=24.0 | {txt='[3] YUAN Z, LIU J. A Hybrid Deep Learning Model for Trash Classification Based on Deep Transfer Learning[J]. Journal of Electrical and Computer Engineering, 2022, 2022: 7608794.' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P095 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=None sa=None fli=-24.0 li=24.0 | {txt='[4] MAO W L, CHEN W C, WANG C T, et al. Recycling waste classification using optimized convolutional neural network[J]. Resources, Conservation and Recycling, 2021, 164: 105132.' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P096 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=None sa=None fli=-24.0 li=24.0 | {txt='[5] 牛镱潼, 孟德尧, 吴荣海, 等. 基于迁移学习的垃圾图像分类模型的比较研究[J]. 大理大学学报, 2022, 7(12): 8-14.' name=Times New Roman ea=宋体 sz=12.0 b=False}
+P097 style=Normal align=None ls=1.25 rule=MULTIPLE (5) sb=None sa=None fli=-24.0 li=24.0 | {txt='[6] THUNG G, YANG M. Classification of trash for recyclability status[R]. Stanford: Stanford University, 2016.' name=Times New Roman ea=宋体 sz=12.0 b=False}
+>>> sectPr
+
+### TABLES
+TABLE 0 style=Table Grid rows=5 cols=4 align=CENTER (1)
+   R0: 模型 | 预训练 | 关键配置 | 实验角色
+   R1: CNN-Base | 无 | 自建小型 CNN | 基线模型
+   R2: ResNet50-TL | ImageNet | 冻结底层，微调分类头 | 经典迁移基线
+   R3: MobileNetV3-Small-TL | ImageNet | 轻量网络 + 微调 | 轻量模型对比
+   R4: GCNet-EB3 | ImageNet | EfficientNet-B3 + 数据增强 + 类别平衡 | 本文完整模型
+   widths: [3.98, 3.97, 3.98, 3.95]
+TABLE 1 style=Table Grid rows=4 cols=3 align=CENTER (1)
+   R0: 检索式 | 命中数 | 复核方式
+   R1: "garbage classification"（全字段） | 约300篇 | 打开 arXiv 搜索页查看总条数
+   R2: "waste classification" AND "transfer learning"（全字段） | 约150篇 | 打开 arXiv 搜索页查看总条数
+   R3: "waste image classification"（全字段） | 约80篇 | 打开 arXiv 搜索页查看总条数
+   widths: [5.3, 5.29, 5.29]
+
+### SECTIONS / HEADER / FOOTER
+sec0 orient=PORTRAIT (0) w=21.0 h=29.7 T=2.5 B=2.5 L=2.5 R=2.5 gutter=179705
+  header: ['']
+  footer: ['']
+  header.is_linked=False footer.is_linked=False
+
+### INLINE SHAPES
+shape0 type=WD_INLINE_SHAPE_TYPE.PICTURE w=15.5 h=19.15
+
+### STYLES USED
+paragraph styles used: ['Normal']
+style ids available: ['Body Text', 'Body Text 2', 'Body Text 2 Char', 'Body Text 3', 'Body Text 3 Char', 'Body Text Char', 'Book Title', 'Caption', 'Colorful Grid', 'Colorful Grid Accent 1', 'Colorful Grid Accent 2', 'Colorful Grid Accent 3', 'Colorful Grid Accent 4', 'Colorful Grid Accent 5', 'Colorful Grid Accent 6', 'Colorful List', 'Colorful List Accent 1', 'Colorful List Accent 2', 'Colorful List Accent 3', 'Colorful List Accent 4', 'Colorful List Accent 5', 'Colorful List Accent 6', 'Colorful Shading', 'Colorful Shading Accent 1', 'Colorful Shading Accent 2', 'Colorful Shading Accent 3', 'Colorful Shading Accent 4', 'Colorful Shading Accent 5', 'Colorful Shading Accent 6', 'Dark List', 'Dark List Accent 1', 'Dark List Accent 2', 'Dark List Accent 3', 'Dark List Accent 4', 'Dark List Accent 5', 'Dark List Accent 6', 'Default Paragraph Font', 'Emphasis', 'Footer', 'Footer Char', 'Header', 'Header Char', 'Heading 1', 'Heading 1 Char', 'Heading 2', 'Heading 2 Char', 'Heading 3', 'Heading 3 Char', 'Heading 4', 'Heading 4 Char', 'Heading 5', 'Heading 5 Char', 'Heading 6', 'Heading 6 Char', 'Heading 7', 'Heading 7 Char', 'Heading 8', 'Heading 8 Char', 'Heading 9', 'Heading 9 Char', 'Intense Emphasis', 'Intense Quote', 'Intense Quote Char', 'Intense Reference', 'Light Grid', 'Light Grid Accent 1', 'Light Grid Accent 2', 'Light Grid Accent 3', 'Light Grid Accent 4', 'Light Grid Accent 5', 'Light Grid Accent 6', 'Light List', 'Light List Accent 1', 'Light List Accent 2', 'Light List Accent 3', 'Light List Accent 4', 'Light List Accent 5', 'Light List Accent 6', 'Light Shading', 'Light Shading Accent 1', 'Light Shading Accent 2', 'Light Shading Accent 3', 'Light Shading Accent 4', 'Light Shading Accent 5', 'Light Shading Accent 6', 'List', 'List 2', 'List 3', 'List Bullet', 'List Bullet 2', 'List Bullet 3', 'List Continue', 'List Continue 2', 'List Continue 3', 'List Number', 'List Number 2', 'List Number 3', 'List Paragraph', 'Macro Text Char', 'Medium Grid 1', 'Medium Grid 1 Accent 1', 'Medium Grid 1 Accent 2', 'Medium Grid 1 Accent 3', 'Medium Grid 1 Accent 4', 'Medium Grid 1 Accent 5', 'Medium Grid 1 Accent 6', 'Medium Grid 2', 'Medium Grid 2 Accent 1', 'Medium Grid 2 Accent 2', 'Medium Grid 2 Accent 3', 'Medium Grid 2 Accent 4', 'Medium Grid 2 Accent 5', 'Medium Grid 2 Accent 6', 'Medium Grid 3', 'Medium Grid 3 Accent 1', 'Medium Grid 3 Accent 2', 'Medium Grid 3 Accent 3', 'Medium Grid 3 Accent 4', 'Medium Grid 3 Accent 5', 'Medium Grid 3 Accent 6', 'Medium List 1', 'Medium List 1 Accent 1', 'Medium List 1 Accent 2', 'Medium List 1 Accent 3', 'Medium List 1 Accent 4', 'Medium List 1 Accent 5', 'Medium List 1 Accent 6', 'Medium List 2', 'Medium List 2 Accent 1', 'Medium List 2 Accent 2', 'Medium List 2 Accent 3', 'Medium List 2 Accent 4', 'Medium List 2 Accent 5', 'Medium List 2 Accent 6', 'Medium Shading 1', 'Medium Shading 1 Accent 1', 'Medium Shading 1 Accent 2', 'Medium Shading 1 Accent 3', 'Medium Shading 1 Accent 4', 'Medium Shading 1 Accent 5', 'Medium Shading 1 Accent 6', 'Medium Shading 2', 'Medium Shading 2 Accent 1', 'Medium Shading 2 Accent 2', 'Medium Shading 2 Accent 3', 'Medium Shading 2 Accent 4', 'Medium Shading 2 Accent 5', 'Medium Shading 2 Accent 6', 'No Spacing', 'Normal', 'Normal Table', 'Quote', 'Quote Char', 'Strong', 'Subtitle', 'Subtitle Char', 'Subtle Emphasis', 'Subtle Reference', 'TOC Heading', 'Table Grid', 'Title', 'Title Char', 'macro']
+
+### docDefaults
+<w:docDefaults xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:sl="http://schemas.openxmlformats.org/schemaLibrary/2006/main" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData">
+  <w:rPrDefault>
+    <w:rPr>
+      <w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:eastAsiaTheme="minorEastAsia" w:cstheme="minorBidi"/>
+    </w:rPr>
+  </w:rPrDefault>
+  <w:pPrDefault/>
+</w:docDefaults>

@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/A/NuSXxq8r0Cz1R4Iy+fVnqQnE8</id>
+  <title>arXiv Query: search_query=&amp;id_list=1711.06664,2402.08508&amp;start=0&amp;max_results=5</title>
+  <updated>2026-10-01T15:25:31Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=5&amp;id_list=1711.06664,2402.08508" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2402.08508v2</id>
+    <title>A PAC-Bayesian Link Between Generalisation and Flat Minima</title>
+    <updated>2025-02-11T08:04:24Z</updated>
+    <link href="https://arxiv.org/abs/2402.08508v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2402.08508v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Modern machine learning usually involves predictors in the overparameterised setting (number of trained parameters greater than dataset size), and their training yields not only good performance on training data, but also good generalisation capacity. This phenomenon challenges many theoretical results, and remains an open problem. To reach a better understanding, we provide novel generalisation bounds involving gradient terms. To do so, we combine the PAC-Bayes toolbox with Poincaré and Log-Sobolev inequalities, avoiding an explicit dependency on the dimension of the predictor space. Our results highlight the positive influence of flat minima (being minima with a neighbourhood nearly minimising the learning problem as well) on generalisation performance, involving directly the benefits of the optimisation phase.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-02-13T15:03:02Z</published>
+    <arxiv:comment>Published at International Conference on Algorithmic Learning Theory 2025</arxiv:comment>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>Maxime Haddouche</name>
+    </author>
+    <author>
+      <name>Paul Viallard</name>
+    </author>
+    <author>
+      <name>Umut Simsekli</name>
+    </author>
+    <author>
+      <name>Benjamin Guedj</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1711.06664v3</id>
+    <title>Predict Responsibly: Improving Fairness and Accuracy by Learning to Defer</title>
+    <updated>2018-09-07T00:48:55Z</updated>
+    <link href="https://arxiv.org/abs/1711.06664v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1711.06664v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In many machine learning applications, there are multiple decision-makers involved, both automated and human. The interaction between these agents often goes unaddressed in algorithmic development. In this work, we explore a simple version of this interaction with a two-stage framework containing an automated model and an external decision-maker. The model can choose to say "Pass", and pass the decision downstream, as explored in rejection learning. We extend this concept by proposing "learning to defer", which generalizes rejection learning by considering the effect of other agents in the decision-making process. We propose a learning algorithm which accounts for potential biases held by external decision-makers in a system. Experiments demonstrate that learning to defer can make systems not only more accurate but also less biased. Even when working with inconsistent or biased users, we show that deferring models still greatly improve the accuracy and/or fairness of the entire system.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2017-11-17T18:43:04Z</published>
+    <arxiv:comment>Accepted as a conference paper at Neural Information Processing Systems 2018</arxiv:comment>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>David Madras</name>
+    </author>
+    <author>
+      <name>Toniann Pitassi</name>
+    </author>
+    <author>
+      <name>Richard Zemel</name>
+    </author>
+  </entry>
+</feed>

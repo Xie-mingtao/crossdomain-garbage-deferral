@@ -1,0 +1,839 @@
+#### P000 title
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="27FE8902">
+  <w:pPr>
+    <w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="auto"/>
+    <w:jc w:val="center"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#40657;&#20307;"/>
+      <w:b/>
+      <w:sz w:val="36"/>
+    </w:rPr>
+    <w:t>&#36731;&#37327;&#21270;&#36801;&#31227;&#23398;&#20064;&#39537;&#21160;&#30340;&#22403;&#22334;&#25237;&#25918;&#24341;&#23548;&#31995;&#32479;&#30740;&#31350;&#19982;&#23454;&#29616;</w:t>
+  </w:r>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:hint="eastAsia" w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#40657;&#20307;"/>
+      <w:b/>
+      <w:sz w:val="36"/>
+      <w:lang w:val="en-US" w:eastAsia="zh-CN"/>
+    </w:rPr>
+  </w:r>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#40657;&#20307;"/>
+      <w:b/>
+      <w:sz w:val="36"/>
+    </w:rPr>
+  </w:r>
+</w:p>
+
+#### P001 h1
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="7C0CDEA9">
+  <w:pPr>
+    <w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="auto"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#40657;&#20307;"/>
+      <w:b/>
+      <w:sz w:val="32"/>
+    </w:rPr>
+    <w:t>1&#36873;&#39064;&#21160;&#26426;&#19982;&#32972;&#26223;</w:t>
+  </w:r>
+</w:p>
+
+#### P002 body
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="4DE2ED9B">
+  <w:pPr>
+    <w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="auto"/>
+    <w:ind w:firstLine="480"/>
+    <w:jc w:val="both"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+      <w:b w:val="0"/>
+      <w:sz w:val="24"/>
+    </w:rPr>
+    <w:t>&#38543;&#30528;&#29983;&#27963;&#22403;&#22334;&#20998;&#31867;&#21046;&#24230;&#22312;&#31038;&#21306;&#12289;&#21830;&#36229;&#31561;&#20844;&#20849;&#22330;&#25152;&#36880;&#27493;&#25512;&#34892;&#65292;&#22403;&#22334;&#20998;&#31867;&#19982;&#26234;&#24935;&#29615;&#21355;&#24314;&#35774;&#23545;&#28304;&#22836;&#20998;&#31867;&#25552;&#20986;&#20102;&#26356;&#39640;&#35201;&#27714;&#12290;&#36825;&#20123;&#22330;&#25152;&#22403;&#22334;&#20855;&#26377;&#26469;&#28304;&#31283;&#23450;&#12289;&#21697;&#31867;&#30456;&#23545;&#38598;&#20013;&#12289;&#25237;&#25918;&#26102;&#38388;&#38598;&#20013;&#31561;&#29305;&#28857;&#65292;&#20294;&#24403;&#21069;&#20998;&#31867;&#20027;&#35201;&#20381;&#36182;&#29992;&#25143;&#33258;&#35273;&#21644;&#20154;&#24037;&#30563;&#23548;&#65292;&#23384;&#22312;&#19977;&#20010;&#26126;&#26174;&#32570;&#21475;&#65306;&#20854;&#19968;&#65292;&#20256;&#32479;&#8220;&#26631;&#35821;&#25552;&#31034;+&#20154;&#24037;&#26816;&#26597;&#8221;&#21482;&#33021;&#25552;&#20379;&#38745;&#24577;&#35268;&#21017;&#65292;&#26080;&#27861;&#23545;&#25237;&#25918;&#30636;&#38388;&#30340;&#22403;&#22334;&#31867;&#21035;&#20316;&#20986;&#23454;&#26102;&#21028;&#26029;&#65292;&#22609;&#26009;&#29942;&#19982;&#21463;&#27745;&#26579;&#21253;&#35013;&#28151;&#25237;&#31561;&#38169;&#35823;&#38590;&#20197;&#24403;&#22330;&#32416;&#27491;&#65307;&#20854;&#20108;&#65292;&#37096;&#20998;&#26234;&#33021;&#20998;&#31867;&#35774;&#22791;&#20173;&#20197;&#21047;&#21345;&#12289;&#31216;&#37325;&#25110;&#21333;&#19968;&#20256;&#24863;&#22120;&#20026;&#20027;&#65292;&#32570;&#20047;&#22522;&#20110;&#35270;&#35273;&#30340;&#21697;&#31867;&#35782;&#21035;&#33021;&#21147;&#65292;&#26080;&#27861;&#21306;&#20998;&#22806;&#35266;&#30456;&#36817;&#12289;&#26448;&#36136;&#19981;&#21516;&#30340;&#22403;&#22334;&#65307;&#20854;&#19977;&#65292;&#29616;&#26377;&#22403;&#22334;&#22270;&#20687;&#20998;&#31867;&#30740;&#31350;&#22810;&#25968;&#20572;&#30041;&#22312;&#31163;&#32447;&#27169;&#22411;&#25110;&#21333;&#26426;&#28436;&#31034;&#38454;&#27573;&#65292;&#32570;&#23569;&#19982;&#20844;&#20849;&#22330;&#25152;&#31649;&#29702;&#22330;&#26223;&#34900;&#25509;&#30340;&#20132;&#20114;&#31995;&#32479;&#65292;&#35782;&#21035;&#32467;&#26524;&#38590;&#20197;&#24418;&#25104;&#20998;&#31867;&#32479;&#35745;&#12289;&#20302;&#32622;&#20449;&#24230;&#22797;&#26680;&#19982;&#25345;&#32493;&#20248;&#21270;&#30340;&#38381;&#29615;&#12290;</w:t>
+  </w:r>
+</w:p>
+
+#### P021 image para
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="55C6E19D">
+  <w:pPr>
+    <w:jc w:val="center"/>
+  </w:pPr>
+  <w:r>
+    <w:drawing>
+      <wp:inline distT="0" distB="0" distL="114300" distR="114300">
+        <wp:extent cx="5579745" cy="6892925"/>
+        <wp:effectExtent l="0" t="0" r="8255" b="3175"/>
+        <wp:docPr id="1" name="Picture 1"/>
+        <wp:cNvGraphicFramePr>
+          <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+        </wp:cNvGraphicFramePr>
+        <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+          <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+            <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+              <pic:nvPicPr>
+                <pic:cNvPr id="1" name="Picture 1"/>
+                <pic:cNvPicPr>
+                  <a:picLocks noChangeAspect="1"/>
+                </pic:cNvPicPr>
+              </pic:nvPicPr>
+              <pic:blipFill>
+                <a:blip r:embed="rId6"/>
+                <a:stretch>
+                  <a:fillRect/>
+                </a:stretch>
+              </pic:blipFill>
+              <pic:spPr>
+                <a:xfrm>
+                  <a:off x="0" y="0"/>
+                  <a:ext cx="5580000" cy="6893160"/>
+                </a:xfrm>
+                <a:prstGeom prst="rect">
+                  <a:avLst/>
+                </a:prstGeom>
+              </pic:spPr>
+            </pic:pic>
+          </a:graphicData>
+        </a:graphic>
+      </wp:inline>
+    </w:drawing>
+  </w:r>
+</w:p>
+
+#### P022 caption
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="404FB9C5">
+  <w:pPr>
+    <w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="auto"/>
+    <w:jc w:val="center"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#40657;&#20307;"/>
+      <w:b/>
+      <w:sz w:val="24"/>
+    </w:rPr>
+    <w:t>&#22270;3-1 &#31995;&#32479;&#24635;&#20307;&#26550;&#26500;</w:t>
+  </w:r>
+</w:p>
+
+#### P026 table caption
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="3F06C2BE">
+  <w:pPr>
+    <w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="auto"/>
+    <w:jc w:val="center"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#40657;&#20307;"/>
+      <w:b/>
+      <w:sz w:val="24"/>
+    </w:rPr>
+    <w:t>&#34920;3-1&#23454;&#39564;&#19968;&#27169;&#22411;&#37197;&#32622;&#19968;&#35272;</w:t>
+  </w:r>
+</w:p>
+
+#### P050 outline item (fli=36)
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="31795EF0">
+  <w:pPr>
+    <w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="auto"/>
+    <w:ind w:firstLine="720" w:firstLineChars="0"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+      <w:b w:val="0"/>
+      <w:sz w:val="24"/>
+    </w:rPr>
+    <w:t>1.1&#30740;&#31350;&#32972;&#26223;&#19982;&#24847;&#20041;</w:t>
+  </w:r>
+</w:p>
+
+#### P092 ref
+<w:p xmlns:w="w" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData" w14:paraId="041C2425">
+  <w:pPr>
+    <w:spacing w:line="300" w:lineRule="auto"/>
+    <w:ind w:left="480" w:hanging="480"/>
+  </w:pPr>
+  <w:r>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+      <w:b w:val="0"/>
+      <w:sz w:val="24"/>
+    </w:rPr>
+    <w:t>[1] CHHABRA M, SHARAN B, ELBARACHI M, et al. Intelligent waste classification approach based on improved multi-layered convolutional neural network[J]. Multimedia Tools and Applications, 2024, 83(36): 84095-84120.</w:t>
+  </w:r>
+</w:p>
+
+#### TABLE0 first row xml
+<w:tbl xmlns:w="w" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData">
+  <w:tblPr>
+    <w:tblStyle w:val="33"/>
+    <w:tblW w:w="0" w:type="auto"/>
+    <w:jc w:val="center"/>
+    <w:tblBorders>
+      <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      <w:left w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      <w:right w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      <w:insideH w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      <w:insideV w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+    </w:tblBorders>
+    <w:tblLayout w:type="autofit"/>
+    <w:tblCellMar>
+      <w:top w:w="0" w:type="dxa"/>
+      <w:left w:w="108" w:type="dxa"/>
+      <w:bottom w:w="0" w:type="dxa"/>
+      <w:right w:w="108" w:type="dxa"/>
+    </w:tblCellMar>
+  </w:tblPr>
+  <w:tblGrid>
+    <w:gridCol w:w="2257"/>
+    <w:gridCol w:w="2251"/>
+    <w:gridCol w:w="2255"/>
+    <w:gridCol w:w="2242"/>
+  </w:tblGrid>
+  <w:tr w14:paraId="6F2DB183">
+    <w:tblPrEx>
+      <w:tblBorders>
+        <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:left w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:right w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideH w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideV w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="108" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="108" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPrEx>
+    <w:trPr>
+      <w:jc w:val="center"/>
+    </w:trPr>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+        <w:vAlign w:val="top"/>
+      </w:tcPr>
+      <w:p w14:paraId="5CFD20AE">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#27169;&#22411;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+        <w:vAlign w:val="top"/>
+      </w:tcPr>
+      <w:p w14:paraId="1AC60C48">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#39044;&#35757;&#32451;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+        <w:vAlign w:val="top"/>
+      </w:tcPr>
+      <w:p w14:paraId="25621A66">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#20851;&#38190;&#37197;&#32622;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+        <w:vAlign w:val="top"/>
+      </w:tcPr>
+      <w:p w14:paraId="75B4D571">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#23454;&#39564;&#35282;&#33394;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+  </w:tr>
+  <w:tr w14:paraId="45B8DE19">
+    <w:tblPrEx>
+      <w:tblBorders>
+        <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:left w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:right w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideH w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideV w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="108" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="108" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPrEx>
+    <w:trPr>
+      <w:jc w:val="center"/>
+    </w:trPr>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="16D4B068">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>CNN-Base</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="6F002CF8">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#26080;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="01676D6F">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#33258;&#24314;&#23567;&#22411; CNN</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="679B29B6">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#22522;&#32447;&#27169;&#22411;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+  </w:tr>
+  <w:tr w14:paraId="5F070193">
+    <w:tblPrEx>
+      <w:tblBorders>
+        <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:left w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:right w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideH w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideV w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="108" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="108" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPrEx>
+    <w:trPr>
+      <w:jc w:val="center"/>
+    </w:trPr>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="23CEF475">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>ResNet50-TL</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="42863311">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>ImageNet</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="4B7C8F00">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#20923;&#32467;&#24213;&#23618;&#65292;&#24494;&#35843;&#20998;&#31867;&#22836;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="611AB219">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#32463;&#20856;&#36801;&#31227;&#22522;&#32447;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+  </w:tr>
+  <w:tr w14:paraId="1373B1B0">
+    <w:tblPrEx>
+      <w:tblBorders>
+        <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:left w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:right w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideH w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideV w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="108" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="108" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPrEx>
+    <w:trPr>
+      <w:jc w:val="center"/>
+    </w:trPr>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="3BB4C249">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>MobileNetV3-Small-TL</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="75E910CD">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>ImageNet</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="06350E04">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#36731;&#37327;&#32593;&#32476; + &#24494;&#35843;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="nil"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="17E7F017">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#36731;&#37327;&#27169;&#22411;&#23545;&#27604;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+  </w:tr>
+  <w:tr w14:paraId="419E38A1">
+    <w:tblPrEx>
+      <w:tblBorders>
+        <w:top w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:left w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:bottom w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:right w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideH w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+        <w:insideV w:val="single" w:color="auto" w:sz="4" w:space="0"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="0" w:type="dxa"/>
+        <w:left w:w="108" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="108" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPrEx>
+    <w:trPr>
+      <w:jc w:val="center"/>
+    </w:trPr>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="59AECA6C">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>GCNet-EB3</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="33BAA866">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>ImageNet</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="414C29FA">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>EfficientNet-B3 + &#25968;&#25454;&#22686;&#24378; + &#31867;&#21035;&#24179;&#34913;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+    <w:tc>
+      <w:tcPr>
+        <w:tcW w:w="2268" w:type="dxa"/>
+        <w:tcBorders>
+          <w:top w:val="nil"/>
+          <w:left w:val="nil"/>
+          <w:bottom w:val="single" w:color="auto" w:sz="12" w:space="0"/>
+          <w:right w:val="nil"/>
+        </w:tcBorders>
+      </w:tcPr>
+      <w:p w14:paraId="40C13BCD">
+        <w:pPr>
+          <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+          <w:jc w:val="center"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="&#23435;&#20307;"/>
+            <w:b w:val="0"/>
+            <w:sz w:val="22"/>
+          </w:rPr>
+          <w:t>&#26412;&#25991;&#23436;&#25972;&#27169;&#22411;</w:t>
+        </w:r>
+      </w:p>
+    </w:tc>
+  </w:tr>
+</w:tbl>
+
+#### sectPr
+<w:sectPr xmlns:w="w" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData">
+  <w:headerReference w:type="default" r:id="rId10"/>
+  <w:footerReference w:type="default" r:id="rId11"/>
+  <w:headerReference w:type="first" r:id="rId12"/>
+  <w:footerReference w:type="first" r:id="rId13"/>
+  <w:pgSz w:w="11906" w:h="16838"/>
+  <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="720" w:footer="720" w:gutter="283"/>
+  <w:pgBorders>
+    <w:top w:val="none" w:sz="0" w:space="0"/>
+    <w:left w:val="none" w:sz="0" w:space="0"/>
+    <w:bottom w:val="none" w:sz="0" w:space="0"/>
+    <w:right w:val="none" w:sz="0" w:space="0"/>
+  </w:pgBorders>
+  <w:cols w:space="720" w:num="1"/>
+  <w:docGrid w:linePitch="360" w:charSpace="0"/>
+</w:sectPr>
+
+#### docDefaults
+<w:docDefaults xmlns:w="w" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:sl="http://schemas.openxmlformats.org/schemaLibrary/2006/main" xmlns:wpsCustomData="http://www.wps.cn/officeDocument/2013/wpsCustomData">
+  <w:rPrDefault>
+    <w:rPr>
+      <w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:eastAsiaTheme="minorEastAsia" w:cstheme="minorBidi"/>
+    </w:rPr>
+  </w:rPrDefault>
+  <w:pPrDefault/>
+</w:docDefaults>

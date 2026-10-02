@@ -1,0 +1,22 @@
+# M10 原型服务配置（契约 §7）
+# 注意：此文件在 E5 完成后回填 model.run_id / onnx_path / temperature.file，以及
+# deferral.threshold 与 estimated_review_rate_pct（两者必须取自同一实验工作点，契约 A2）。
+model:
+  method: msp
+  run_id: "REPLACE_ME"                    # 部署用 run_id（与 ONNX/温度文件同名）
+  onnx_path: artifacts/models/REPLACE_ME.onnx
+  backbone: efficientnet_b0
+  image_size: 224
+  preprocess: resize224_centercrop_imagenet_norm
+temperature:
+  file: artifacts/temperatures/REPLACE_ME.json
+  ts_setting: src                          # none | src | tgt_oracle
+deferral:
+  threshold: 0.70                          # 与实验工作点一致（契约 A2）；E5 后回填最终值
+  entropy_threshold: 1.20                  # OOD 拒识阈值（契约 A4，需按 E6 校准后回填）
+  estimated_review_rate_pct: null          # E5 实测的该工作点人工复核占比（%）；未回填则接口返回 null
+  work_point_note: ""                      # 例如 "tgt_test/ens/seed0: coverage@95acc 工作点"
+server:
+  host: 127.0.0.1
+  port: 5000
+  max_content_mb: 10

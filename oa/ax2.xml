@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/pQm8FYohNNGAXxvprw4nZd8E+3U</id>
+  <title>arXiv Query: search_query=all:"learning to defer" AND all:"consistent estimators"&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-10-01T15:25:15Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22learning+to+defer%22+AND+all:%22consistent+estimators%22&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2006.01862v3</id>
+    <title>Consistent Estimators for Learning to Defer to an Expert</title>
+    <updated>2021-01-25T01:43:28Z</updated>
+    <link href="https://arxiv.org/abs/2006.01862v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2006.01862v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Learning algorithms are often used in conjunction with expert decision makers in practical scenarios, however this fact is largely ignored when designing these algorithms. In this paper we explore how to learn predictors that can either predict or choose to defer the decision to a downstream expert. Given only samples of the expert's decisions, we give a procedure based on learning a classifier and a rejector and analyze it theoretically. Our approach is based on a novel reduction to cost sensitive learning where we give a consistent surrogate loss for cost sensitive learning that generalizes the cross entropy loss. We show the effectiveness of our approach on a variety of experimental tasks.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.HC" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-06-02T18:21:38Z</published>
+    <arxiv:comment>ICML 2020</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Hussein Mozannar</name>
+    </author>
+    <author>
+      <name>David Sontag</name>
+    </author>
+  </entry>
+</feed>

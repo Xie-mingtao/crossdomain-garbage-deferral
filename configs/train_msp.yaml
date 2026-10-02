@@ -1,0 +1,18 @@
+# M03/M04 训练与导出配置：MSP 基线（契约 §6.1 C3/C4）
+method: msp
+backbone: efficientnet_b0
+pretrained: true
+image_size: 224
+epochs: 15
+batch_size: 32
+lr: 0.0003
+weight_decay: 0.0001
+optimizer: adamw
+scheduler: cosine
+early_stop_patience: 3
+amp: true
+num_workers: 2
+label_smoothing: 0.0
+export:
+  onnx: true
+  opset: 17

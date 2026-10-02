@@ -1,0 +1,6 @@
+# M01/M02 数据层配置（契约 §6.1 C1/C2）
+# 禁止出现绝对路径；相对路径一律相对项目根 D:\wood
+data:
+  raw_root: data/raw
+  out_dir: data/splits
+  split_seed: 0
