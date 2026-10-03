@@ -1,0 +1,68 @@
+{
+  "_comment": "数据来源与许可（人工维护，data.prepare 只读不写；改这里后重跑 prepare 即会反映到 mapping_report.md §4）",
+  "schema_version": "1.0.0",
+  "realwaste": {
+    "display_name": "RealWaste",
+    "role": "目标域（tgt_val / tgt_test）+ OOD 拒识集（ood_test）",
+    "source_url": "https://archive.ics.uci.edu/dataset/908/realwaste",
+    "doi": "10.24432/C5SS4G",
+    "license": "CC BY 4.0（允许分享与改编，**须署名**）",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "donated_at": "2023-10-17",
+    "authors": ["Sam Single", "Saeid Iranmanesh", "Raad Raad"],
+    "contact": "sam.single62@gmail.com",
+    "mirror_url": "https://huggingface.co/datasets/shahzaibvohra/realwaste",
+    "author_repo": "https://github.com/sam-single/realwaste（无 LICENSE 文件，许可以 UCI 页面为准）",
+    "downloaded_at": "2026-10-03",
+    "downloaded_file": "realwaste.zip（688.5 MB，含 realwaste-main/ 包裹层）",
+    "measured_count": "4752 张 / 9 类（已实测核对，与官方一致）",
+    "citation": "Single, S., Iranmanesh, S., & Raad, R. (2023). RealWaste [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5SS4G",
+    "paper_citation": "Single, S., Iranmanesh, S., & Raad, R. (2023). RealWaste: A Novel Real-Life Data Set for Landfill Waste Classification Using Deep Learning. Information, 14(12), 633. https://doi.org/10.3390/info14120633",
+    "notes": "本课题用其 6 个类（Cardboard/Glass/Metal/Paper/Plastic/Miscellaneous Trash）作目标域，另 3 类（Food Organics/Vegetation/Textile Trash）转为 OOD 测试集。"
+  },
+  "trashnet": {
+    "display_name": "TrashNet",
+    "role": "源域（src_train / src_val / src_test），唯一训练数据来源",
+    "source_url": "https://huggingface.co/datasets/garythung/trashnet",
+    "upstream_repo": "https://github.com/garythung/trashnet",
+    "doi": "—",
+    "license": "上游代码仓库 MIT；数据集本身 README 仅要求「引用本仓库」，无独立数据集许可证",
+    "downloaded_at": "2026-10-03",
+    "downloaded_file": "dataset-resized.zip（42.8 MB，512×384 版；未使用 dataset-original.zip 3.63 GB）",
+    "image_size": "512 × 384",
+    "measured_count": "2527 张 / 6 类（403/501/410/594/482/137，已实测核对；已删除 macOS 垃圾文件 ._cardboard9.jpg）",
+    "citation": "Thung, G., & Yang, M. (2016). Classification of Trash for Recyclability Status. CS229 Project Report, Stanford University.",
+    "paper_url": "https://cs229.stanford.edu/proj2016/report/ThungYang-ClassificationOfTrashForRecyclabilityStatus-report.pdf",
+    "notes": "官方数据入口在 README 中指向 HuggingFace 镜像。未使用原始大图包（3.63 GB）。"
+  },
+  "known_data_quality_issues": [
+    {
+      "id": "DQ-1",
+      "dataset": "trashnet",
+      "type": "跨类内容重复",
+      "detail": "3 组同一 JPEG 出现在两个类别目录下：glass/glass115.jpg ↔ metal/metal91.jpg；glass/glass176.jpg ↔ plastic/plastic152.jpg；glass/glass389.jpg ↔ plastic/plastic332.jpg（按 sha1 逐文件比对确认）。",
+      "impact": "同一张图可能同时落入 src_train 与 src_test，构成轻微数据泄漏（3/2527 = 0.12%），可能使同域精度略微虚高。",
+      "decision": "保留不动，如实声明。删除任一都会使类计数偏离官方 README 基准（403/501/…），更难解释。",
+      "action": "写入论文数据小节与 mapping_report 异常栏。"
+    },
+    {
+      "id": "DQ-2",
+      "dataset": "trashnet",
+      "type": "压缩包内混入 macOS 元数据",
+      "detail": "解压后含 .DS_Store、._.DS_Store、cardboard/._cardboard9.jpg 三个 macOS 生成文件；其中 ._cardboard9.jpg 扩展名为 .jpg，会被 data.prepare 当成合法图片。",
+      "impact": "若不清理，cardboard 计数为 404（应为 403），且该文件无法被 PIL 打开（宽高记为 -1），会污染 samples.csv。",
+      "decision": "已删除；清理后 2527 张，与官方一致。",
+      "action": "已解决（2026-10-03）。"
+    },
+    {
+      "id": "DQ-3",
+      "dataset": "realwaste",
+      "type": "解压后多套一层目录",
+      "detail": "realwaste.zip 解压后为 realwaste/realwaste-main/<类名>/，且 realwaste-main/ 内含一个空目录 RealWaste/ 与 README.md。",
+      "impact": "不符合契约 §1.1（应为 realwaste/<类名>/）；若不修正，data.prepare 会把 realwaste-main 当成一个类目录，导致 6 类全部映射失败、4752 张全部被判为 OOD。",
+      "decision": "已上移一层；空目录 RealWaste/ 已删；README.md 保留在 realwaste/ 下（扩展名非图片，不影响扫描）。",
+      "action": "已解决（2026-10-03）。"
+    }
+  ],
+  "target_domain_split_note": "RealWaste 的 6 类可用样本 3587 张中，按 0.20/0.20 划出 tgt_val（717）与 tgt_test（718），其余 2152 张不参与任何实验（目标域不训练）。此约定见 docs\\00 §5.2 与开题报告 4.2。"
+}

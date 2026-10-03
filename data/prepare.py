@@ -90,6 +90,7 @@ class PrepareResult:
     counts_by_dataset: dict[str, int] = field(default_factory=dict)
     split_seed: int = 0
     unused_realwaste: int = 0      # 目标域按 0.60/0.20 划分后剩余、不参与任何实验的样本数
+    duplicate_groups: list[list[str]] = field(default_factory=list)   # 内容重复组（sha1 相同）
 
 
 def normalize_class(name: str) -> str:
@@ -118,6 +119,17 @@ def sha1_of_file(path: Path, chunk: int = 1 << 20) -> str:
                 break
             h.update(b)
     return h.hexdigest()[:16]
+
+
+def detect_duplicate_content(samples: list[Sample]) -> list[list[str]]:
+    """按 `file_sha1` 找内容重复的样本组（长度 >= 2），跨类与同类都算。
+
+    上游数据集的固有噪声；本函数只报告，不修改数据（处置决策见 data_sources.json DQ-1）。
+    """
+    groups: dict[str, list[str]] = defaultdict(list)
+    for s in samples:
+        groups[s.file_sha1].append(s.sample_id)
+    return [sorted(v) for v in groups.values() if len(v) > 1]
 
 
 def _image_size(path: Path) -> tuple[int, int]:
@@ -312,6 +324,21 @@ def prepare(raw_root: str | Path = "data/raw", out_dir: str | Path = "data/split
         if n_ood != n_excluded:
             anomalies.append(f"ood_test 样本数 {n_ood} 与排除类总数 {n_excluded} 不一致")
 
+    # 内容重复检测（同一 sha1 出现在多个样本）——上游数据集固有噪声，需声明
+    dup_groups = detect_duplicate_content(res.samples)
+    res.duplicate_groups = dup_groups
+    if dup_groups:
+        # 分母用"涉及该重复的数据集的可用样本数"，而非全部扫描样本
+        # （后者含目标域未使用的 2152 张，会低估比例）
+        dup_datasets = {sid.split("/")[0] for g in dup_groups for sid in g if "/" in sid}
+        denom = sum(v for k, v in by_dataset.items() if k in dup_datasets) or len(res.samples)
+        n_dup = sum(len(g) - 1 for g in dup_groups)
+        anomalies.append(
+            f"检测到 {len(dup_groups)} 组内容重复（同一 sha1 出现在多个样本，额外重复 {n_dup} 张，"
+            f"占涉及数据集（{'+'.join(sorted(dup_datasets))}）可用样本的 {n_dup / max(denom, 1):.2%}）。"
+            "上游数据集固有噪声，可能造成轻微 train/test 泄漏；"
+            "决策：保留并如实声明（见 data_sources.json 的 DQ-1）。明细见本报告 §6。")
+
     if dry_run:
         return res
 
@@ -341,7 +368,8 @@ def prepare(raw_root: str | Path = "data/raw", out_dir: str | Path = "data/split
     }
     (out / "split_manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    _write_mapping_report(out / "mapping_report.md", res, manifest)
+    _write_mapping_report(out / "mapping_report.md", res, manifest,
+                          src_path=out / "data_sources.json")
     return res
 
 
@@ -359,13 +387,30 @@ def _write_samples_csv(path: Path, samples: list[Sample]) -> None:
                         s.split_name, s.file_sha1, s.width, s.height])
 
 
-def _write_mapping_report(path: Path, res: PrepareResult, manifest: dict) -> None:
+def _load_data_sources(path: Path | None) -> dict | None:
+    """读取 `data_sources.json`（来源/许可/下载日期/引用）。
+
+    该文件**由人维护、不被本脚本覆盖**，因此下载日期等手工信息不会随报告重生成而丢失。
+    缺失或非法时返回 None，由调用方在报告里显式告警（不静默留空）。
+    """
+    if path is None or not Path(path).is_file():
+        return None
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _write_mapping_report(path: Path, res: PrepareResult, manifest: dict,
+                          src_path: Path | None = None) -> None:
     lines: list[str] = []
     lines.append("# mapping_report —— 类别对齐与划分报告")
     lines.append("")
     lines.append(f"- 生成时间：{manifest['created_at']}")
     lines.append(f"- 划分种子：`split_seed={res.split_seed}`（与训练种子无关）")
-    lines.append(f"- 本文件由 `python -m data.prepare` 生成，禁止手工编辑")
+    lines.append("- 本文件由 `python -m data.prepare` 生成，**禁止手工编辑**"
+                 "（§4 的来源信息请改 `data_sources.json`）")
     lines.append("")
     lines.append("## 1. 统一类别映射")
     lines.append("")
@@ -415,22 +460,52 @@ def _write_mapping_report(path: Path, res: PrepareResult, manifest: dict) -> Non
     lines.append("")
     lines.append("## 3. 各划分 × 统一类别的样本数")
     lines.append("")
-    header = "| 划分 | " + " | ".join(f"{c}({CLASS_ID[c]})" for c in CLASS_NAMES) + " |"
+    header = "| 划分 | " + " | ".join(f"{c}({CLASS_ID[c]})" for c in CLASS_NAMES) + " | OOD(−1) |"
     lines.append(header)
-    lines.append("| --- |" + " --- |" * len(CLASS_NAMES))
+    lines.append("| --- |" + " --- |" * (len(CLASS_NAMES) + 1))
     for name in SPLIT_NAMES:
         d = res.counts_by_split_class.get(name, {})
         cells = [str(d.get(str(i), 0)) for i in range(len(CLASS_NAMES))]
-        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+        ood = str(d.get("-1", 0))
+        lines.append(f"| {name} | " + " | ".join(cells) + f" | {ood} |")
     lines.append("")
-    lines.append("## 4. 数据来源与许可（W1 下载后回填，见 docs\\16）")
+    lines.append("> `OOD(−1)` 列即被排除三类的样本（`class_id = -1`），只用于 E6 拒识评测，"
+                 "不参与任何精度/校准指标（docs\\07 §11.2）。")
     lines.append("")
-    lines.append("| 数据集 | 来源 URL | DOI | 许可 | 下载日期 |")
-    lines.append("| --- | --- | --- | --- | --- |")
-    lines.append("| RealWaste | https://archive.ics.uci.edu/dataset/908/realwaste | 10.24432/C5SS4G "
-                 "| CC BY 4.0（须署名） | （待回填） |")
-    lines.append("| TrashNet | https://huggingface.co/datasets/garythung/trashnet | — "
-                 "| 仓库 MIT；数据集按 README 引用 | （待回填） |")
+    lines.append("## 4. 数据来源与许可")
+    lines.append("")
+    src = _load_data_sources(src_path) if src_path else None
+    if src:
+        lines.append("| 数据集 | 来源 URL | DOI | 许可 | 下载日期 | 实测规模 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for key in ("realwaste", "trashnet"):
+            s = src.get(key) or {}
+            lines.append(
+                f"| {s.get('display_name', key)} | {s.get('source_url', '（未填）')} "
+                f"| {s.get('doi', '—')} | {s.get('license', '（未填）')} "
+                f"| {s.get('downloaded_at', '（未填）')} | {s.get('measured_count', '—')} |")
+        lines.append("")
+        lines.append("### 引用（正文与参考文献用）")
+        lines.append("")
+        for key in ("realwaste", "trashnet"):
+            s = src.get(key) or {}
+            if s.get("citation"):
+                lines.append(f"- **{s.get('display_name', key)}**：{s['citation']}")
+            if s.get("paper_citation"):
+                lines.append(f"  - 论文引用：{s['paper_citation']}")
+        lines.append("")
+        lines.append(f"> 本表数据来自 `data_sources.json`（**不随本报告重新生成而丢失**）："
+                     f"`{(src_path or '') if src_path else ''}`")
+    else:
+        lines.append("⚠️ **未提供 `data_sources.json`**，无法填写来源与许可。")
+        lines.append("")
+        lines.append(f"请创建 `{src_path or 'data/splits/data_sources.json'}`（模板见 docs\\16 §3），"
+                     "然后重跑 `data.prepare` —— 该文件不会被覆盖。")
+        lines.append("")
+        lines.append("| 数据集 | 来源 URL | DOI | 许可 | 下载日期 |")
+        lines.append("| --- | --- | --- | --- | --- |")
+        lines.append("| RealWaste | （未填：缺 data_sources.json） | — | — | — |")
+        lines.append("| TrashNet | （未填：缺 data_sources.json） | — | — | — |")
     lines.append("")
     lines.append("## 5. 异常与待处理")
     lines.append("")
@@ -439,6 +514,26 @@ def _write_mapping_report(path: Path, res: PrepareResult, manifest: dict) -> Non
             lines.append(f"- ⚠️ {a}")
     else:
         lines.append("- （无）")
+    lines.append("")
+    lines.append("## 6. 内容重复明细（同一 sha1 出现在多个样本）")
+    lines.append("")
+    if res.duplicate_groups:
+        lines.append(f"共 **{len(res.duplicate_groups)}** 组。处置决策见 `data_sources.json` 的 `DQ-1`："
+                     "保留并如实声明，不删除（删任一张都会使类计数偏离官方基准）。")
+        lines.append("")
+        lines.append("| 组 | sha1 | 涉及样本 | 是否跨类 |")
+        lines.append("| --- | --- | --- | --- |")
+        for i, g in enumerate(res.duplicate_groups, 1):
+            classes = {sid.split("/")[1] for sid in g if sid.count("/") >= 2}
+            cross = "**是**" if len(classes) > 1 else "否"
+            sha = next((s.file_sha1 for s in res.samples if s.sample_id == g[0]), "?")
+            lines.append(f"| {i} | `{sha}` | " + "<br>".join(f"`{x}`" for x in g) + f" | {cross} |")
+        lines.append("")
+        lines.append("> **对实验的影响**：跨类重复的样本可能一张进 `src_train`、另一张进 `src_test`，"
+                     "构成轻微数据泄漏。量级极小（见 §5 的比例），不影响任何结论方向，"
+                     "但**必须写入论文的数据小节**。")
+    else:
+        lines.append("- （未检出内容重复）")
     lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 

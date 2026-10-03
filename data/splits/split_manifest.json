@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0.0",
+  "created_at": "2026-10-03T02:59:11Z",
+  "samples_csv_sha1": "ddc4c730360f5fbf93d2763ff8ce358565d5ef14",
+  "split_ratios": {
+    "note": "目标域不参与训练（train=0）；val/test 各 20%，剩余 60% 不使用；OOD 三类全部进 ood_test",
+    "trashnet": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "realwaste": {
+      "train": 0.0,
+      "val": 0.2,
+      "test": 0.2,
+      "unused": 0.6
+    }
+  },
+  "counts": {
+    "by_split": {
+      "src_train": 1769,
+      "src_val": 379,
+      "src_test": 379,
+      "tgt_val": 717,
+      "tgt_test": 718,
+      "ood_test": 1165
+    },
+    "by_split_class": {
+      "src_train": {
+        "0": 282,
+        "1": 344,
+        "2": 282,
+        "3": 430,
+        "4": 343,
+        "5": 88
+      },
+      "src_val": {
+        "0": 64,
+        "1": 79,
+        "2": 61,
+        "3": 80,
+        "4": 70,
+        "5": 25
+      },
+      "src_test": {
+        "0": 57,
+        "1": 78,
+        "2": 67,
+        "3": 84,
+        "4": 69,
+        "5": 24
+      },
+      "tgt_test": {
+        "0": 94,
+        "1": 79,
+        "2": 181,
+        "5": 87,
+        "3": 80,
+        "4": 197
+      },
+      "tgt_val": {
+        "0": 106,
+        "1": 89,
+        "2": 144,
+        "5": 101,
+        "3": 97,
+        "4": 180
+      },
+      "ood_test": {
+        "-1": 1165
+      }
+    },
+    "by_dataset": {
+      "trashnet": 2527,
+      "realwaste": 4752
+    },
+    "excluded_classes": {
+      "realwaste": {
+        "Food Organics": 411,
+        "Textile Trash": 318,
+        "Vegetation": 436
+      }
+    },
+    "unused_realwaste": 2152
+  },
+  "split_seed": 0,
+  "notes": "RealWaste 过滤后实际数量以本文件为准，不预设数字（开题报告 4.2）"
+}
