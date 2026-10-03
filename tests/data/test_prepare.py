@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import json
+import zlib
 
 import numpy as np
 import pytest
@@ -28,10 +29,18 @@ REALWASTE_DIRS = ["Cardboard", "Glass", "Metal", "Paper", "Plastic",
 PER_CLASS = 4
 
 
-def _make_png(path, w=8, h=6):
+def _make_png(path, w=8, h=6, color=None):
+    """写一张 PNG。
+
+    颜色默认由**文件名**派生：若所有夹具图字节相同，`detect_duplicate_content()`
+    会把整个夹具报成"内容重复"（假阳性），掩盖真实的重复检测行为。
+    """
     from PIL import Image
     path.parent.mkdir(parents=True, exist_ok=True)
-    Image.new("RGB", (w, h), (10, 20, 30)).save(path)
+    if color is None:
+        c = zlib.crc32(path.name.encode("utf-8"))
+        color = (c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF)
+    Image.new("RGB", (w, h), color).save(path)
 
 
 @pytest.fixture()
@@ -269,3 +278,125 @@ class TestSampleIdUniqueness:
         res = prepare(raw, tmp_path / "out", dry_run=True)
         broken = [s for s in res.samples if s.sample_id.endswith("broken")]
         assert broken and broken[0].width == -1 and broken[0].height == -1
+
+
+class TestMappingReportStructure:
+    """docs\\18 §7.4 缺陷 1 回归：§3 交叉表必须带 OOD(−1) 列且数值正确。"""
+
+    @staticmethod
+    def _section3_rows(report: str) -> list[list[str]]:
+        sec = report.split("## 3. 各划分 × 统一类别的样本数", 1)[1].split("## 4.", 1)[0]
+        rows: list[list[str]] = []
+        for line in sec.splitlines():
+            line = line.strip()
+            if not line.startswith("|"):
+                continue
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if all(c.replace("-", "").strip() == "" for c in cells):
+                continue
+            rows.append(cells)
+        return rows
+
+    def test_section3_has_ood_column_with_correct_values(self, tree, tmp_path):
+        out = tmp_path / "splits"
+        res = prepare(tree, out, split_seed=0, created_at="2026-10-03T00:00:00Z")
+        report = (out / "mapping_report.md").read_text(encoding="utf-8")
+        rows = self._section3_rows(report)
+        header, data = rows[0], rows[1:]
+
+        assert header[0] == "划分"
+        assert header[-1] == "OOD(\u22121)", header
+        assert len(header) == 2 + len(CLASS_NAMES)      # 划分 + 6 类 + OOD
+
+        cells = {r[0]: r[1:] for r in data}
+        for name in SPLIT_NAMES:
+            assert name in cells, name
+            assert len(cells[name]) == len(CLASS_NAMES) + 1
+
+        ood = str(res.counts_by_split["ood_test"])
+        assert ood != "0"                                # 回归：曾整行为 0
+        assert cells["ood_test"][-1] == ood
+        assert cells["ood_test"][-1] == str(sum(res.excluded["realwaste"].values()))
+        for name in SPLIT_NAMES:
+            if name != "ood_test":
+                assert cells[name][-1] == "0", f"{name} 不应有 OOD 样本"
+
+
+class TestMappingReportDataSources:
+    """docs\\18 §7.4 缺陷 2 回归：来源信息读 data_sources.json；缺失时显式告警。"""
+
+    SRC = {
+        "realwaste": {"display_name": "RealWaste", "source_url": "https://example.org/rw",
+                      "doi": "10.1/rw", "license": "CC BY 4.0", "downloaded_at": "2026-10-03",
+                      "measured_count": "4752", "citation": "RW citation"},
+        "trashnet": {"display_name": "TrashNet", "source_url": "https://example.org/tn",
+                     "doi": "—", "license": "MIT", "downloaded_at": "2026-10-01",
+                     "measured_count": "2527", "citation": "TN citation"},
+    }
+
+    def test_missing_file_warns_instead_of_silent_blank(self, tree, tmp_path):
+        out = tmp_path / "splits"
+        prepare(tree, out, split_seed=0, created_at="2026-10-03T00:00:00Z")
+        assert not (out / "data_sources.json").exists()
+        sec4 = (out / "mapping_report.md").read_text(encoding="utf-8") \
+            .split("## 4. 数据来源与许可", 1)[1].split("## 5.", 1)[0]
+        assert "未提供 `data_sources.json`" in sec4
+        assert "⚠️" in sec4
+        assert "（未填：缺 data_sources.json）" in sec4
+
+    def test_present_file_is_rendered_and_survives_rerun(self, tree, tmp_path):
+        out = tmp_path / "splits"
+        out.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(self.SRC, ensure_ascii=False, indent=2)
+        (out / "data_sources.json").write_text(payload, encoding="utf-8")
+
+        prepare(tree, out, split_seed=0, created_at="2026-10-03T00:00:00Z")
+        first = (out / "mapping_report.md").read_text(encoding="utf-8")
+        assert "https://example.org/rw" in first
+        assert "2026-10-03" in first
+        assert "RW citation" in first
+        assert "未提供 `data_sources.json`" not in first
+
+        # 重跑：人工维护的来源信息不得被覆盖（缺陷 2 的原始症状）
+        prepare(tree, out, split_seed=0, created_at="2026-10-03T01:00:00Z")
+        second = (out / "mapping_report.md").read_text(encoding="utf-8")
+        assert "https://example.org/rw" in second and "RW citation" in second
+        assert (out / "data_sources.json").read_text(encoding="utf-8") == payload
+
+
+class TestDuplicateContentDetection:
+    """docs\\18 §7.4 缺陷 3 回归：重复入异常栏，比例分母用"涉及数据集可用样本数"。"""
+
+    def test_duplicate_group_reported_with_dataset_denominator(self, tmp_path):
+        from PIL import Image
+        raw = tmp_path / "raw"
+
+        def img(path, rgb):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (8, 6), rgb).save(path)
+
+        for i, cls in enumerate(TRASHNET_DIRS):
+            img(raw / "trashnet" / cls / f"t_{cls}.png", (i * 10 + 1, 20, 30))
+        for i, cls in enumerate(REALWASTE_DIRS):
+            img(raw / "realwaste" / cls / f"r_{cls.replace(' ', '_')}.png", (40, i * 6 + 1, 60))
+        # 造一组跨类重复：把 metal 的图按字节复制到 paper
+        (raw / "trashnet" / "paper" / "t_paper_dup.png").write_bytes(
+            (raw / "trashnet" / "metal" / "t_metal.png").read_bytes())
+
+        res = prepare(raw, tmp_path / "out", split_seed=0, created_at="2026-10-03T00:00:00Z")
+        assert len(res.duplicate_groups) == 1, res.duplicate_groups
+        group = res.duplicate_groups[0]
+        assert len(group) == 2 and group[0].split("/")[0] == "trashnet"
+
+        report = (tmp_path / "out" / "mapping_report.md").read_text(encoding="utf-8")
+        sec5 = report.split("## 5. 异常与待处理", 1)[1].split("## 6.", 1)[0]
+        assert "检测到 1 组内容重复" in sec5
+
+        trashnet_n = res.counts_by_dataset["trashnet"]
+        total_n = sum(res.counts_by_dataset.values())
+        assert total_n != trashnet_n, "夹具必须让两种分母可区分"
+        assert f"占涉及数据集（trashnet）可用样本的 {1 / trashnet_n:.2%}" in sec5
+        assert f"{1 / total_n:.2%}）" not in sec5          # 不得用全部扫描样本当分母
+
+        sec6 = report.split("## 6. 内容重复明细", 1)[1]
+        assert "**是**" in sec6                            # 跨类标记

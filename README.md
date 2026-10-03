@@ -19,34 +19,40 @@
 | `train/` | M03–M04：Colab/Kaggle 微调、logits/ONNX 导出（含隔离区与自检） |
 | `app/` | M10–M12：投放引导服务（REST `/predict`、`/healthz`、`/model_card`）与网页演示 |
 | `tools/` | 冒烟、ONNX 往返、效率基准、环境快照等工程脚本 |
-| `docs/` | 00–17：契约、指标与统计规范、测试与验收、风险、排期等（中文） |
+| `docs/` | 00–18：契约、指标与统计规范、测试与验收、风险、排期、数据就位审计等（中文） |
 | `configs/` | 实验配置（数据划分比例、温度标定、应用参数） |
-| `tests/` | pytest 用例（当前 208 个全部通过） |
+| `tests/` | pytest 用例（当前 212 个全部通过） |
 | `raw/` `oa/` `txt/` | 调研阶段收集的公开资料（非代码） |
 | `codex-prompts/` | 开发过程中的 AI 协作指令与独立评审记录（过程档案） |
 
 ## 环境与运行
 
 - 环境：Windows + conda env `wood`（Python 3.13；CPU 版 torch / onnxruntime）
+- **本机 `conda` 不在 PATH**，且默认控制台为 GBK——先设这两项再跑任何命令（踩过两次，务必照抄）：
+
+```powershell
+$CONDA = "C:\Users\13399\anaconda3\Scripts\conda.exe"
+$env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
+```
 - 一键冒烟（合成数据、全链路 C11）：
 
 ```powershell
-conda run -n wood python tools\run_smoke.py
+& $CONDA run -n wood python tools\run_smoke.py
 ```
 
 - 测试：
 
 ```powershell
-conda run -n wood python -m pytest tests -q --basetemp=.pytest_tmp
+& $CONDA run -n wood python -m pytest tests -q --basetemp=.pytest_tmp
 ```
 
 > 真实训练在 Colab / Kaggle 完成（数据与权重不进仓库）；本仓库保留代码、文档与可复现实验记录。
 
-## 当前状态（2026-10-02）
+## 当前状态（2026-10-03）
 
-- 工程链路 M01–M13 + 应用层完成，208 用例全绿，C11 冒烟 PASS
-- 数据：源域 TrashNet、目标域 RealWaste（W1 下载与许可核对中）
-- 下一步：真实数据跑通 → 温度标定 → 全量指标/图表 → 论文撰写
+- 工程链路 M01–M13 + 应用层完成；208 用例全绿，C11 冒烟 PASS（数据层回归测试新增 3 例，见 `tests/data/test_prepare.py`）
+- **数据层已闭环**（2026-10-03）：TrashNet 2527 + RealWaste 4752（含 OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；划分产物已入库（`data/splits/`）——详见 `docs/18_数据就位审计报告.md` §7
+- 下一步：Colab 训练冒烟（M03→M04，首个真实 `.npz`）→ 温度标定 → 全量指标/图表 → 论文撰写
 
 ## 关键约定
 

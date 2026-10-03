@@ -95,23 +95,24 @@
 - **ONNX 导出依赖 `onnxscript`**（torch 2.14 新导出路径必需；缺则 `ModuleNotFoundError`）；已写入 `requirements-local.txt`；
 - **toolbox 0.1.1 口径差异**：无分类 ECE、无 risk/coverage API，仅趋势核对；
 - **Git 行尾**：repo-local 已钉 `core.autocrlf=true`（blob=LF、工作区=CRLF）；**勿改回 false**，否则 `git status` 仅靠 stat 缓存维持干净，touch 即出现 142 文件假 EOL diff（见上节 5）；
+- **conda 不在 PATH + GBK 控制台**：必须用 `C:\Users\13399\anaconda3\Scripts\conda.exe` 全路径，且跑前设 `$env:PYTHONIOENCODING='utf-8'`（否则中文输出 `UnicodeEncodeError`）；详见 docs\08 §4 坑 4/5；
 - 训练只能在 Colab / Kaggle；概率不落盘；`artifacts\` 与 `data\raw\` 只读；工作区历史资产（`raw\`、`txt\`、`oa\`、`.snapshots\`、`tools\` 历史脚本）勿动；图表一律脚本生成。
 
 ## 下一步（W1，10-05 起）
 
 0. ~~环境迁移（D13）~~ → **已完成 2026-10-02**（四项验收全过，`pytest` **208 passed**，证据 docs\17 §7）；~~git init~~ → **已完成**（基线提交 `a0f72cb`，工作区干净）。**W1 第一天只剩数据与账号两件事**；
-1. 数据下载 + 许可回填（docs\16 手册；RealWaste = CC BY 4.0）；跑 C1（`data.prepare`）与 C2（`data.validate`），产出首个 `mapping_report.md`；
+1. ~~数据下载 + 许可回填~~ → ✅ **已完成 2026-10-03**（TrashNet 2527 / RealWaste 4752 与官方一致；C1/C2 退 0、D1–D10 全 PASS；划分产物入库；证据 docs\18 §7）；
 2. 训练平台：Colab 主 + Kaggle 备（D2）；Kaggle 手机验证第一天完成；账号状态回填 docs\16 §2.3；
 3. 首个真实 seed 训练与导出（C3/C4 → C5/C6/C7），随后 E1–E5 主实验按 docs\00 §9 推进。
 ## 外部待确认（不猜）
 
 - Colab / Kaggle 账号状态：待学生确认（W1 第一天落实 Kaggle 手机验证）；
-- RealWaste 实际规模：W1 下载后按 docs\16 核对并回填 `mapping_report.md`。
+- ~~RealWaste 实际规模~~ → ✅ 已核对（4752 = 六类 3587 + OOD 1165，2026-10-03）；
 
 ## 待学生确认 / 待外部回填
 
 1. ~~迁移 conda env `wood`~~ → ✅ 已完成（2026-10-02）；
 2. ~~`git init`（D3）~~ → ✅ 已完成（基线提交 `a0f72cb`；此后 `code_commit()` 返回真实哈希，产物溯源字段生效）；
 3. Colab / Kaggle 账号状态：**学生验证中**（W1 第一天需完成 Kaggle 手机验证并回填 docs\16 §2.3）；
-4. RealWaste 许可条款与规模：W1 下载后核对并回填 `mapping_report.md` / docs\16；
+4. ~~RealWaste 许可条款与规模~~ → ✅ 已完成（CC BY 4.0；实测 4752 与官方一致，见 docs\18 §7）；
 5. DeepSeek 的角色：默认**转为独立评审**（见上节）；若继续参与实现，请指定互斥的写集。

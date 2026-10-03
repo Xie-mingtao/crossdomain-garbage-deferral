@@ -45,4 +45,6 @@
 | 2026-10-02 | Codex | 测试 **196 → 208 passed**（+分层 bootstrap 4 例、+OOD CI/WARN 6 例、+T1 表 2 例）；C11 冒烟重跑并回填 `artifacts\_smoke\metrics`（OOD 三行 CI 不再为 null）；`tools\crossval_toolbox.py` 的 A4 期望值残留（E-002 之前的 0.03125 用在坏排序夹具上）修为 A4/A4b/A4c 三夹具 | Gate 1 |
 | 2026-10-02 | Codex | **D13 执行**：新建 conda env `wood`（py3.13.16）+ 用户站点隔离；四项验收全过（pytest 208 passed / ONNX 概率偏差 1.490e-08 / toolbox 全 PASS / env_check 快照）；迁移中发现 protobuf↔onnx 版本冲突与 pyparsing 弃用告警并修复（钉 `pyparsing==3.1.2`）；docs\17 **追加 §7**（base 证据保留为历史） | D13 |
 | 2026-10-02 | Codex | 仓库行尾一致性修复：repo-local `core.autocrlf` false→true（历史 blob 为 LF、工作区为 CRLF，此前仅靠索引 stat 缓存维持“干净”，touch 或 `git add -A` 即产生 142 文件假 EOL diff）；`git add -A` 后 staged 与 worktree diff 均为空、status 稳定；首个快照为 CRLF 树，修复后重做快照 | 仓库卫生 |
-
+| 2026-10-03 | Codex | 二进制清理：10 个 `git rm --cached` 移出跟踪（本地保留）+ `tools/fig_route.png` 补忽略规则；docs\11 增 **R16**（公开导出前用脚本扫 PII；实测绝对路径命中 15 文件、学号 2 文件）；docs\17 **§8**（`wood` 隔离复核 + 四项验收，pytest 208 passed） | 仓库卫生 |
+| 2026-10-03 | DeepSeek | **真实数据接入**：TrashNet 2527 / RealWaste 4752（OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；`prepare.py` 修 3 缺陷（§3 补 `OOD(−1)` 列、来源改读 `data_sources.json`、新增 `detect_duplicate_content()`）；调研资料搬回 `raw/`；docs\18 §7 收口 | W1 数据层 |
+| 2026-10-03 | Codex | 数据层**回归测试 +4**（OOD 列数值 / `data_sources.json` 缺失告警与重跑不丢 / 重复检测分母用涉及数据集可用样本；夹具改为按文件名派生不同字节以消除假阳性）→ **212 passed**；README 与 docs\08 **固化 conda 全路径 + `PYTHONIOENCODING=utf-8`**；docs\16 / docs\00 §9.1 / docs\18 §7.5 / HANDOFF 同步 | W1 数据层 |
