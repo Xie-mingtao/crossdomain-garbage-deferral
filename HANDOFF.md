@@ -106,13 +106,13 @@
 3. 首个真实 seed 训练与导出（C3/C4 → C5/C6/C7），随后 E1–E5 主实验按 docs\00 §9 推进。
 ## 外部待确认（不猜）
 
-- Colab / Kaggle 账号状态：待学生确认（W1 第一天落实 Kaggle 手机验证）；
+- ~~Colab / Kaggle 账号状态~~ → ✅ 已确认（2026-10-03）：两个平台均可用 Tesla T4，Kaggle 手机验证已完成；证据见 `docs\16 §2.3`；
 - ~~RealWaste 实际规模~~ → ✅ 已核对（4752 = 六类 3587 + OOD 1165，2026-10-03）；
 
 ## 待学生确认 / 待外部回填
 
 1. ~~迁移 conda env `wood`~~ → ✅ 已完成（2026-10-02）；
 2. ~~`git init`（D3）~~ → ✅ 已完成（基线提交 `a0f72cb`；此后 `code_commit()` 返回真实哈希，产物溯源字段生效）；
-3. Colab / Kaggle 账号状态：**学生验证中**（W1 第一天需完成 Kaggle 手机验证并回填 docs\16 §2.3）；
+3. ~~Colab / Kaggle 账号状态~~ → ✅ **已完成**（2026-10-03）：Colab T4 与 Kaggle T4 均验证通过，Kaggle 手机验证完成；**遗留一项**：Kaggle 磁盘配额未验证（M04 阶段 B 需 ~775 MB），请在 Kaggle 端跑 `!df -h /kaggle/working /kaggle/input` 并回填 docs\16 §2.3；
 4. ~~RealWaste 许可条款与规模~~ → ✅ 已完成（CC BY 4.0；实测 4752 与官方一致，见 docs\18 §7）；
 5. DeepSeek 的角色：默认**转为独立评审**（见上节）；若继续参与实现，请指定互斥的写集。

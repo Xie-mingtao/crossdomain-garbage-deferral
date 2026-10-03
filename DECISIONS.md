@@ -13,6 +13,8 @@
 | --- | --- | --- | --- | --- |
 | D1 | 本机安装 torch / onnx / onnxruntime | **onnxruntime + onnx 必装；torch(CPU) 也装** | 补充约束（学生）：torch 用于**合成 data 冒烟测试**；装进 Anaconda 主环境，版本钉死并记录 `requirements-local.txt` | 已决 |
 | D2 | 训练平台 | **Colab 主 + Kaggle 备**；全实验预估 **10–17 GPU 小时**（含 mcd 的 T=10 导出） | 补充约束（学生）：**Kaggle 手机验证在 W1 第一天完成**，不等额度告急 | 已决 |
+> **D2 平台可用性已确认（2026-10-03 学生实测：Colab T4 ✅（python 3.13.15 / torch 2.11.0+cu130 / RAM 13.6 GB）；Kaggle T4 ✅（含手机验证 / python 3.13.15 / torch 2.11.0+cu128 / RAM 33.7 GB）。详见 docs\16 §2.3。）**
+> 两个平台的 torch 均为 2.11.x（≠ 本地 2.14.1+cpu）；ONNX 导出路径 `dynamo=False` 在 2.11 下的可用性尚未验证，首次会话须跑 `tools/check_onnx_roundtrip.py`（docs\19 步骤 8）。
 | D3 | git init 与仓库结构 | 单仓 `D:\wood`；继续用 `$project-snapshot` 快照 | `.gitignore` 排除 raw/interim/runs/权重/logs（见 docs\00 §6） | 已决 |
 | D4 | 数据获取路径与存放 | 本机 `data\raw\`；**Colab 主路径写死**：完整 raw zip 一次性上传 → 会话内解压 `/content/raw/` → 同一会话内跑完该 seed 的 5 个 split 导出 | 备用：gdown / HuggingFace / Kaggle Dataset 挂载；下载与验证手册见 docs\16 | 已决 |
 | D5 | 骨干网络 | **B0 唯一主骨干**；B3 不做（仅 W7 有余力再评估） | — | 已决 |

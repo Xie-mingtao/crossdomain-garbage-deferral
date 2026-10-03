@@ -43,3 +43,9 @@ Thumbs.db
 
 # tools 生成图（make_fig.py 产物，不入库）
 tools/fig_route.png
+
+# Colab 上传包（tools/make_colab_bundle.py 产物，85–775 MB，不入库）
+dist/
+
+# Colab 回传物（日志/权重旁挂 json，供提取耗时后归档，不入库）
+_colab_return/
