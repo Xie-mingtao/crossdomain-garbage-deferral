@@ -353,7 +353,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         log("DRY-RUN：将生成")
         for name in ("METRICS_LONG.csv", "T1_main.csv", "T2_calibration.csv",
-                     "T3_selective.csv", "T6_ood.csv", "SUMMARY.json", "INDEX.md"):
+                     "T3_selective.csv", "T6_ood.csv", "T7_crossdomain_gap.csv",
+                     "SUMMARY.json", "INDEX.md"):
             log(f"  {out_dir / name}")
         return 0
 
@@ -407,6 +408,44 @@ def main(argv: list[str] | None = None) -> int:
               base_cmd)
     log(f"✓ T6_ood.csv（{len(t6)} 行；按 docs\\07 §8.1 仅 tgt_test 口径有意义）")
 
+    # ---------- T7 跨域对照（E1） ----------
+    # ⚠️ E1 **不能**做配对检验：src_test 与 tgt_test 是**不同样本集**，
+    # 配对 bootstrap 的前提（同一样本索引同时作用于 A、B）不成立。
+    # `analysis.stats` 会以"两侧标签序列不同"正确拒绝这类 spec。
+    # 因此 E1 只能做**非配对描述**：两域各自的均值 ± 跨种子标准差 + 差值。
+    e1_rows: list[dict] = []
+    for method in methods:
+        for ts in ts_filter:
+            by_split: dict[str, dict[str, float]] = {}
+            for sp in ("src_test", "tgt_test"):
+                vals: dict[str, list[float]] = {}
+                for r in rows:
+                    if (r.get("method") == method and r.get("split") == sp
+                            and r.get("ts_setting") == ts and r.get("subset") == "in6"):
+                        v = _num(r.get("value"))
+                        m = r.get("metric")
+                        if m is not None and v is not None:
+                            vals.setdefault(m, []).append(v)
+                by_split[sp] = {m: sum(vs) / len(vs) for m, vs in vals.items() if vs}
+            if not by_split["src_test"] or not by_split["tgt_test"]:
+                continue
+            for metric in sorted(set(by_split["src_test"]) & set(by_split["tgt_test"])):
+                a = by_split["src_test"][metric]
+                b = by_split["tgt_test"][metric]
+                e1_rows.append({
+                    "method": method, "ts_setting": ts, "metric": metric,
+                    "src_test_value": a, "tgt_test_value": b,
+                    "gap_tgt_minus_src": b - a,
+                    "abs_gap": abs(b - a),
+                    "rel_gap_pct": (100.0 * (b - a) / a) if a else None,
+                    "test": "非配对描述（两域样本集不同，禁止配对 bootstrap）",
+                })
+    keep7 = ["method", "ts_setting", "metric", "src_test_value", "tgt_test_value",
+             "gap_tgt_minus_src", "abs_gap", "rel_gap_pct", "test"]
+    write_csv(out_dir / "T7_crossdomain_gap.csv",
+              [{k: r.get(k) for k in keep7} for r in e1_rows], keep7, base_cmd)
+    log(f"✓ T7_crossdomain_gap.csv（{len(e1_rows)} 行；E1 非配对描述）")
+
     # ---------- SUMMARY.json ----------
     summary = {
         "schema_version": "1.0.0",
@@ -447,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
           f"| `T2_calibration.csv` | {len(t2)} | 校准指标 × 三种 ts_setting |",
           f"| `T3_selective.csv` | {len(t3)} | 选择性预测：AURC 与工作点 |",
           f"| `T6_ood.csv` | {len(t6)} | OOD 拒识（仅 tgt_test 口径） |",
+          f"| `T7_crossdomain_gap.csv` | {len(e1_rows)} | E1 跨域对照（**非配对**：两域样本集不同） |",
           "", "## 覆盖度体检", ""]
     if cov["n_missing_required"]:
         md.append(f"⚠️ `ts=none` 缺 {cov['n_missing_required']} 个组合，前 20 个：")

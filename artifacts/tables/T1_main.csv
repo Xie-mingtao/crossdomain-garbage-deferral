@@ -1,8 +1,8 @@
 # command: python -m tools.aggregate_results
-# generated_at: 2026-10-04T10:58:01Z
+# generated_at: 2026-10-04T14:23:47Z
 # rows: 4
 method,split,ts_setting,accuracy,accuracy__std,accuracy__n_seeds,macro_f1,macro_f1__std,macro_f1__n_seeds,ece_15bin,ece_15bin__std,ece_15bin__n_seeds,ece_10quantile,ece_10quantile__std,ece_10quantile__n_seeds,mce_15bin,mce_15bin__std,mce_15bin__n_seeds,nll,nll__std,nll__n_seeds,brier,brier__std,brier__n_seeds,aurc,aurc__std,aurc__n_seeds,err_all_baseline,err_all_baseline__std,err_all_baseline__n_seeds,n
-msp,src_test,none,0.147757,,1,0.043011,,1,0.545356,,1,0.545356,,1,0.545356,,1,2.670658,,1,1.226222,,1,0.789598,,1,0.852243,,1,379
-msp,tgt_test,none,0.132312,,1,0.045810,,1,0.605641,,1,0.605641,,1,0.605641,,1,2.869219,,1,1.294794,,1,0.813057,,1,0.867688,,1,718
+msp,src_test,none,0.817942,,1,0.809647,,1,0.015510,,1,0.057193,,1,0.015510,,1,0.525761,,1,0.269998,,1,0.057151,,1,0.182058,,1,379
+msp,tgt_test,none,0.416435,,1,0.409057,,1,0.166837,,1,0.166837,,1,0.166837,,1,1.552263,,1,0.747310,,1,0.449576,,1,0.583565,,1,718
 mcd,src_test,none,0.145119,,1,0.042243,,1,0.545435,,1,0.545435,,1,0.545435,,1,2.659667,,1,1.222654,,1,0.788269,,1,0.854881,,1,379
 mcd,tgt_test,none,0.130919,,1,0.042107,,1,0.604820,,1,0.604820,,1,0.604820,,1,2.859985,,1,1.292194,,1,0.812595,,1,0.869081,,1,718
