@@ -100,8 +100,8 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 
 ## 当前状态（2026-10-04）
 
-- 工程链路 M01–M13 + 应用层完成；**232 用例全绿**
-  （232 = 212 → +8 `test_run_pipeline` → +12 `test_aggregate_results`）
+- 工程链路 M01–M13 + 应用层完成；**251 用例全绿**
+  （212 → +8 `test_run_pipeline` → +12 `test_aggregate_results` → +15 `test_runindex` → +11 `test_ood_score`，含 4 个 `verdict_rule` 用例）
 - **数据层已闭环**（2026-10-03）：TrashNet 2527 + RealWaste 4752（含 OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；划分产物已入库（`data/splits/`）——详见 `docs/18_数据就位审计报告.md` §7
 - **M03 训练已实测**（2026-10-03，Colab T4）：1769 训练 / 379 验证，8 epochs 早停，**107 秒**，best val acc 0.9314；`docs\00 §8.3` 已据此从 10–17 h 下调到 5–10 h
 - **端到端编排器已跑通**（2026-10-04）：`tools/run_pipeline.py` 串起 M03→M04→M06→M07，本机真实数据全链路退 0
@@ -120,6 +120,20 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 - `src_acc` 不可得时 `loss_recovered@*` 走 bootstrap 会吞 268 次
   `TypeError: float() argument must be ... not 'NoneType'`（有 warning，值写 null 正确）——
   建议在算 CI 前先判空，避免无意义的重采样开销与噪音。
+
+## 已修缺陷（有回归测试）
+
+- **E6 的 OOD 分数跨量纲比较（2026-10-04 修）**：`docs\07` 有**两套**不确定性分数——
+  §3.2 是 **E5 用**的方法专属分数（mcd=预测熵 ∈[0,log 6]、ens=互信息），
+  §8.1 规定 **E6 用**统一的 `1 − max_c p` ∈[0,1]。早期实现让 E6 复用了 §3.2 的
+  `_rank_score_for`，于是 **ID 侧是 `1−max p`、OOD 侧（mcd）却是预测熵**，
+  两个不同量纲的数被塞进同一个 AUROC。
+  **后果**：mcd 在 T≈78 时 OOD 侧均值 1.79 vs ID 侧 0.83，AUROC 虚高到 **1.000**
+  （看起来"拒识完美"，实际只是比较了两种不同的量）。
+  **修法**：新增 `_ood_score()` 统一用 `1 − max_c p`，只供 E6 使用；
+  `_rank_score_for()` 保持 §3.2 行为不变（E5 仍按方法各取所长）。
+  **实测**：msp 0.6666 / mcd **0.966 → 0.6671**。
+  回归测试见 `tests/analysis/test_ood_score.py`（含"混用会虚高"的缺陷复现测试）。
 
 ## 关键约定
 
