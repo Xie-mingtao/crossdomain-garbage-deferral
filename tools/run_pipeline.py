@@ -250,21 +250,24 @@ def _provision_reused_weights(weights_dir: Path, seeds: list[int], method: str,
         if not pt.is_file():
             log(f"  ⚠️ {method}/seed={seed}：{pt.name} 不存在，跳过")
             continue
-        target_pt = weights_dir / f"{jf.stem}-{method}.pt"
         target_js = weights_dir / f"{jf.stem}-{method}.json"
         if target_js.is_file():
             log(f"  {method}/seed={seed}：已存在 {target_js.name}，跳过")
             continue
-        log(f"  {method}/seed={seed}：{pt.name} → {target_pt.name}（sidecar method={method}）")
+        # **不复制 .pt**：`export_logits._find_weights` 只要求 sidecar 里的
+        # `weights_path` 指向一个存在的文件，而 mcd/ens 复用的正是同一个权重文件。
+        # 复制会白占 15.6 MB × 6 份 ≈ 94 MB，且让"复用"关系变得不透明
+        # （看目录会以为有两份独立训练的权重）。
+        log(f"  {method}/seed={seed}：写 sidecar（weights_path 指向 {pt.name}，不复制权重）")
         if dry:
             made += 1
             continue
-        shutil.copy2(pt, target_pt)
         new = dict(d)
         new["method"] = method
         new["reused_from"] = jf.stem
+        new["weights_path"] = str(pt)
         if method == "ens":
-            new["ens_diversity_note"] = ("成员由同一 msp 权重复制而来，**无多样性**；"
+            new["ens_diversity_note"] = ("成员由同一 msp 权重复用而来，**无多样性**；"
                                          "仅用于链路验证，禁止作为论文结果")
         new["created_at"] = __import__("datetime").datetime.now(
             __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
