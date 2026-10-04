@@ -6,32 +6,70 @@
 #   torchvision 0.29.1+cpu -> 0.29.1+cu126
 # **版本号刻意保持一致**，只换构建变体，这样同一份代码在两个环境里行为可比。
 #
-# 为什么单独一个 env 而不是原地替换 `wood`：
-#   `wood` 是 288 个用例的绿基线（docs\17 §7/§8）；原地换 torch 会让"基线是否仍成立"
-#   变成未验证状态。新环境 `wood-gpu` 与 `wood` 并存，二者互不影响。
+# 为什么单独一个环境而不是原地替换 `wood`：
+#   `wood` 是分析侧已验证的绿基线；原地换 torch 会让"基线是否仍成立"变成未验证状态。
+#   GPU 环境与 `wood` 并存，二者互不影响（**分析与验收仍以 `wood` 为准**）。
 #
-# 安装（2026-10-04 实测）
-# ----------------------
-#   $CONDA = "C:\Users\13399\anaconda3\Scripts\conda.exe"
+# 环境形态（2026-10-04 落地）：**venv，不是 conda**
+# ------------------------------------------------
+#   解释器：`D:\wood\_venv\gpu\Scripts\python.exe`（Python 3.13.16）
+#   入口  ：`tools\gpu_python.cmd`（自动设 PYTHONIOENCODING=utf-8；用法 `tools\gpu_python.cmd -m <module> ...`）
+#   为什么不用 conda：本机 conda 配了 `envs_dirs` 后 `conda create` 会崩（--no-plugins 也无效），
+#     且 C 盘放不下 2.6 GB 的 torch cu126 轮子 + 4.6 GB 环境（曾报 `Errno 28 No space left on device`）。
+#     5 个坑的完整复盘（现象 → 根因 → 修法）见 `docs\17_环境验证日志.md` §14。
+#
+# 安装（2026-10-04 实测，可照抄；所有物均落在 D 盘）
+# ------------------------------------------------
+#   # 0) pip 配置 `%APPDATA%\pip\pip.ini`：**必须纯 ASCII**（中文注释会报
+#   #    `Configuration file contains invalid cp936 characters`）；index 必须 HTTPS
+#   #    （明文 http 会被 pip 当不可信主机整体忽略，症状是 `No matching distribution found`）
+#   #      [global]
+#   #      index-url = https://pypi.tuna.tsinghua.edu.cn/simple
+#   #      cache-dir = D:\wood\_pip_cache
+#
+#   # 1) 建 venv（复用 `wood` 的 Python 3.13.16；--without-pip 避免复制 conda 的 pip）
+#   & "C:\Users\13399\anaconda3\envs\wood\python.exe" -m venv --without-pip D:\wood\_venv\gpu
+#   & "D:\wood\_venv\gpu\Scripts\python.exe" -m ensurepip --upgrade      # 装 pip（26.2.1）
+#
+#   # 2) 核对本地 CUDA 轮子的 sha256（对不上就不要装）
+#   Get-FileHash D:\wood\_wheels\torch-2.14.1+cu126-cp313-cp313-win_amd64.whl -Algorithm SHA256
+#   #   -> 92d0ae66f10ae9dfaaf85d684d6794a3d6ca4ed938dcfaa25e94c54cff3764eb
+#   Get-FileHash D:\wood\_wheels\torchvision-0.29.1+cu126-cp313-cp313-win_amd64.whl -Algorithm SHA256
+#   #   -> 62ac510088a541bfe1a4abefe0c963c973199aa93b900ba165798887e4485b70
+#
+#   # 3) 离线装 torch/torchvision（本地轮子；其余依赖从上面的 HTTPS 镜像解析）
+#   & "D:\wood\_venv\gpu\Scripts\python.exe" -m pip install --cache-dir D:\wood\_pip_cache `
+#         "D:\wood\_wheels\torch-2.14.1+cu126-cp313-cp313-win_amd64.whl" `
+#         "D:\wood\_wheels\torchvision-0.29.1+cu126-cp313-cp313-win_amd64.whl"
+#   # 在线等价写法（本机不推荐：直连实测仅 0.2 MB/s；改用本地轮子/流式下载，见 docs\17 §14.6-e）
+#   #   python -m pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cu126
+#
+#   # 4) 其余依赖（torch/torchvision 刻意不写在本文件里，见文末）
+#   & "D:\wood\_venv\gpu\Scripts\python.exe" -m pip install -r requirements-gpu.txt --cache-dir D:\wood\_pip_cache
+#
+# 验收（2026-10-04 在 GPU venv 内复跑）
+# ------------------------------------
+#   $env:PYTHONIOENCODING='utf-8'
+#   tools\gpu_python.cmd -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+#   # 期望：True NVIDIA GeForce RTX 4060 Laptop GPU（torch 2.14.1+cu126 / CUDA 12.6 / cuDNN 91002）
+#   tools\gpu_python.cmd -m pytest tests        # 期望全绿（本轮实测 336 passed / 0 failed）
+#   # ⚠️ 不要再加 `-q`：pytest.ini 的 addopts 里已有 -q，叠加成 -qq 会**不打印末尾的
+#   #    `N passed` 汇总行**（只剩进度点），排查时容易误判。
+#
+# 历史记录（2026-10-04 早先尝试，**已失效**，保留备查）：曾计划用 conda env `wood-gpu`——
 #   & $CONDA create -n wood-gpu python=3.13 -y
 #   & $CONDA env config vars set PYTHONNOUSERSITE=1 PIP_USER=0 -n wood-gpu
-#   # 关键：先装 CUDA 版 torch（走 cu126 索引），再装其余依赖
-#   & $CONDA run -n wood-gpu python -m pip install torch==2.14.1 torchvision \
-#         --index-url https://download.pytorch.org/whl/cu126
-#   & $CONDA run -n wood-gpu python -m pip install -r requirements-gpu.txt \
-#         --extra-index-url https://download.pytorch.org/whl/cu126
-#
-# 验收
-# ----
-#   & $CONDA run -n wood-gpu python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-#   # 期望：True NVIDIA GeForce RTX 4060 Laptop GPU
-#   $env:PYTHONIOENCODING='utf-8'
-#   & $CONDA run -n wood-gpu python -m pytest tests -q      # 期望与 wood 同为 288 passed
+#   & $CONDA run -n wood-gpu python -m pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cu126
+#   & $CONDA run -n wood-gpu python -m pip install -r requirements-gpu.txt --extra-index-url https://download.pytorch.org/whl/cu126
+#   -> 该路线未走通（conda create 崩 + C 盘空间不足）；当时的验收期望是"与 wood 同为 288 passed"
+#      （288 是当时的用例数，现为 336）。
 #
 # 硬件事实（2026-10-04 实测，nvidia-smi）
 # ---------------------------------------
-#   NVIDIA GeForce RTX 4060 Laptop GPU / 8188 MiB / driver 560.94
+#   NVIDIA GeForce RTX 4060 Laptop GPU / 8188 MiB / driver 560.94（CUDA 12.6）
 #   -> EfficientNet-B0 @224 / batch 32 绰绰有余；可用于 M03/M04 全量（12 训练 + 45 导出）
+#   -> 实测：前向峰值显存 368 MiB（batch 32 / 224×224）；全量训练 1769 训练 + 379 验证、
+#      10 epochs 早停、best_val_acc 0.9367；GPU vs CPU 前向吞吐 1180 vs 94 img/s（12.6×）
 #
 # ⚠️ 若在 GPU 上训练，`docs\00 §5.1` 的"本机不做训练"约定需要修订（记入 DECISIONS）。
 

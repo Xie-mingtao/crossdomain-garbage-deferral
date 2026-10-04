@@ -1,21 +1,29 @@
 @echo off
-REM GPU 训练环境入口（Windows）
+REM GPU training environment entry point (Windows).
 REM ---------------------------------------------------------------------------
-REM 为什么不是 conda env：本机 conda 在配置 envs_dirs 后 `conda create` 会崩
-REM （2026-10-04 实测，--no-plugins 也无效），且 C 盘只剩 ~2 GB 放不下 4.5 GB 的
-REM CUDA 环境。故改用 venv 建在**工作区所在盘**：
+REM Why not a conda env:
+REM   - conda create crashes on this machine once envs_dirs is configured
+REM     (verified 2026-10-04; --no-plugins does not help)
+REM   - C: had only ~2 GB free; the CUDA env needs ~4.5 GB, so it lives on the
+REM     workspace disk instead:  D:\wood\_venv\gpu
 REM
-REM   解释器: D:\wood\_venv\gpu\Scripts\python.exe
-REM   内容  : python 3.13.16 + torch 2.14.1+cu126 + torchvision 0.29.1+cu126
-REM           + requirements-gpu.txt 的其余依赖
-REM   硬件  : NVIDIA GeForce RTX 4060 Laptop GPU（8 GB，driver 560.94）
+REM   interpreter : D:\wood\_venv\gpu\Scripts\python.exe
+REM   contents    : python 3.13.16 + torch 2.14.1+cu126 + torchvision 0.29.1+cu126
+REM                 + the rest of requirements-gpu.txt
+REM   hardware    : NVIDIA GeForce RTX 4060 Laptop GPU (8 GB, driver 560.94)
 REM
-REM 用法（在仓库根 D:\wood 下）：
+REM Usage (from the repo root D:\wood):
 REM   tools\gpu_python.cmd -c "import torch; print(torch.cuda.is_available())"
 REM   tools\gpu_python.cmd -m pytest tests -q
 REM   tools\gpu_python.cmd -m train.finetune --config configs/train_msp.yaml --seed 0
 REM
-REM 注意：GPU 环境只用于**训练与导出**；分析与测试仍以 `wood`（CPU）为已验证基线。
+REM NOTE: the GPU env is for TRAINING and EXPORT only. Analysis and the test
+REM suite keep using the `wood` conda env (CPU), which is the verified baseline.
+REM
+REM NOTE: this file must stay pure ASCII. cmd.exe parses it as cp936 on a
+REM Chinese Windows, so UTF-8 CJK comments in a .cmd produce spurious
+REM "'xxx' is not recognized as an internal or external command" lines on
+REM stderr (exit code stays 0, but the noise is confusing).  Verified 2026-10-04.
 REM ---------------------------------------------------------------------------
 setlocal
 set PYTHONIOENCODING=utf-8

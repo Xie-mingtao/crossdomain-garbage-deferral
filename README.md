@@ -124,6 +124,23 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 
 > 真实训练在 Colab / Kaggle 完成（数据与权重不进仓库）；本仓库保留代码、文档与可复现实验记录。
 
+### GPU 训练环境（本机 RTX 4060）
+
+本机**已经可以训练**（NVIDIA GeForce RTX 4060 Laptop，8 GB，driver 560.94），不再只能依赖 Colab/Kaggle：
+独立 venv `D:\wood\_venv\gpu`（Python 3.13.16 + torch 2.14.1+cu126），入口统一走 `tools\gpu_python.cmd`。
+**分析与验收仍以 conda env `wood`（CPU）为唯一已验证基线**，GPU 环境只用于训练与导出。
+构建序列、三项验收实测与 5 个坑见 `docs\17_环境验证日志.md` §14（`requirements-gpu.txt` 顶部含可照抄命令）。
+
+```powershell
+$env:PYTHONIOENCODING = 'utf-8'
+tools\gpu_python.cmd -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"   # True / RTX 4060
+tools\gpu_python.cmd -m pytest tests                     # GPU venv 内全绿（别再加 -q：会吞掉末尾汇总行）
+tools\gpu_python.cmd -m train.finetune --config configs/train_msp.yaml --seed 0
+```
+
+> ⚠️ `docs\00 §5.1` 的「本机无 GPU / 本机不做训练」约定**已失效**（硬件事实见 `docs\17` §13/§14）；
+> 训练主路径是否从 Colab 改到本机，需按 `DECISIONS.md` 流程修订——**未擅自改动基线**。
+
 ## 当前状态（2026-10-04）
 
 - 工程链路 M01–M13 + 应用层完成；**304 用例全绿**
