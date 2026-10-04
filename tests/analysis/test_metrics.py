@@ -29,6 +29,21 @@ def _cfg(tmp_path, **over):
     return p
 
 
+def _iso_index(tmp_path):
+    """隔离用空 index.csv。
+
+    为什么必须显式传：`compute_metrics` 的 `index_path` 默认指向**真实的**
+    `artifacts/runs/index.csv`，用于给 --run-id 找 OOD / 温度伙伴。测试若不覆盖，
+    一旦本机跑过正式导出（index 里出现同 (method, seed) 的条目），测试就会去
+    解析真实产物——曾因此在流水线首次跑通后立刻失败 3 例。
+    """
+    p = tmp_path / "runs" / "index.csv"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("run_id,method,split_id,dataset_tag,seed,config_hash,"
+                 "content_digest,created_at\n", encoding="utf-8")
+    return p
+
+
 def _find(payload, metric, subset="in6"):
     hits = [r for r in payload["rows"] if r["metric"] == metric and r["subset"] == subset]
     assert hits, f"缺少指标 {metric}"
@@ -45,7 +60,7 @@ def tgt_run(tmp_path):
 class TestCore:
     def test_accuracy_matches_manual_and_n(self, tgt_run, tmp_path):
         code, out, _ = M.compute_metrics("msp000000001-s0", "none", _cfg(tmp_path),
-                                         tmp_path / "out", run_npz=tgt_run, command="t")
+                                         tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path), command="t")
         assert code == 0 and out.exists()
         payload = json.loads(out.read_text(encoding="utf-8"))
         with np.load(tgt_run, allow_pickle=False) as d:
@@ -62,7 +77,7 @@ class TestCore:
 
     def test_kept_set_metrics_and_coverage_support(self, tgt_run, tmp_path):
         code, out, _ = M.compute_metrics("msp000000001-s0", "none", _cfg(tmp_path),
-                                         tmp_path / "out", run_npz=tgt_run)
+                                         tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path))
         assert code == 0
         payload = json.loads(out.read_text(encoding="utf-8"))
         aurc_row = _find(payload, "aurc")
@@ -80,7 +95,7 @@ class TestCore:
 
     def test_ci_fields(self, tgt_run, tmp_path):
         _, out, _ = M.compute_metrics("msp000000001-s0", "none", _cfg(tmp_path),
-                                      tmp_path / "out", run_npz=tgt_run)
+                                      tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path))
         payload = json.loads(out.read_text(encoding="utf-8"))
         acc = _find(payload, "accuracy")
         assert acc["ci_method"] == "bootstrap" and acc["ci_resamples"] == 100
@@ -90,7 +105,7 @@ class TestCore:
 
     def test_loss_recovered_null_without_src_acc(self, tgt_run, tmp_path):
         _, out, _ = M.compute_metrics("msp000000001-s0", "none", _cfg(tmp_path),
-                                      tmp_path / "out", run_npz=tgt_run)
+                                      tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path))
         payload = json.loads(out.read_text(encoding="utf-8"))
         rec = _find(payload, "loss_recovered@10")
         assert rec["value"] is None and rec["ci_method"] == "none"
@@ -99,8 +114,12 @@ class TestCore:
 
 class TestTemperature:
     def test_ts_src_requires_temperature(self, tgt_run, tmp_path):
+        # `--ts src` 必须能找到温度文件；这里给一个空 temp_dir，
+        # 否则会命中本机真实的 artifacts/temperatures/（曾因此误判为"找到温度"）
         code, _, msg = M.compute_metrics("msp000000001-s0", "src", _cfg(tmp_path),
-                                         tmp_path / "out", run_npz=tgt_run)
+                                         tmp_path / "out", run_npz=tgt_run,
+                                         index_path=_iso_index(tmp_path),
+                                         temp_dir=tmp_path / "no_temps")
         assert code == 2 and "温度" in msg
 
     def test_ts_src_uses_T_and_adds_isotonic_rows(self, tgt_run, tmp_path):
@@ -110,7 +129,7 @@ class TestTemperature:
             "members": [{"member_id": 0, "T_src": 2.0, "T_tgt_oracle": None}],
         }), encoding="utf-8")
         code, out, _ = M.compute_metrics("msp000000001-s0", "src", _cfg(tmp_path),
-                                         tmp_path / "out", run_npz=tgt_run,
+                                         tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path),
                                          temperature_file=tfile)
         assert code == 0
         payload = json.loads(out.read_text(encoding="utf-8"))
@@ -126,7 +145,7 @@ class TestOOD:
         ood_npz, _ = make_fixture(tmp_path / "runs", run_id="ood000000001-s0", method="msp",
                                   n=40, split_id=4, seed=0, n_ood=40)
         code, out, _ = M.compute_metrics("msp000000001-s0", "none", _cfg(tmp_path),
-                                         tmp_path / "out", run_npz=tgt_run, ood_npz=ood_npz)
+                                         tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path), ood_npz=ood_npz)
         assert code == 0
         payload = json.loads(out.read_text(encoding="utf-8"))
         a_roc = _find(payload, "auroc", subset="ood_vs_in6")
@@ -237,7 +256,7 @@ class TestConfigAndCLI:
     def test_unknown_config_key_exit4(self, tgt_run, tmp_path):
         p = tmp_path / "bad.yaml"
         p.write_text("bogus: 1\n", encoding="utf-8")
-        code, _, msg = M.compute_metrics("x", "none", p, tmp_path / "out", run_npz=tgt_run)
+        code, _, msg = M.compute_metrics("x", "none", p, tmp_path / "out", run_npz=tgt_run, index_path=_iso_index(tmp_path))
         assert code == 4 and "未知键" in msg
 
     def test_cli_writes_expected_path(self, tgt_run, tmp_path):

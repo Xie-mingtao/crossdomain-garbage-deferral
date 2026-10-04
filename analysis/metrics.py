@@ -269,6 +269,7 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
                     ood_npz: str | Path | None = None,
                     run_npz: str | Path | None = None,
                     index_path: str | Path = "artifacts/runs/index.csv",
+                    temp_dir: str | Path = "artifacts/temperatures",
                     command: str = "") -> tuple[int, Path | None, str]:
     """执行一次指标计算；返回 (exit_code, 输出路径或 None, 摘要文本)。"""
     import yaml
@@ -307,7 +308,7 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
     try:
         run = _read_npz(npz)
         T, tfile = resolve_temperature(effective_id, run["method"], run["seed"],
-                                       ts_setting, temperature_file)
+                                       ts_setting, temperature_file, temp_dir=temp_dir)
     except MetricsInputError as exc:
         return 2, None, str(exc)
 
@@ -329,7 +330,7 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
                                        config_path=config_path, out_dir=out_dir,
                                        temperature_file=temperature_file, ood_run_id=None,
                                        ood_npz=npz, run_npz=companion, index_path=index_path,
-                                       command=command)
+                                       temp_dir=temp_dir, command=command)
         return 2, None, f"{split_name} 没有 in6 样本（该产物仅含 OOD）；OOD 指标请用 tgt_test 产物计算"
     y = labels[keep]
     y_hat = pred[keep]

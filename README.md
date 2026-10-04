@@ -40,19 +40,51 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 & $CONDA run -n wood python tools\run_smoke.py
 ```
 
+- **端到端实验编排**（M03→M04→M06→M07 一条命令，正式实验用）：
+
+```powershell
+# 先看计划（不执行）
+& $CONDA run -n wood python -m tools.run_pipeline --methods msp,mcd,ens --seeds 0,1,2 --dry-run
+
+# 单方法打通
+& $CONDA run -n wood python -m tools.run_pipeline --methods msp --seeds 0
+
+# 正式全矩阵（3 seeds × 3 方法 = 45 次导出）
+& $CONDA run -n wood python -m tools.run_pipeline --methods msp,mcd,ens --seeds 0,1,2
+
+# index.csv 异常时从产物 sidecar 无损重建
+& $CONDA run -n wood python -m tools.run_pipeline --rebuild-index
+```
+
+> `run_pipeline` 的要点：M04 参数名是 `--samples-csv`（M03 是 `--splits-csv`，别写错）；
+> `mcd` **复用 msp 权重、不单独训练**（契约 T7）；OOD 拒识只在 `tgt_test` 口径产出
+> （ID 侧固定 `tgt_test`，docs\07 §8.1），`src_test` 下的 OOD 行会被剔除并留痕。
+
 - 测试：
 
 ```powershell
-& $CONDA run -n wood python -m pytest tests -q --basetemp=.pytest_tmp
+& $CONDA run -n wood python -m pytest tests -q
 ```
 
 > 真实训练在 Colab / Kaggle 完成（数据与权重不进仓库）；本仓库保留代码、文档与可复现实验记录。
 
-## 当前状态（2026-10-03）
+## 当前状态（2026-10-04）
 
-- 工程链路 M01–M13 + 应用层完成；208 用例全绿，C11 冒烟 PASS（数据层回归测试新增 3 例，见 `tests/data/test_prepare.py`）
+- 工程链路 M01–M13 + 应用层完成；**220 用例全绿**（220 = 212 + `tests/tools/test_run_pipeline.py` 新增 8）
 - **数据层已闭环**（2026-10-03）：TrashNet 2527 + RealWaste 4752（含 OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；划分产物已入库（`data/splits/`）——详见 `docs/18_数据就位审计报告.md` §7
-- 下一步：Colab 训练冒烟（M03→M04，首个真实 `.npz`）→ 温度标定 → 全量指标/图表 → 论文撰写
+- **M03 训练已实测**（2026-10-03，Colab T4）：1769 训练 / 379 验证，8 epochs 早停，**107 秒**，best val acc 0.9314；`docs\00 §8.3` 已据此从 10–17 h 下调到 5–10 h
+- **端到端编排器已跑通**（2026-10-04）：`tools/run_pipeline.py` 串起 M03→M04→M06→M07，本机真实数据全链路退 0
+- 下一步：在 Kaggle 跑 M04 全量 5-split 导出（`docs\21`）→ 全矩阵 45 run → 温度/指标/E1–E7 → 论文图表
+
+## 已知问题（待 Codex 定契约口径）
+
+- `analysis.metrics` 在能于 `index.csv` 找到 `ood_test` 时会**自动补算 OOD 行**，
+  即使当前产物是 `src_test`；而 docs\07 §8.1 规定 ID 侧恒为 `tgt_test`。
+  编排器已剔除该行并写 `meta.ood_rows_removed` 留痕，但**契约层未定义**
+  "源域 ID 侧的拒识指标"，需要补一句或明确不报。
+- `src_acc` 不可得时 `loss_recovered@*` 走 bootstrap 会吞 268 次
+  `TypeError: float() argument must be ... not 'NoneType'`（有 warning，值写 null 正确）——
+  建议在算 CI 前先判空，避免无意义的重采样开销与噪音。
 
 ## 关键约定
 

@@ -80,8 +80,15 @@ class TestCLI:
                                  n=70, split_id=4, seed=0)
         return src_val, tgt_val, anchor
 
-    def _args(self, anchor, tmp_path, src=None, tgt=None):
-        a = ["--npz", str(anchor), "--out-dir", str(tmp_path / "out")]
+    def _args(self, anchor, tmp_path, src=None, tgt=None, index=None):
+        # 必须显式给 --index：默认值指向真实的 artifacts/runs/index.csv，
+        # 一旦本机跑过正式导出，测试就会去解析真实产物而失败（曾发生）。
+        if index is None:
+            index = tmp_path / "runs" / "index.csv"
+            index.parent.mkdir(parents=True, exist_ok=True)
+            index.write_text("run_id,method,split_id,dataset_tag,seed,config_hash,"
+                             "content_digest,created_at\n", encoding="utf-8")
+        a = ["--npz", str(anchor), "--out-dir", str(tmp_path / "out"), "--index", str(index)]
         if src is not None:
             a += ["--src-val-npz", str(src)]
         if tgt is not None:
