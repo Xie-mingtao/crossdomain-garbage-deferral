@@ -33,12 +33,40 @@ import argparse
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 STEPS = ["index", "tables", "specs", "stats", "figures"]
 
 
 def log(msg: str) -> None:
     print(msg, flush=True)
+
+
+def _stale_metrics(runs_dir: Path, metrics_dir: Path) -> list[tuple[str, float]]:
+    """返回 [(run_id, 落后秒数), ...]，即指标文件 mtime 早于对应 .npz 的那些 run。
+
+    与 `tools/verify_artifacts.py` 的 E9 检查同一判据；放在这里是为了**动手前**就拦住，
+    而不是等出完表再发现数字是旧的。
+    """
+    import json as _json
+    out: list[tuple[str, float]] = []
+    if not metrics_dir.is_dir():
+        return out
+    for f in sorted(metrics_dir.glob("*.json")):
+        try:
+            d = _json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        rid = d.get("run_id")
+        if not rid:
+            continue
+        npz = Path(runs_dir) / f"{rid}.npz"
+        if not npz.is_file():
+            continue
+        lag = npz.stat().st_mtime - f.stat().st_mtime
+        if lag > 1.0:
+            out.append((f"{rid}__{d.get('ts_setting', 'none')}", lag))
+    return out
 
 
 def run(cmd: list[str], label: str, dry: bool) -> tuple[bool, float, str]:
@@ -103,6 +131,25 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     failed: list[str] = []
+
+    # ---------------- 预检：陈旧指标 ----------------
+    # 为什么必须先查：`run_id` 只由 config_hash+seed 决定，**重训会覆盖同名 .npz**，
+    # 而旧指标文件仍在原地 —— 于是聚合表会混入"旧指标 + 新产物"的数字。
+    # 实测踩到过：mcd 的 tgt_test 显示 0.131，重算后实际是 0.422。
+    stale = _stale_metrics(Path(args.runs_dir), Path(args.metrics_dir))
+    if stale:
+        log("[预检] ⚠️ 发现陈旧指标（指标文件早于对应产物），tables/figures 会混入旧数字：")
+        for s in stale[:6]:
+            log(f"    - {s[0]}（落后 {s[1]:.0f}s）")
+        if len(stale) > 6:
+            log(f"    …（其余 {len(stale) - 6} 个）")
+        log("  重算示例命令：")
+        for rid, _ in stale[:4]:
+            log(f"    {py} -m analysis.metrics --run-id {rid} "
+                f"--index {args.runs_dir}/index.csv --out {args.metrics_dir}")
+        log("  完整清单：python -m tools.verify_artifacts（检查 E9）")
+        log("")
+
     for step in todo:
         log(f"[{step}]")
         ok, dt, err = run(plans[step], step, args.dry_run)
