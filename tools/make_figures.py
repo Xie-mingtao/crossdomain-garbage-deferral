@@ -134,6 +134,16 @@ def build_specs(seeds: list[int], methods: list[str], samples_csv: str,
                  "ood_split": "ood_test"})
     specs["f6"] = {"report_id": "f6_ood", "title": "F6 OOD 拒识", "figures": fig6}
 
+    # ---- F7 效率（需先跑 tools/bench_onnx.py）----
+    specs["f7"] = {
+        "report_id": "f7_efficiency",
+        "title": "F7 效率基准",
+        "figures": [
+            {"id": "F7_1_efficiency", "type": "efficiency",
+             "eff_path": "artifacts/tables/e7_efficiency.json"},
+        ],
+    }
+
     return specs
 
 
@@ -170,7 +180,8 @@ def run_spec(spec: dict, *, runs_dir: Path, temp_dir: Path, metrics_dir: Path,
         miss: list[str] = []
         miss_ood: list[str] = []
         ood_runs: list[dict] | None = None
-        if ftype in ("class_dist", "sample_grid"):
+        # 无产物依赖的图族：F1（读 samples.csv）、F7（读 e7_efficiency.json）
+        if ftype in ("class_dist", "sample_grid", "efficiency"):
             runs = []
         else:
             runs, miss = _load_entries(fig_spec.get("runs", []), fig_spec["split"],
@@ -194,7 +205,7 @@ def run_spec(spec: dict, *, runs_dir: Path, temp_dir: Path, metrics_dir: Path,
             else:
                 ood_runs = None
 
-        if ftype != "class_dist" and ftype != "sample_grid" and not runs:
+        if ftype not in ("class_dist", "sample_grid", "efficiency") and not runs:
             skipped += 1
             detail = "；".join(miss[:3]) if miss else "无 runs"
             msgs.append(f"  − {fid}：跳过（无可加载产物：{detail}）")
@@ -224,7 +235,7 @@ def run_spec(spec: dict, *, runs_dir: Path, temp_dir: Path, metrics_dir: Path,
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="一键生成 F1–F7 图表")
-    ap.add_argument("--families", default="f1,f2,f3,f4,f5,f6",
+    ap.add_argument("--families", default="f1,f2,f3,f4,f5,f6,f7",
                     help="要出的族，逗号分隔（f1..f7）")
     ap.add_argument("--seeds", default="0,1,2")
     ap.add_argument("--methods", default="msp,mcd,ens")

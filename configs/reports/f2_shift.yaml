@@ -1,0 +1,68 @@
+# 本文件由 tools/make_figures.py 生成，请勿手工编辑
+# 重生成：python tools/make_figures.py --specs-only
+report_id: f2_shift
+title: F2 跨域退化
+figures:
+- id: F2_1_reliability_msp_src
+  type: reliability
+  split: src_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+- id: F2_2_reliability_msp_tgt
+  type: reliability
+  split: tgt_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+- id: F2_3_confusion_msp_tgt
+  type: confusion
+  split: tgt_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+- id: F2_1_reliability_mcd_src
+  type: reliability
+  split: src_test
+  runs:
+  - method: mcd
+    seed: 0
+    ts_setting: none
+- id: F2_2_reliability_mcd_tgt
+  type: reliability
+  split: tgt_test
+  runs:
+  - method: mcd
+    seed: 0
+    ts_setting: none
+- id: F2_3_confusion_mcd_tgt
+  type: confusion
+  split: tgt_test
+  runs:
+  - method: mcd
+    seed: 0
+    ts_setting: none
+- id: F2_1_reliability_ens_src
+  type: reliability
+  split: src_test
+  runs:
+  - method: ens
+    seed: 0
+    ts_setting: none
+- id: F2_2_reliability_ens_tgt
+  type: reliability
+  split: tgt_test
+  runs:
+  - method: ens
+    seed: 0
+    ts_setting: none
+- id: F2_3_confusion_ens_tgt
+  type: confusion
+  split: tgt_test
+  runs:
+  - method: ens
+    seed: 0
+    ts_setting: none

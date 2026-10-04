@@ -1,0 +1,48 @@
+# 本文件由 tools/make_figures.py 生成，请勿手工编辑
+# 重生成：python tools/make_figures.py --specs-only
+report_id: f3_methods
+title: F3 方法对比
+figures:
+- id: F3_1_risk_coverage_tgt
+  type: risk_coverage
+  split: tgt_test
+  runs: &id001
+  - method: msp
+    seed: 0
+    ts_setting: none
+  - method: msp
+    seed: 1
+    ts_setting: none
+  - method: msp
+    seed: 2
+    ts_setting: none
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  - method: mcd
+    seed: 1
+    ts_setting: none
+  - method: mcd
+    seed: 2
+    ts_setting: none
+  - method: ens
+    seed: 0
+    ts_setting: none
+  - method: ens
+    seed: 1
+    ts_setting: none
+  - method: ens
+    seed: 2
+    ts_setting: none
+- id: F3_2_risk_coverage_src
+  type: risk_coverage
+  split: src_test
+  runs: *id001
+- id: F3_3_ece_bars_tgt
+  type: ece_bars
+  split: tgt_test
+  runs: *id001
+- id: F3_4_queue_error_tgt
+  type: queue_error
+  split: tgt_test
+  runs: *id001

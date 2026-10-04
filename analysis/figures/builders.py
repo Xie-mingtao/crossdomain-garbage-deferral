@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 
 from analysis.lib.calibration import reliability_curve
 from analysis.lib.selective import (queue_error_curve, risk_coverage_curve)
-from analysis.figures.style import (COLORS, annotate_n, fig_size, label_for,
+from analysis.figures.style import (CM, COLORS, annotate_n, fig_size, label_for,
                                     method_style, save_fig)
 
 # ---------------------------------------------------------------- 结果类型
@@ -286,7 +286,7 @@ def build_ood_hist(runs: list[dict], ood_runs: list[dict] | None = None, split: 
     _require(bool(ood_runs), "ood_hist 需要 OOD 侧（ood_test）的 run")
     n_panels = len(runs)
     fig, axes = plt.subplots(1, n_panels, figsize=(8 * n_panels / 2.54, 5 / 2.54),
-                             squeeze=False)
+                             squeeze=False, constrained_layout=True)
     srcs: list[dict] = []
     n_id = n_ood = None
     for ax, run, orun in zip(axes[0], runs, ood_runs or runs):
@@ -361,6 +361,71 @@ def build_ood_roc(runs: list[dict], ood_runs: list[dict], split: str = "tgt_test
     outs = save_fig(fig, Path(f"artifacts/figures/{fig_id}.png"), command)
     return FigureResult(fig_id, outs, srcs,
                         {"type": "ood_roc", "split": split, "n_id": n_id, "n_ood": n_ood})
+
+
+def build_efficiency(eff_path: Path, command: str = "", fig_id: str = "F7_1_efficiency",
+                     title: str | None = None) -> FigureResult:
+    """F7 效率（E7）：延迟分布（p50/p95）+ 模型体积 + 参数量。
+
+    数据源是 `artifacts/tables/e7_efficiency.json`（由 `tools/bench_onnx.py` 产出，
+    结构见该文件头部）。**不重测**——避免"图里一套数、表里另一套"。
+    """
+    import json as _json
+    eff_path = Path(eff_path)
+    _require(eff_path.is_file(),
+             f"效率基准文件不存在：{eff_path}（先跑 tools/bench_onnx.py）")
+    try:
+        eff = _json.loads(eff_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"效率基准文件无法解析：{exc}") from exc
+    methods = eff.get("methods") or eff.get("runs") or {}
+    _require(bool(methods), "效率基准文件里没有 methods/runs 条目")
+
+    names = sorted(methods)
+    p50 = [float((methods[m] or {}).get("latency_p50_ms") or 0.0) for m in names]
+    p95 = [float((methods[m] or {}).get("latency_p95_ms") or 0.0) for m in names]
+    size = [float((methods[m] or {}).get("model_size_mb") or 0.0) for m in names]
+    params = [(methods[m] or {}).get("params_m") for m in names]
+
+    # constrained_layout 负责多面板 + suptitle 的间距；
+    # 全局 rcParams 里 autolayout=False，单靠 bbox_inches="tight" 不会解决面板间重叠
+    fig, axes = plt.subplots(1, 2, figsize=(16 * CM, 6 * CM), constrained_layout=True)
+    x = np.arange(len(names))
+    axes[0].bar(x - 0.18, p50, width=0.36, label="p50", color=COLORS["mcd"])
+    axes[0].bar(x + 0.18, p95, width=0.36, label="p95", color=COLORS["ens"])
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels([n.upper() for n in names])
+    axes[0].set_ylabel("延迟（ms）")
+    axes[0].set_title("ONNX CPU 推理延迟")
+    axes[0].legend(fontsize=7)
+    for xi, v in zip(x - 0.18, p50):
+        axes[0].text(xi, v, f"{v:.2f}", ha="center", va="bottom", fontsize=6)
+    for xi, v in zip(x + 0.18, p95):
+        axes[0].text(xi, v, f"{v:.2f}", ha="center", va="bottom", fontsize=6)
+
+    axes[1].bar(x, size, width=0.5, color=COLORS["msp"])
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels([n.upper() for n in names])
+    axes[1].set_ylabel("模型体积（MB）")
+    axes[1].set_title("模型体积")
+    for xi, v, pm in zip(x, size, params):
+        lab = f"{v:.1f} MB" + (f"\n{float(pm):.2f} M 参数" if pm else "")
+        axes[1].text(xi, v, lab, ha="center", va="bottom", fontsize=6)
+    fig.suptitle(title or "E7 效率基准（ONNX CPU）", fontsize=10)
+    outs = save_fig(fig, Path(f"artifacts/figures/{fig_id}.png"), command)
+    return FigureResult(fig_id, outs, [{"path": str(eff_path), "role": "e7_efficiency",
+                                        "content_digest": _file_digest(eff_path)}],
+                        {"type": "efficiency", "methods": names,
+                         "image_size": eff.get("image_size")})
+
+
+def _file_digest(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
 
 
 # ---------------------------------------------------------------- F1 数据
@@ -446,7 +511,7 @@ def build_sample_grid(samples_csv: Path, raw_root: Path, split: str = "src_train
     rng = np.random.default_rng(seed)
     k = len(names)
     fig, axes = plt.subplots(k, per_class, figsize=(per_class * 3.2 / 2.54, k * 3.2 / 2.54),
-                             squeeze=False)
+                             squeeze=False, constrained_layout=True)
     srcs: list[dict] = []
     for ci in range(k):
         pool = by_cls.get(ci, [])

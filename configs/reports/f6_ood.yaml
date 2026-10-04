@@ -1,0 +1,65 @@
+# 本文件由 tools/make_figures.py 生成，请勿手工编辑
+# 重生成：python tools/make_figures.py --specs-only
+report_id: f6_ood
+title: F6 OOD 拒识
+figures:
+- id: F6_1_ood_hist_msp
+  type: ood_hist
+  split: tgt_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+  ood_runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+  ood_split: ood_test
+- id: F6_1_ood_hist_mcd
+  type: ood_hist
+  split: tgt_test
+  runs:
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  ood_runs:
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  ood_split: ood_test
+- id: F6_1_ood_hist_ens
+  type: ood_hist
+  split: tgt_test
+  runs:
+  - method: ens
+    seed: 0
+    ts_setting: none
+  ood_runs:
+  - method: ens
+    seed: 0
+    ts_setting: none
+  ood_split: ood_test
+- id: F6_2_ood_roc
+  type: ood_roc
+  split: tgt_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  - method: ens
+    seed: 0
+    ts_setting: none
+  ood_runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  - method: ens
+    seed: 0
+    ts_setting: none
+  ood_split: ood_test

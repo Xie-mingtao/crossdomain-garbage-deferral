@@ -117,6 +117,10 @@ def build_from_spec(fig_spec: dict, runs: list[dict], ood_runs: list[dict] | Non
         res = B.build_class_dist(Path(fig_spec.get("samples_csv",
                                                    "data/splits/samples.csv")),
                                  command=command, fig_id=fid, title=title)
+    elif ftype == "efficiency":
+        res = B.build_efficiency(Path(fig_spec.get("eff_path",
+                                                  "artifacts/tables/e7_efficiency.json")),
+                                 command=command, fig_id=fid, title=title)
     elif ftype == "sample_grid":
         res = B.build_sample_grid(Path(fig_spec.get("samples_csv",
                                                     "data/splits/samples.csv")),
@@ -126,7 +130,8 @@ def build_from_spec(fig_spec: dict, runs: list[dict], ood_runs: list[dict] | Non
                                   command=command, fig_id=fid, title=title)
     else:
         raise ValueError(f"未知图类型：{ftype}（支持：reliability/risk_coverage/queue_error/"
-                         f"ece_bars/confusion/ood_hist/ood_roc/class_dist/sample_grid）")
+                         f"ece_bars/confusion/ood_hist/ood_roc/class_dist/sample_grid/"
+                         f"efficiency）")
 
     # 把图移入指定目录（builders 固定写 artifacts/figures）
     moved: list[Path] = []

@@ -1,0 +1,20 @@
+# 本文件由 tools/make_figures.py 生成，请勿手工编辑
+# 重生成：python tools/make_figures.py --specs-only
+report_id: f1_data
+title: F1 数据与类别对齐
+figures:
+- id: F1_1_class_dist
+  type: class_dist
+  samples_csv: data/splits/samples.csv
+- id: F1_2_sample_grid_src
+  type: sample_grid
+  samples_csv: data/splits/samples.csv
+  raw_root: data/raw
+  split: src_train
+  per_class: 4
+- id: F1_3_sample_grid_tgt
+  type: sample_grid
+  samples_csv: data/splits/samples.csv
+  raw_root: data/raw
+  split: tgt_test
+  per_class: 4

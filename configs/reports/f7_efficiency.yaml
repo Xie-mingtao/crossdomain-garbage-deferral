@@ -1,0 +1,8 @@
+# 本文件由 tools/make_figures.py 生成，请勿手工编辑
+# 重生成：python tools/make_figures.py --specs-only
+report_id: f7_efficiency
+title: F7 效率基准
+figures:
+- id: F7_1_efficiency
+  type: efficiency
+  eff_path: artifacts/tables/e7_efficiency.json

@@ -1,0 +1,75 @@
+# 本文件由 tools/make_figures.py 生成，请勿手工编辑
+# 重生成：python tools/make_figures.py --specs-only
+report_id: f4_calibration
+title: F4 校准增益
+figures:
+- id: F4_1_reliability_ts_msp
+  type: reliability
+  split: tgt_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+  - method: msp
+    seed: 0
+    ts_setting: src
+  - method: msp
+    seed: 0
+    ts_setting: tgt_oracle
+- id: F4_1_reliability_ts_mcd
+  type: reliability
+  split: tgt_test
+  runs:
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  - method: mcd
+    seed: 0
+    ts_setting: src
+  - method: mcd
+    seed: 0
+    ts_setting: tgt_oracle
+- id: F4_1_reliability_ts_ens
+  type: reliability
+  split: tgt_test
+  runs:
+  - method: ens
+    seed: 0
+    ts_setting: none
+  - method: ens
+    seed: 0
+    ts_setting: src
+  - method: ens
+    seed: 0
+    ts_setting: tgt_oracle
+- id: F4_2_ece_bars_ts
+  type: ece_bars
+  split: tgt_test
+  runs:
+  - method: msp
+    seed: 0
+    ts_setting: none
+  - method: msp
+    seed: 0
+    ts_setting: src
+  - method: msp
+    seed: 0
+    ts_setting: tgt_oracle
+  - method: mcd
+    seed: 0
+    ts_setting: none
+  - method: mcd
+    seed: 0
+    ts_setting: src
+  - method: mcd
+    seed: 0
+    ts_setting: tgt_oracle
+  - method: ens
+    seed: 0
+    ts_setting: none
+  - method: ens
+    seed: 0
+    ts_setting: src
+  - method: ens
+    seed: 0
+    ts_setting: tgt_oracle
