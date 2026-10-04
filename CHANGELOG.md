@@ -48,3 +48,4 @@
 | 2026-10-03 | Codex | 二进制清理：10 个 `git rm --cached` 移出跟踪（本地保留）+ `tools/fig_route.png` 补忽略规则；docs\11 增 **R16**（公开导出前用脚本扫 PII；实测绝对路径命中 15 文件、学号 2 文件）；docs\17 **§8**（`wood` 隔离复核 + 四项验收，pytest 208 passed） | 仓库卫生 |
 | 2026-10-03 | DeepSeek | **真实数据接入**：TrashNet 2527 / RealWaste 4752（OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；`prepare.py` 修 3 缺陷（§3 补 `OOD(−1)` 列、来源改读 `data_sources.json`、新增 `detect_duplicate_content()`）；调研资料搬回 `raw/`；docs\18 §7 收口 | W1 数据层 |
 | 2026-10-03 | Codex | 数据层**回归测试 +4**（OOD 列数值 / `data_sources.json` 缺失告警与重跑不丢 / 重复检测分母用涉及数据集可用样本；夹具改为按文件名派生不同字节以消除假阳性）→ **212 passed**；README 与 docs\08 **固化 conda 全路径 + `PYTHONIOENCODING=utf-8`**；docs\16 / docs\00 §9.1 / docs\18 §7.5 / HANDOFF 同步 | W1 数据层 |
+| 2026-10-04 | Codex | `docs\27` 追加 **§8 独立复核**：测试实测 **347 passed**（纠正 §0 的 343）、产物 **30/45**（纠正 §0 的 27）、M10+M11 端到端复跑（`--check` 退 0；三态样例与 `docs\25` 逐位一致）；记录 `POST /predict` 字段名必须是 `image` | 复核 |
