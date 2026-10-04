@@ -34,3 +34,7 @@
 *.txt   text eol=lf
 *.ps1   text eol=crlf
 *.sh    text eol=lf
+
+# Windows 批处理必须 CRLF（LF 会让 cmd 解析崩坏，曾踩到）
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
