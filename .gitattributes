@@ -1,0 +1,36 @@
+# 统一行尾与文本判定，避免每次 git add 都刷一屏
+# "LF will be replaced by CRLF" 警告（Windows core.autocrlf 的副作用）。
+#
+# 决定：**仓库内一律 LF**，检出时按平台转换。
+# 理由：Colab/Kaggle 是 Linux，若仓库里混入 CRLF，脚本在那边可能出现
+# `\r` 污染（例如 YAML 值尾随 \r、shell 脚本 shebang 失效）。
+# 见 HANDOFF 记录的"两个平台都要能跑"约束。
+
+* text=auto eol=lf
+
+# 二进制：不做任何行尾转换
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.pt    binary
+*.npz   binary
+*.onnx  binary
+*.zip   binary
+*.pdf   binary
+*.docx  binary
+*.xlsx  binary
+*.pptx  binary
+
+# 明确文本类型（便于 diff 与语法高亮）
+*.py    text eol=lf
+*.md    text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.json  text eol=lf
+*.csv   text eol=lf
+*.jsonl text eol=lf
+*.ini   text eol=lf
+*.cfg   text eol=lf
+*.txt   text eol=lf
+*.ps1   text eol=crlf
+*.sh    text eol=lf
