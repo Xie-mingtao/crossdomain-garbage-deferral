@@ -87,6 +87,32 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 > 判据统一为 docs\07 §12.1：`paired=true`，`verdict=significant` ⇔ 差值 95% CI 不跨 0；
 > CI 宽度 > 0.5×|点估计| → `inconclusive`。三处入口都调用 `analysis.stats` 的**同一套**实现。
 
+- **一条命令重出全部论文素材**（实验跑完后的唯一入口）：
+
+```powershell
+# 索引重建 → 表格(T1–T6) → 统计spec → 配对统计(T4) → 图表(F1–F7)
+& $CONDA run -n wood python -m tools.make_all
+& $CONDA run -n wood python -m tools.make_all --dry-run           # 只看计划
+& $CONDA run -n wood python -m tools.make_all --only tables,figures
+```
+
+产出：`artifacts/tables/`（T1–T6 + METRICS_LONG + SUMMARY + INDEX.md）、
+`artifacts/stats/`（逐条 verdict）、`artifacts/figures/`（F1–F7 的 .png/.pdf + `manifest.csv`）。
+
+- **服务端弃权阈值标定**（M10 部署前必跑，不要手填阈值）：
+
+```powershell
+# 按实测分位点定 threshold / entropy_threshold，并直接回填 configs/app.yaml
+& $CONDA run -n wood python -m tools.calibrate_serving `
+    --onnx artifacts/models/<run_id>.onnx --ts none --split tgt_val,tgt_test `
+    --write-config configs/app.yaml
+& $CONDA run -n wood python -m app.serve --config configs/app.yaml --check   # 应退 0
+```
+
+> **为什么必须标定**：温度 T 很大时 `softmax(z/T)` 近似均匀，输出熵恒为 $\ln 6\approx1.7915$。
+> 若手工设 `entropy_threshold=1.20`，**任何输入都被判 OOD**、`/predict` 永远返回
+> `class_name="unknown"`（A1 的 accept 分支不可达）。本机实测踩到过这个组合。
+
 - 测试：
 
 ```powershell
@@ -100,8 +126,8 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 
 ## 当前状态（2026-10-04）
 
-- 工程链路 M01–M13 + 应用层完成；**251 用例全绿**
-  （212 → +8 `test_run_pipeline` → +12 `test_aggregate_results` → +15 `test_runindex` → +11 `test_ood_score`，含 4 个 `verdict_rule` 用例）
+- 工程链路 M01–M13 + 应用层完成；**288 用例全绿**
+  （212 → +8 `test_run_pipeline` → +12 `test_aggregate_results` → +15 `test_runindex` → +11 `test_ood_score` → +4 `verdict_rule` → +12 `test_make_all` → +14 `test_calibrate_serving`）
 - **数据层已闭环**（2026-10-03）：TrashNet 2527 + RealWaste 4752（含 OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；划分产物已入库（`data/splits/`）——详见 `docs/18_数据就位审计报告.md` §7
 - **M03 训练已实测**（2026-10-03，Colab T4）：1769 训练 / 379 验证，8 epochs 早停，**107 秒**，best val acc 0.9314；`docs\00 §8.3` 已据此从 10–17 h 下调到 5–10 h
 - **端到端编排器已跑通**（2026-10-04）：`tools/run_pipeline.py` 串起 M03→M04→M06→M07，本机真实数据全链路退 0
