@@ -1,0 +1,65 @@
+# GPU 训练环境的依赖清单（RTX 4060 Laptop 8 GB，本机）
+#
+# 用途：在**本机 GPU** 上跑 M03/M04（原来只能上 Colab/Kaggle）。
+# 与 `requirements-local.txt`（CPU 分析环境）的**唯一区别**是 torch/torchvision 走 CUDA 索引：
+#   torch  2.14.1+cpu   -> 2.14.1+cu126
+#   torchvision 0.29.1+cpu -> 0.29.1+cu126
+# **版本号刻意保持一致**，只换构建变体，这样同一份代码在两个环境里行为可比。
+#
+# 为什么单独一个 env 而不是原地替换 `wood`：
+#   `wood` 是 288 个用例的绿基线（docs\17 §7/§8）；原地换 torch 会让"基线是否仍成立"
+#   变成未验证状态。新环境 `wood-gpu` 与 `wood` 并存，二者互不影响。
+#
+# 安装（2026-10-04 实测）
+# ----------------------
+#   $CONDA = "C:\Users\13399\anaconda3\Scripts\conda.exe"
+#   & $CONDA create -n wood-gpu python=3.13 -y
+#   & $CONDA env config vars set PYTHONNOUSERSITE=1 PIP_USER=0 -n wood-gpu
+#   # 关键：先装 CUDA 版 torch（走 cu126 索引），再装其余依赖
+#   & $CONDA run -n wood-gpu python -m pip install torch==2.14.1 torchvision \
+#         --index-url https://download.pytorch.org/whl/cu126
+#   & $CONDA run -n wood-gpu python -m pip install -r requirements-gpu.txt \
+#         --extra-index-url https://download.pytorch.org/whl/cu126
+#
+# 验收
+# ----
+#   & $CONDA run -n wood-gpu python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+#   # 期望：True NVIDIA GeForce RTX 4060 Laptop GPU
+#   $env:PYTHONIOENCODING='utf-8'
+#   & $CONDA run -n wood-gpu python -m pytest tests -q      # 期望与 wood 同为 288 passed
+#
+# 硬件事实（2026-10-04 实测，nvidia-smi）
+# ---------------------------------------
+#   NVIDIA GeForce RTX 4060 Laptop GPU / 8188 MiB / driver 560.94
+#   -> EfficientNet-B0 @224 / batch 32 绰绰有余；可用于 M03/M04 全量（12 训练 + 45 导出）
+#
+# ⚠️ 若在 GPU 上训练，`docs\00 §5.1` 的"本机不做训练"约定需要修订（记入 DECISIONS）。
+
+# ---- 核心分析 ----
+scipy==1.15.3
+scikit-learn==1.6.1
+numpy==2.2.6
+matplotlib==3.10.6
+pandas==2.3.3
+pillow==11.3.0
+# ---- 推理与导出验证 ----
+onnx==1.23.1
+onnxruntime==1.30.0
+onnxscript==0.7.2
+onnx_ir==1.0.0
+protobuf==6.33.0
+flatbuffers==25.12.19
+# pyparsing 必须钉在 3.1.x（见 requirements-local.txt 的说明）
+pyparsing==3.1.2
+ml_dtypes==0.6.0
+setuptools==78.1.0
+# ---- 交叉验证基准（仅 tools/） ----
+uncertainty-toolbox==0.1.1
+# ---- 系统与服务 ----
+flask==3.1.0
+pytest==8.3.4
+seaborn
+tqdm
+PyYAML
+# 注意：torch / torchvision **不写在这里**——必须用上面的 cu126 索引单独安装，
+# 否则 pip 会从 PyPI 拉到 CPU 轮子。

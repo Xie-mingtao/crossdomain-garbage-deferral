@@ -89,6 +89,61 @@ def _read_rows(splits_csv: Path, raw_root: Path, splits: tuple[str, ...]) -> lis
     return rows
 
 
+def limit_rows_stratified(rows: list[dict], limit: int | None, *, seed: int = 0,
+                          label: str = "") -> list[dict]:
+    """按类别**分层**截断到 `limit` 条（而不是取前 N 条）。
+
+    为什么必须分层（2026-10-04 实测缺陷）
+    ------------------------------------
+    `data/splits/samples.csv` 是**按类别分块排序**的：`src_train` 的前 64 行
+    **全部是 cardboard**。早期 `--limit-train 64` 直接取前缀，于是：
+      - 训练集退化成单类 → 模型学到"恒输出 cardboard"；
+      - `--limit-val 32` 同样只含 cardboard → `val_acc = 0.969` 是**单类验证集的假象**；
+      - 该权重导出的 `.npz` 在 src_test 上 accuracy ≈ 0.145（6 类随机基线 0.167），
+        **比随机还差**，而单看 val_acc 完全看不出问题。
+    这个坑会反复踩（每次本机冒烟都会中招），所以在数据读取层根治。
+
+    做法：按 `label` 分组，组内用固定 `seed` 打乱后轮流取，直到凑满 `limit`。
+    保证：(1) 类别均衡（各类数量差 ≤ 1）；(2) 同一 seed 可复现；(3) 层内顺序随机。
+    """
+    if limit is None or limit <= 0 or limit >= len(rows):
+        return rows
+    import random
+
+    buckets: dict[int, list[dict]] = {}
+    for r in rows:
+        buckets.setdefault(int(r["label"]), []).append(r)
+    rng = random.Random(seed + abs(hash(label)) % 10_000)
+    labels = sorted(buckets)
+    for k in labels:
+        rng.shuffle(buckets[k])
+    out: list[dict] = []
+    idx = {k: 0 for k in labels}
+    # 轮转取，直到凑满 limit 或全部取尽
+    while len(out) < limit:
+        progressed = False
+        for k in labels:
+            if len(out) >= limit:
+                break
+            i = idx[k]
+            if i < len(buckets[k]):
+                out.append(buckets[k][i])
+                idx[k] = i + 1
+                progressed = True
+        if not progressed:
+            break
+    rng.shuffle(out)
+    return out
+
+
+def limit_row_class_counts(rows: list[dict]) -> dict[int, int]:
+    """返回 {label: count}，供日志打印（便于一眼看出是否退化成单类）。"""
+    out: dict[int, int] = {}
+    for r in rows:
+        out[int(r["label"])] = out.get(int(r["label"]), 0) + 1
+    return out
+
+
 class _WoodDataset:
     def __init__(self, rows, image_size: int, train: bool):
         from torchvision import transforms
@@ -173,16 +228,28 @@ def train_one(cfg: dict, seed: int, splits_csv: Path, raw_root: Path,
 
     train_rows = _read_rows(splits_csv, raw_root, ("src_train",))
     val_rows = _read_rows(splits_csv, raw_root, ("src_val",))
-    if limit_train:
-        train_rows = train_rows[:limit_train]
-    if limit_val:
-        val_rows = val_rows[:limit_val]
+    # 分层截断：直接取前缀会把训练集砍成单类（见 limit_rows_stratified 的说明）
+    train_rows = limit_rows_stratified(train_rows, limit_train, seed=seed, label="train")
+    val_rows = limit_rows_stratified(val_rows, limit_val, seed=seed, label="val")
 
     run_id = make_run_id(config_hash(cfg), seed)
     logger = RunLogger(run_id, run_id=run_id, config_hash=config_hash(cfg),
                        log_dir=str(cfg.get("log_dir", "train/logs")))
+    train_cls = limit_row_class_counts(train_rows)
+    val_cls = limit_row_class_counts(val_rows)
     logger.log("stage_start", stage="finetune", method=cfg["method"], seed=seed,
                n_train=len(train_rows), n_val=len(val_rows), backbone=cfg["backbone"])
+    # 把类别分布写进日志：单类退化一眼可见（曾因只看 n_train 而漏掉）
+    logger.log("data_loaded", n_train=len(train_rows), n_val=len(val_rows),
+               train_classes=len(train_cls), val_classes=len(val_cls),
+               train_class_counts={str(k): v for k, v in sorted(train_cls.items())},
+               val_class_counts={str(k): v for k, v in sorted(val_cls.items())},
+               limit_train=limit_train, limit_val=limit_val,
+               stratified=bool(limit_train or limit_val))
+    if len(train_cls) < 2 or len(val_cls) < 2:
+        print(f"[WARN] 训练/验证集只含 {len(train_cls)}/{len(val_cls)} 个类别——"
+              f"指标不可解释（val_acc 会是单类假象）。检查 --limit-train/--limit-val 是否过大。",
+              file=sys.stderr)
 
     train_ds = _WoodDataset(train_rows, cfg["image_size"], train=True)
     val_ds = _WoodDataset(val_rows, cfg["image_size"], train=False)

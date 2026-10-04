@@ -126,8 +126,8 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 
 ## 当前状态（2026-10-04）
 
-- 工程链路 M01–M13 + 应用层完成；**288 用例全绿**
-  （212 → +8 `test_run_pipeline` → +12 `test_aggregate_results` → +15 `test_runindex` → +11 `test_ood_score` → +4 `verdict_rule` → +12 `test_make_all` → +14 `test_calibrate_serving`）
+- 工程链路 M01–M13 + 应用层完成；**304 用例全绿**
+  （212 → +8 `test_run_pipeline` → +12 `test_aggregate_results` → +15 `test_runindex` → +11 `test_ood_score` → +4 `verdict_rule` → +12 `test_make_all` → +14 `test_calibrate_serving` → +16 `test_stratified_limit`）
 - **数据层已闭环**（2026-10-03）：TrashNet 2527 + RealWaste 4752（含 OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；划分产物已入库（`data/splits/`）——详见 `docs/18_数据就位审计报告.md` §7
 - **M03 训练已实测**（2026-10-03，Colab T4）：1769 训练 / 379 验证，8 epochs 早停，**107 秒**，best val acc 0.9314；`docs\00 §8.3` 已据此从 10–17 h 下调到 5–10 h
 - **端到端编排器已跑通**（2026-10-04）：`tools/run_pipeline.py` 串起 M03→M04→M06→M07，本机真实数据全链路退 0
