@@ -52,6 +52,18 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
+def _find_temperature_file(temp_dir: Path, run_id: str) -> Path | None:
+    """按 run_id 在温度目录里找到那份温度文件（sidecar 里带 run_id）。"""
+    for f in sorted(Path(temp_dir).glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if d.get("run_id") == run_id:
+            return f
+    return None
+
+
 def _read_temperature(path: Path, ts_setting: str) -> float:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
     member = (d.get("members") or [{}])[0]
@@ -147,6 +159,24 @@ def main(argv: list[str] | None = None) -> int:
     if not (0.0 < args.target_defer_rate < 1.0) or not (0.0 < args.target_ood_rate < 1.0):
         log("ERROR: 目标比例必须在 (0,1) 内")
         return 4
+
+    # ---- ts≠none 时自动找温度文件；找不到就**拒绝**，绝不静默 T=1 ----
+    # 为什么必须拒绝：`_read_temperature` 只在给了文件时被调用，早期写法在"没给文件"时
+    # 直接 `T=1.0` —— 于是 `--ts src` 会**安静地按 T=1 标定**，产出一份自相矛盾的配置
+    # （ts_setting=src 但 temperature.file=null），服务端读它又退回 T=1。
+    # 实测踩到：`--ts tgt_oracle` 生成的配置 `file: null`，与"启用 oracle 温度"的意图相反。
+    if args.ts != "none" and not args.temperature:
+        guess = _find_temperature_file(project_path("artifacts/temperatures"),
+                                      args.run_id or onnx.stem)
+        if guess is not None:
+            args.temperature = str(guess)
+            log(f"  自动定位温度文件：{guess}")
+        else:
+            log(f"ERROR: --ts {args.ts} 需要温度文件，但 --temperature 未给，"
+                f"且 artifacts/temperatures 下找不到 run_id={args.run_id or onnx.stem} 的文件。")
+            log("       若确实要用 T=1，请显式写 --ts none（避免产出"
+                "ts_setting 与 temperature.file 互相矛盾的配置）。")
+            return 4
 
     T = _read_temperature(project_path(args.temperature), args.ts) if args.temperature else 1.0
     splits = [s.strip() for s in args.split.split(",") if s.strip()]

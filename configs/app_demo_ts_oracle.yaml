@@ -1,0 +1,26 @@
+# M10 原型服务配置（契约 §7）
+# 本文件由 tools/calibrate_serving.py --write-config 生成，阈值来自实测分位点标定：
+#   校准集      tgt_val（n=717）
+#   目标弃权率  10.0%  → threshold = 0.3238
+#   目标 OOD 率 5.0%  → entropy_threshold = 1.6554
+# 重新标定：python -m tools.calibrate_serving --onnx artifacts/models/25d7e8fa2e30-s0.onnx \
+#   --temperature D:\wood\artifacts\temperatures\25d7e8fa2e30-s0.json --ts tgt_oracle --split tgt_val,tgt_test
+model:
+  method: msp
+  run_id: "25d7e8fa2e30-s0"
+  onnx_path: artifacts/models/25d7e8fa2e30-s0.onnx
+  backbone: efficientnet_b0
+  image_size: 224
+  preprocess: resize224_centercrop_imagenet_norm
+temperature:
+  file: D:\wood\artifacts\temperatures\25d7e8fa2e30-s0.json
+  ts_setting: tgt_oracle
+deferral:
+  threshold: 0.3238                 # 校准置信度低于它 → defer（契约 A1）
+  entropy_threshold: 1.6554          # 校准预测熵高于它 → out_of_distribution（契约 A4）
+  estimated_review_rate_pct: 10.04
+  work_point_note: "阈值由 tools/calibrate_serving.py 在 tgt_val 上按分位点标定（T=1.76952）"
+server:
+  host: 127.0.0.1
+  port: 5000
+  max_content_mb: 10
