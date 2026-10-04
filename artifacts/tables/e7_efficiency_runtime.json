@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.2.0",
+  "created_at": "2026-10-04T13:41:19Z",
+  "runtime": {
+    "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "physical_cores": null,
+    "logical_cores": 32,
+    "onnxruntime_version": "1.30.0",
+    "intra_op_num_threads": 0,
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.13.16"
+  },
+  "methods": {
+    "msp": {
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "latency_p50_ms": 8.693599957041442,
+      "latency_p95_ms": 25.103844935074445,
+      "latency_mean_ms": 11.898086499422789,
+      "latency_std_ms": 5.950343417363398,
+      "throughput_img_s": 98.58963652159335,
+      "runs": 200,
+      "warmup": 20,
+      "image_size": 224,
+      "by_batch": {
+        "1": {
+          "batch_size": 1,
+          "input_shape": [
+            1,
+            3,
+            224,
+            224
+          ],
+          "latency_p50_ms": 8.693599957041442,
+          "latency_p95_ms": 25.103844935074445,
+          "latency_mean_ms": 11.898086499422789,
+          "latency_std_ms": 5.950343417363398,
+          "throughput_img_s": 98.58963652159335,
+          "runs": 200,
+          "warmup": 20,
+          "image_size": 224
+        },
+        "4": {
+          "batch_size": 4,
+          "input_shape": [
+            4,
+            3,
+            224,
+            224
+          ],
+          "latency_p50_ms": 23.297600098885596,
+          "latency_p95_ms": 37.23575987387447,
+          "latency_mean_ms": 25.360392996808514,
+          "latency_std_ms": 8.715476047657623,
+          "throughput_img_s": 170.1376956376699,
+          "runs": 200,
+          "warmup": 20,
+          "image_size": 224
+        }
+      },
+      "model_size_mb": 15.30737018585205,
+      "run_id": "8cee83d8b36b-s0",
+      "onnx_path": "D:\\wood\\artifacts\\models\\8cee83d8b36b-s0.onnx",
+      "created_at": "2026-10-04T13:41:19Z"
+    }
+  },
+  "runs": {
+    "8cee83d8b36b-s0": {
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "latency_p50_ms": 8.693599957041442,
+      "latency_p95_ms": 25.103844935074445,
+      "latency_mean_ms": 11.898086499422789,
+      "latency_std_ms": 5.950343417363398,
+      "throughput_img_s": 98.58963652159335,
+      "runs": 200,
+      "warmup": 20,
+      "image_size": 224,
+      "by_batch": {
+        "1": {
+          "batch_size": 1,
+          "input_shape": [
+            1,
+            3,
+            224,
+            224
+          ],
+          "latency_p50_ms": 8.693599957041442,
+          "latency_p95_ms": 25.103844935074445,
+          "latency_mean_ms": 11.898086499422789,
+          "latency_std_ms": 5.950343417363398,
+          "throughput_img_s": 98.58963652159335,
+          "runs": 200,
+          "warmup": 20,
+          "image_size": 224
+        },
+        "4": {
+          "batch_size": 4,
+          "input_shape": [
+            4,
+            3,
+            224,
+            224
+          ],
+          "latency_p50_ms": 23.297600098885596,
+          "latency_p95_ms": 37.23575987387447,
+          "latency_mean_ms": 25.360392996808514,
+          "latency_std_ms": 8.715476047657623,
+          "throughput_img_s": 170.1376956376699,
+          "runs": 200,
+          "warmup": 20,
+          "image_size": 224
+        }
+      },
+      "model_size_mb": 15.30737018585205,
+      "method": "msp",
+      "run_id": "8cee83d8b36b-s0",
+      "onnx_path": "D:\\wood\\artifacts\\models\\8cee83d8b36b-s0.onnx",
+      "created_at": "2026-10-04T13:41:19Z"
+    }
+  }
+}

@@ -1,7 +1,14 @@
 """E7 效率基准（ONNX CPU）：延迟分布 / 吞吐 / 模型体积 / 参数量 → `artifacts/tables/e7_efficiency.json`。
 
-输出 schema（v1.1.0；v1.0.0 的字段**全部保留、名字与语义不变**，新增字段一律为追加）：
-    {"schema_version": "1.1.0", "created_at": "...",
+输出 schema（v1.2.0；v1.0.0/v1.1.0 的字段**全部保留、名字与语义不变**，新增字段一律为追加）：
+    {"schema_version": "1.2.0", "created_at": "...",
+     # —— v1.2.0 新增：**本次执行**的运行环境快照（只读采集，见下方"runtime 块"）；
+     #    下面是本机（未装 psutil）的真实样例，故 physical_cores 为 null
+     "runtime": {"cpu_model": "13th Gen Intel(R) Core(TM) i9-13900HX",
+                 "physical_cores": null, "logical_cores": 32,
+                 "onnxruntime_version": "1.30.0", "intra_op_num_threads": 0,
+                 "providers": ["CPUExecutionProvider"],
+                 "platform": "Windows-11-10.0.26200-SP0", "python_version": "3.13.16"},
      "methods": {"<method>": {
          # —— v1.0.0 遗留字段：口径固定为 batch=1（F7 图与 M07 `efficiency_file` 依赖它们）
          "latency_p50_ms": ..., "latency_p95_ms": ..., "latency_mean_ms": ...,
@@ -20,6 +27,26 @@
 `throughput_img_s = mean(batch_size / 单次耗时(s))`（**逐次取倒数再平均**）；它与
 `batch_size / latency_mean_ms` 只是近似相等（调和平均 vs 算术平均），不要互相替代。
 
+runtime 块（v1.2.0，顶层，**不属于任何 method**）
+----------------------------------------------
+ONNX CPU 吞吐对线程数极敏感，不记录就无法复现（契约 `docs\\07` §10："报告 CPU 型号与线程数"）。
+因此每次执行都把环境**只读**采集到顶层 `"runtime"`（不塞进 `methods.<method>`，避免污染既有
+字段语义），全部取值如实读取、**取不到一律 `null`，不估算、不用逻辑核数冒充物理核数**：
+
+| 键 | 来源 | 取不到时 |
+| --- | --- | --- |
+| `cpu_model` | Windows：注册表 `HKLM\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0\\ProcessorNameString`（`platform.processor()` 在 Windows 只给家族串，不含型号）；非 Windows 或读注册表失败：`platform.processor()` | `null` |
+| `physical_cores` | 仅 `psutil.cpu_count(logical=False)`（psutil 缺失或返回 `None` → `null`） | `null` |
+| `logical_cores` | `os.cpu_count()`（为 `None` 时退回 `psutil.cpu_count(logical=True)`） | `null` |
+| `onnxruntime_version` | `onnxruntime.__version__` | `null` |
+| `intra_op_num_threads` | 传给 session 的 `SessionOptions` 上的**设定值**；本工具不显式设置，故通常是 `0` = "由 ONNX Runtime 自决"（改它会改变与既有产物的可比性） | `null` |
+| `providers` | `InferenceSession.get_providers()`（实际使用的 EP 列表） | `null` |
+| `platform` | `platform.platform()`（含 OS 版本） | `null` |
+| `python_version` | `platform.python_version()` | `null` |
+
+`methods`/`runs` 可由多条命令**跨机合并**补齐，而 `runtime` 描述的是**最后一次写入**的执行环境：
+两者语义不同，不要拿 `runtime` 去解释同一文件里更早写入的条目。
+
 用法
 ----
     python tools/bench_onnx.py --onnx artifacts/models/<run_id>.onnx \
@@ -36,7 +63,10 @@
 - `--batch-sizes` >1 要求 ONNX 是 dynamic batch（契约 §6.5 C4）；固定 batch=1 的模型请传
   `--batch-sizes 1`，否则该 batch size 会明确报错退 3（不静默降级、不用 batch=1 数据冒充）。
 - `params_m` 仅在给出 ``--weights``（或显式 ``--params-m``）时输出；无法读取时省略该字段。
-- 已存在的输出文件按 method/run_id 合并（同一文件可由多条命令逐步补齐），写临时文件后原子替换。
+- 顶层 `runtime` 是**本次执行**的只读环境快照（CPU 型号/核数/ONNX Runtime 版本/线程数/EP 列表），
+  采集过程不写任何配置、不改线程数，只读不猜：拿不到的项写 `null`。
+- 已存在的输出文件按 method/run_id 合并（同一文件可由多条命令逐步补齐），写临时文件后原子替换；
+  合并只发生在 `methods`/`runs`，`runtime` 每次都被本次执行覆盖。
 退出码：0 成功；2 输入失败；3 基准失败；4 参数非法。
 """
 
@@ -44,6 +74,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import platform
 import sys
 import time
 from pathlib import Path
@@ -56,7 +88,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from analysis.lib.config import project_path, utc_now          # noqa: E402
 from analysis.lib.runlog import write_json_atomic              # noqa: E402
 
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 DEFAULT_OUT = "artifacts/tables/e7_efficiency.json"
 DEFAULT_BATCH_SIZES = "1,4,16"
 # 单次前向的 batch 上限：仅用于挡住 `--batch-sizes 100000` 这类会先 OOM 再崩的输入
@@ -71,6 +103,105 @@ def _count_params_m(weights: Path) -> float:
     state = payload.get("model_state", payload)
     total = int(sum(int(v.numel()) for v in state.values() if hasattr(v, "numel")))
     return total / 1e6
+
+
+def cpu_model() -> str | None:
+    """CPU 型号字符串（只读）；拿不到返回 ``None``，**不编造**。
+
+    Windows 注册表 `ProcessorNameString` 含真实型号（本机实测 "13th Gen Intel(R) Core(TM)
+    i9-13900HX"），而 `platform.processor()` 在 Windows 只给家族串（本机实测 "Intel64 Family 6
+    Model 183 Stepping 1, GenuineIntel"，看不到型号）——故 Windows 优先读注册表。非 Windows
+    平台**不会**走到注册表分支（`winreg` 只在分支内 import，且整段 try/except），退回
+    `platform.processor()`；该调用返回空串/空白时写 `null`，而不是拿机器架构
+    （`platform.machine()`）冒充 CPU 型号。
+    """
+    try:
+        if platform.system() == "Windows":
+            try:
+                import winreg                      # 仅 Windows 提供；非 Windows 下 ImportError
+                with winreg.OpenKey(
+                        winreg.HKEY_LOCAL_MACHINE,
+                        r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+                    name, _ = winreg.QueryValueEx(key, "ProcessorNameString")
+                if str(name).strip():
+                    return str(name).strip()
+            except (ImportError, OSError, ValueError):
+                pass                               # 无权限/键缺失/非 Windows → 走下面的兜底
+        return platform.processor().strip() or None
+    except Exception:                              # noqa: BLE001 —— 环境采集绝不能让基准失败
+        return None
+
+
+def core_counts() -> tuple[int | None, int | None]:
+    """``(physical_cores, logical_cores)``；取不到写 ``None``，**不编造**。
+
+    物理核只有 `psutil.cpu_count(logical=False)` 一个可信来源：psutil 未安装、调用抛错或返回
+    `None` 时写 `null`（**不得**用 `os.cpu_count()` 的逻辑核数顶替，两者可能差一倍）。
+    逻辑核用 `os.cpu_count()`，它为 `None` 时才退回 psutil。
+    """
+    psutil = None
+    try:
+        import psutil as _psutil                    # 可选依赖：未安装不是错误
+        psutil = _psutil
+    except Exception:                               # noqa: BLE001
+        psutil = None
+
+    physical: int | None = None
+    if psutil is not None:
+        try:
+            n = psutil.cpu_count(logical=False)
+            physical = int(n) if n else None         # psutil 可能返回 None → 如实写 null
+        except Exception:                            # noqa: BLE001
+            physical = None
+
+    logical = os.cpu_count()
+    if logical is None and psutil is not None:
+        try:
+            n = psutil.cpu_count(logical=True)
+            logical = int(n) if n else None
+        except Exception:                            # noqa: BLE001
+            logical = None
+    return physical, (None if logical is None else int(logical))
+
+
+def collect_runtime_info(sess_options=None, providers=None) -> dict:
+    """只读采集运行环境 → 顶层 `runtime` 块（契约 `docs\\07` §10 要求报告 CPU 型号与线程数）。
+
+    参数都可省略（省略即该字段写 ``null`` 而不是猜一个值）：`sess_options` 用于读
+    `intra_op_num_threads` 的**设定值**（本工具不显式设置 → 通常是 `0`，含义是"由 ONNX Runtime
+    自决"，不要把它当成实际线程数）、`providers` 传 `InferenceSession.get_providers()` 的结果。
+    纯只读：不写配置、不改线程数、不启动进程。
+    """
+    physical, logical = core_counts()
+    intra_op = None
+    if sess_options is not None:
+        try:
+            intra_op = int(sess_options.intra_op_num_threads)
+        except (AttributeError, TypeError, ValueError):
+            intra_op = None
+    try:
+        import onnxruntime as ort
+        ort_version: str | None = str(ort.__version__)
+    except Exception:                               # noqa: BLE001
+        ort_version = None
+    try:
+        platform_str: str | None = platform.platform() or None
+    except Exception:                               # noqa: BLE001
+        platform_str = None
+    try:
+        py_version: str | None = platform.python_version() or None
+    except Exception:                               # noqa: BLE001
+        py_version = None
+    return {
+        "cpu_model": cpu_model(),
+        "physical_cores": physical,
+        "logical_cores": logical,
+        "onnxruntime_version": ort_version,
+        "intra_op_num_threads": intra_op,
+        "providers": list(providers) if providers else None,
+        "platform": platform_str,
+        "python_version": py_version,
+    }
 
 
 def parse_batch_sizes(text: str) -> list[int]:
@@ -124,9 +255,10 @@ def summarize_latencies(lat_ms, batch_size: int, runs: int, warmup: int,
 
 def bench(onnx_path: Path, image_size: int, runs: int, warmup: int,
           batch_sizes: list[int] | None = None) -> dict:
-    """逐 batch size 计时；返回遗留字段（=batch 1 口径）+ `by_batch` 明细。
+    """逐 batch size 计时；返回遗留字段（=batch 1 口径）+ `by_batch` 明细 + `runtime` 环境块。
 
     `batch_sizes` 省略时退化为只测 batch=1（与 v1.0.0 行为一致）。
+    返回值里的 `runtime` 由 `main()` 提到产物**顶层**（不写进 `methods`/`runs`）。
     """
     import onnxruntime as ort
 
@@ -138,7 +270,11 @@ def bench(onnx_path: Path, image_size: int, runs: int, warmup: int,
     if 1 not in sizes:
         raise ValueError(f"bench() 需要测量 batch=1（遗留字段口径），收到 {sizes}")
 
-    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    # 显式持有 SessionOptions：只为把 intra_op_num_threads 的设定值**如实**写进 runtime，
+    # 不设任何线程参数（行为与 v1.1.0 完全一致，否则与既有产物的数字不可比）。
+    sess_options = ort.SessionOptions()
+    sess = ort.InferenceSession(str(onnx_path), sess_options=sess_options,
+                                providers=["CPUExecutionProvider"])
     inp = sess.get_inputs()[0]
     name = inp.name
     out_name = sess.get_outputs()[0].name
@@ -163,9 +299,10 @@ def bench(onnx_path: Path, image_size: int, runs: int, warmup: int,
                 f"（见 tools/check_onnx_roundtrip.py）") from exc
         by_batch[str(bs)] = summarize_latencies(lat, bs, runs, warmup, image_size)
 
-    # 遗留字段 = batch=1 的统计量（去掉 batch 专属的 batch_size），再挂上 by_batch
+    # 遗留字段 = batch=1 的统计量（去掉 batch 专属的 batch_size），再挂上 by_batch 与 runtime
     base = {k: v for k, v in by_batch["1"].items() if k != "batch_size"}
     base["by_batch"] = by_batch
+    base["runtime"] = collect_runtime_info(sess_options, sess.get_providers())
     return base
 
 
@@ -219,9 +356,11 @@ def main(argv: list[str] | None = None) -> int:
 
     entry.update({"method": args.method, "run_id": args.run_id or onnx_path.stem,
                   "onnx_path": str(onnx_path), "created_at": utc_now()})
+    # runtime 只放顶层：methods.<method> / runs.<run_id> 的字段语义（都是"测出来的"）保持不变
+    runtime = entry.pop("runtime", None)
     out_path = project_path(args.out)
     payload = {"schema_version": SCHEMA_VERSION, "created_at": utc_now(),
-               "methods": {}, "runs": {}}
+               "runtime": runtime, "methods": {}, "runs": {}}
     if out_path.is_file():
         try:
             old = json.loads(out_path.read_text(encoding="utf-8"))
@@ -238,6 +377,12 @@ def main(argv: list[str] | None = None) -> int:
           f"p95={entry['latency_p95_ms']:.3f} ms，"
           f"throughput={entry['throughput_img_s']:.1f} img/s，"
           f"size={entry['model_size_mb']:.2f} MB）")
+    rt = runtime or {}
+    print(f"  runtime：cpu={rt.get('cpu_model')!r}，physical_cores={rt.get('physical_cores')}，"
+          f"logical_cores={rt.get('logical_cores')}，"
+          f"intra_op_num_threads={rt.get('intra_op_num_threads')}，"
+          f"ort={rt.get('onnxruntime_version')}，providers={rt.get('providers')}，"
+          f"platform={rt.get('platform')!r}，python={rt.get('python_version')}")
     for bs, sub in entry["by_batch"].items():
         print(f"  batch={bs}：p50={sub['latency_p50_ms']:.3f} ms，"
               f"p95={sub['latency_p95_ms']:.3f} ms，"

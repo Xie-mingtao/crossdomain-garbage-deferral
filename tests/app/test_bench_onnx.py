@@ -1,8 +1,8 @@
-"""E7 效率基准工具的单测（M12 延伸 + batch/吞吐增强）：schema 与 M07 消费口径一致。
+"""E7 效率基准工具的单测（M12 延伸 + batch/吞吐增强 + runtime 环境块）：schema 与 M07 消费口径一致。
 
 为什么本文件放在 `tests/app/`、不新开 `tests/tools/test_bench_onnx_batch.py`：
 ① `docs\\09_测试与验收方案.md` §3 的用例映射表把 bench（E7）登记在 `tests/app/test_bench_onnx.py`，
-   另开文件会让该表与代码对不上（docs 不在本次改动范围内）；
+   另开文件会让该表与代码对不上；
 ② 本文件复用 `tests/app/test_serve.py` 的动态 batch 合成 ONNX 夹具 `_make_onnx`；
    `tests/tools/` 下没有等价夹具，新文件要么重复实现、要么照样跨目录 import；
 ③ 同一工具的用例集中一处，改动 `tools/bench_onnx.py` 时不必在两个目录间跳。
@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -31,6 +33,9 @@ LEGACY_KEYS = ("latency_p50_ms", "latency_p95_ms", "latency_mean_ms", "latency_s
 BY_BATCH_KEYS = ("batch_size", "input_shape", "latency_p50_ms", "latency_p95_ms",
                  "latency_mean_ms", "latency_std_ms", "throughput_img_s", "runs",
                  "warmup", "image_size")
+# v1.2.0 顶层 runtime 环境块（docs\07 §10：必须报告 CPU 型号与线程数，否则不可复现）
+RUNTIME_KEYS = ("cpu_model", "physical_cores", "logical_cores", "onnxruntime_version",
+                "intra_op_num_threads", "providers", "platform", "python_version")
 
 
 def _run_bench(*args: str) -> subprocess.CompletedProcess:
@@ -216,3 +221,95 @@ def test_parse_batch_sizes_ok(text, expect):
 
 def test_default_batch_sizes_constant_is_parsable():
     assert bench_onnx.parse_batch_sizes(bench_onnx.DEFAULT_BATCH_SIZES) == [1, 4, 16]
+
+
+# ---------------------------------------------------------------- runtime 环境块（v1.2.0）
+
+def test_bench_writes_top_level_runtime_block(tmp_path):
+    """`runtime` 必须在**顶层**（docs\\07 §10：报告 CPU 型号与线程数），不污染 methods/runs 语义。"""
+    onnx = _make_onnx(tmp_path / "tiny.onnx")
+    payload = _bench_json(tmp_path, "--onnx", str(onnx), "--method", "msp",
+                          "--run-id", "deadbeef0000-s0", "--image-size", "32",
+                          "--runs", "3", "--warmup", "1", "--batch-sizes", "1")
+    assert "runtime" in payload
+    rt = payload["runtime"]
+    for key in RUNTIME_KEYS:
+        assert key in rt, key
+    # 只读环境块：既不进 methods.<method>，也不进 runs.<run_id>
+    assert "runtime" not in payload["methods"]["msp"]
+    assert "runtime" not in payload["runs"]["deadbeef0000-s0"]
+    # 实测值的类型/口径（跨机稳健：物理核允许 null，逻辑核必须等于 os.cpu_count()）
+    assert rt["cpu_model"] is None or (isinstance(rt["cpu_model"], str) and rt["cpu_model"].strip())
+    assert rt["physical_cores"] is None or (isinstance(rt["physical_cores"], int)
+                                            and rt["physical_cores"] > 0)
+    assert rt["logical_cores"] == os.cpu_count()
+    assert isinstance(rt["onnxruntime_version"], str) and rt["onnxruntime_version"]
+    assert rt["intra_op_num_threads"] is None or isinstance(rt["intra_op_num_threads"], int)
+    assert rt["providers"] == ["CPUExecutionProvider"]      # 实际使用的 EP 列表
+    assert isinstance(rt["platform"], str) and rt["platform"]
+    assert rt["python_version"] == platform.python_version()
+
+
+def test_collect_runtime_info_field_types():
+    """不带参数调用：只读采集，读不到的写 null，不猜值。"""
+    rt = bench_onnx.collect_runtime_info()
+    for key in RUNTIME_KEYS:
+        assert key in rt, key
+    assert rt["intra_op_num_threads"] is None      # 没给 SessionOptions → null（不用 0 冒充）
+    assert rt["providers"] is None                 # 没给 session → null
+    assert rt["logical_cores"] == os.cpu_count()
+    assert rt["python_version"] == platform.python_version()
+    assert isinstance(rt["platform"], str) and rt["platform"]
+    assert rt["physical_cores"] is None or isinstance(rt["physical_cores"], int)
+    assert rt["cpu_model"] is None or isinstance(rt["cpu_model"], str)
+
+
+def test_collect_runtime_info_non_windows_degrades(monkeypatch):
+    """非 Windows 路径不得碰注册表、不得崩：退回 platform.processor()，空串则 null。"""
+    monkeypatch.setattr(bench_onnx.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(bench_onnx.platform, "processor", lambda: "ARMv8 Processor rev 1")
+    rt = bench_onnx.collect_runtime_info()          # 不抛异常即为通过
+    assert rt["cpu_model"] == "ARMv8 Processor rev 1"
+    assert rt["logical_cores"] == os.cpu_count()     # 其余字段照常采集
+
+    monkeypatch.setattr(bench_onnx.platform, "processor", lambda: "   ")
+    assert bench_onnx.collect_runtime_info()["cpu_model"] is None   # 取不到就 null
+
+
+def test_collect_runtime_info_physical_cores_null_when_psutil_missing(monkeypatch):
+    """psutil 未安装 → physical_cores 写 null，**不得拿 os.cpu_count() 的逻辑核数冒充**。"""
+    monkeypatch.setitem(sys.modules, "psutil", None)      # import psutil → ImportError
+    rt = bench_onnx.collect_runtime_info()
+    assert rt["physical_cores"] is None
+    assert rt["logical_cores"] == os.cpu_count()
+
+
+def test_collect_runtime_info_physical_cores_null_when_psutil_returns_none(monkeypatch):
+    """psutil 装了就存在、但它自己也不知道（返回 None）→ 同样写 null，不编造。"""
+    fake = types.SimpleNamespace(cpu_count=lambda logical=True: None)
+    monkeypatch.setitem(sys.modules, "psutil", fake)
+    rt = bench_onnx.collect_runtime_info()
+    assert rt["physical_cores"] is None
+    assert rt["logical_cores"] == os.cpu_count()
+
+
+def test_collect_runtime_info_physical_cores_from_psutil_when_available(monkeypatch):
+    """psutil 可用时如实取物理核（证明上一条的 null 不是无脑写死）。"""
+    fake = types.SimpleNamespace(cpu_count=lambda logical=True: 32 if logical else 8)
+    monkeypatch.setitem(sys.modules, "psutil", fake)
+    rt = bench_onnx.collect_runtime_info()
+    assert rt["physical_cores"] == 8
+    assert rt["logical_cores"] == os.cpu_count()
+
+
+def test_collect_runtime_info_intra_op_threads_from_session_options():
+    """intra_op_num_threads 读的是 SessionOptions 的**设定值**；未显式设置时为 0（ORT 自决）。"""
+    import onnxruntime as ort
+
+    so = ort.SessionOptions()
+    assert bench_onnx.collect_runtime_info(sess_options=so)["intra_op_num_threads"] == 0
+    so.intra_op_num_threads = 3
+    rt = bench_onnx.collect_runtime_info(sess_options=so,
+                                         providers=["CPUExecutionProvider"])
+    assert rt["intra_op_num_threads"] == 3
+    assert rt["providers"] == ["CPUExecutionProvider"]
