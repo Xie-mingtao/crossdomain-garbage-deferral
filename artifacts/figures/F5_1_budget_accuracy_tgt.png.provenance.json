@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F5_1_budget_accuracy_tgt",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f5 --seeds 0",
+  "code_commit": "7790e36+dirty",
+  "created_at": "2026-10-04T14:03:04Z",
+  "outputs": [
+    "artifacts\\figures\\F5_1_budget_accuracy_tgt.png",
+    "artifacts\\figures\\F5_1_budget_accuracy_tgt.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "8cee83d8b36b-s0",
+      "path": "artifacts\\runs\\8cee83d8b36b-s0.npz",
+      "content_digest": "408bddb6c1640a267b6bc3ea98117ecc864e3787d5566f3867a14b646dd14e51"
+    },
+    {
+      "run_id": "c74dca4e65f8-s0",
+      "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
+      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+    }
+  ],
+  "extra": {
+    "type": "budget_accuracy",
+    "split": "tgt_test",
+    "n": 718,
+    "budgets": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.3,
+      0.5,
+      1.0
+    ],
+    "work_point_notes": [
+      "MSP: coverage@95acc k_support=1（low_support）",
+      "MSP: coverage@90acc k_support=1（low_support）",
+      "MCD: coverage@95acc=null",
+      "MCD: coverage@90acc=null"
+    ],
+    "missing_entries": [
+      "ens/s0(none): ReportInputError"
+    ],
+    "n_missing": 1
+  }
+}

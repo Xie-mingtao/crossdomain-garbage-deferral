@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F6_3_ood_failure_cases_msp",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f6 --seeds 0",
+  "code_commit": "7790e36+dirty",
+  "created_at": "2026-10-04T14:04:53Z",
+  "outputs": [
+    "artifacts\\figures\\F6_3_ood_failure_cases_msp.png",
+    "artifacts\\figures\\F6_3_ood_failure_cases_msp.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "cda5a9e74a98-s0",
+      "path": "artifacts\\runs\\cda5a9e74a98-s0.npz",
+      "content_digest": "8a23ea5854b72e50be61895c14c61153e3c4dc6c53d9fbf74a47020dfc80a01f"
+    }
+  ],
+  "extra": {
+    "type": "ood_failure_cases",
+    "split": "tgt_test",
+    "top_k": 5,
+    "cases": [
+      {
+        "sample_id": "realwaste/Vegetation/Vegetation_283",
+        "rel_path": "realwaste/Vegetation/Vegetation_283.jpg",
+        "predicted": "paper",
+        "confidence": 0.9997422375339415
+      },
+      {
+        "sample_id": "realwaste/Vegetation/Vegetation_282",
+        "rel_path": "realwaste/Vegetation/Vegetation_282.jpg",
+        "predicted": "paper",
+        "confidence": 0.9996844967916244
+      },
+      {
+        "sample_id": "realwaste/Vegetation/Vegetation_92",
+        "rel_path": "realwaste/Vegetation/Vegetation_92.jpg",
+        "predicted": "paper",
+        "confidence": 0.999564429926138
+      },
+      {
+        "sample_id": "realwaste/Food Organics/Food Organics_44",
+        "rel_path": "realwaste/Food Organics/Food Organics_44.jpg",
+        "predicted": "cardboard",
+        "confidence": 0.9994955839613393
+      },
+      {
+        "sample_id": "realwaste/Vegetation/Vegetation_290",
+        "rel_path": "realwaste/Vegetation/Vegetation_290.jpg",
+        "predicted": "glass",
+        "confidence": 0.9993749832897866
+      }
+    ]
+  }
+}
