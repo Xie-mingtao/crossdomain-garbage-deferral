@@ -149,6 +149,17 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 
 ## 已修缺陷（有回归测试）
 
+- **`--limit-train` 把训练集截成单类（2026-10-04 修）**：`data/splits/samples.csv`
+  是**按类别分块排序**的，`src_train` 前 64 行全是 cardboard。早期实现取前缀，
+  于是 `--limit-train 64 --limit-val 32` 把训练集与验证集都砍成单类 →
+  模型"恒输出 cardboard"，`val_acc = 0.969` 是**单类验证集的假象**，
+  而该权重在 src_test 上 accuracy 仅 0.145（6 类随机基线 0.167，**比随机还差**）。
+  **修法**：`train/finetune.py::limit_rows_stratified()` 按类分层截断（各类差 ≤ 1、
+  同 seed 可复现），日志新增 `data_loaded` 事件写逐类计数，单类退化一眼可见。
+  **实测**：src_test acc 0.145 → **0.818**、tgt_test acc 0.132 → **0.416**、
+  tgt_test ECE 0.606 → **0.167**。回归测试 `tests/train/test_stratified_limit.py`（16 例）。
+  详见 `docs\17 §12`。
+
 - **E6 的 OOD 分数跨量纲比较（2026-10-04 修）**：`docs\07` 有**两套**不确定性分数——
   §3.2 是 **E5 用**的方法专属分数（mcd=预测熵 ∈[0,log 6]、ens=互信息），
   §8.1 规定 **E6 用**统一的 `1 − max_c p` ∈[0,1]。早期实现让 E6 复用了 §3.2 的
