@@ -51,6 +51,10 @@ def load_run(entry: dict, split: str, runs_dir: Path = Path("artifacts/runs"),
         logits = np.asarray(d["logits"]).astype(np.float64)
         class_names = ([str(x) for x in d["class_names"]]
                        if "class_names" in d.files else None)
+        # sample_ids 必须带出来：OOD 失败案例图要按 sample_id 反查原始图片路径
+        # （npz 里只有 id，rel_path 在 data/splits/samples.csv）
+        sample_ids = ([str(x) for x in d["sample_ids"]]
+                      if "sample_ids" in d.files else [])
     keep = labels >= 0
     p = aggregate_members(logits, T=T)
     pred = np.argmax(p, axis=1)
@@ -63,6 +67,7 @@ def load_run(entry: dict, split: str, runs_dir: Path = Path("artifacts/runs"),
         "content_digest": content_digest(npz),
         "keep": keep,
         "class_names": class_names,
+        "sample_ids": sample_ids,
     }
     if metrics_dir is not None:
         out["metrics"] = load_metrics_rows(Path(metrics_dir), npz.stem, ts)
@@ -121,6 +126,20 @@ def build_from_spec(fig_spec: dict, runs: list[dict], ood_runs: list[dict] | Non
         res = B.build_efficiency(Path(fig_spec.get("eff_path",
                                                   "artifacts/tables/e7_efficiency.json")),
                                  command=command, fig_id=fid, title=title)
+    elif ftype == "budget_accuracy":
+        budgets = fig_spec.get("budgets")
+        res = B.build_budget_accuracy(
+            runs, split=split, command=command, fig_id=fid, title=title,
+            **({"budgets": tuple(float(x) for x in budgets)} if budgets else {}))
+    elif ftype == "ood_failure_cases":
+        if not ood_runs:
+            raise ValueError("ood_failure_cases 需要 ood_runs（ood_test 产物）")
+        res = B.build_ood_failure_cases(
+            runs, ood_runs,
+            Path(fig_spec.get("raw_root", "data/raw")),
+            Path(fig_spec.get("samples_csv", "data/splits/samples.csv")),
+            split=split, command=command, fig_id=fid, title=title,
+            top_k=int(fig_spec.get("top_k", 5)))
     elif ftype == "sample_grid":
         res = B.build_sample_grid(Path(fig_spec.get("samples_csv",
                                                     "data/splits/samples.csv")),
@@ -131,7 +150,7 @@ def build_from_spec(fig_spec: dict, runs: list[dict], ood_runs: list[dict] | Non
     else:
         raise ValueError(f"未知图类型：{ftype}（支持：reliability/risk_coverage/queue_error/"
                          f"ece_bars/confusion/ood_hist/ood_roc/class_dist/sample_grid/"
-                         f"efficiency）")
+                         f"efficiency/budget_accuracy/ood_failure_cases）")
 
     # 把图移入指定目录（builders 固定写 artifacts/figures）
     moved: list[Path] = []

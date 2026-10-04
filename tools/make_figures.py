@@ -115,9 +115,12 @@ def build_specs(seeds: list[int], methods: list[str], samples_csv: str,
         "report_id": "f5_budget",
         "title": "F5 预算约束弃权",
         "figures": [
-            {"id": "F5_1_queue_error_tgt", "type": "queue_error", "split": "tgt_test",
+            # 契约 docs\07 §7.4 明列 F5.1 = 预算—精度曲线（本构造器同时给 auto_acc 与 rec）
+            {"id": "F5_1_budget_accuracy_tgt", "type": "budget_accuracy",
+             "split": "tgt_test", "runs": all_runs},
+            {"id": "F5_2_queue_error_tgt", "type": "queue_error", "split": "tgt_test",
              "runs": all_runs},
-            {"id": "F5_2_risk_coverage_tgt", "type": "risk_coverage", "split": "tgt_test",
+            {"id": "F5_3_risk_coverage_tgt", "type": "risk_coverage", "split": "tgt_test",
              "runs": all_runs},
         ],
     }
@@ -132,6 +135,11 @@ def build_specs(seeds: list[int], methods: list[str], samples_csv: str,
                  "runs": [e(m, seeds[0]) for m in methods],
                  "ood_runs": [e(m, seeds[0]) for m in methods],
                  "ood_split": "ood_test"})
+    # 契约 docs\07 §8.3 明确要求给 1–2 张失败示例图（"最自信地把 OOD 判成 ID"）
+    for m in methods:
+        fig6.append({"id": f"F6_3_ood_failure_cases_{m}", "type": "ood_failure_cases",
+                     "split": "tgt_test", "runs": [e(m, seeds[0])],
+                     "ood_runs": [e(m, seeds[0])], "ood_split": "ood_test", "top_k": 5})
     specs["f6"] = {"report_id": "f6_ood", "title": "F6 OOD 拒识", "figures": fig6}
 
     # ---- F7 效率（需先跑 tools/bench_onnx.py）----

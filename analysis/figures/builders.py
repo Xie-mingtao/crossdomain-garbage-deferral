@@ -428,6 +428,166 @@ def _file_digest(path: Path) -> str:
     return h.hexdigest()
 
 
+# ------------------------------------------------------------- F5 预算弃权
+
+
+def build_budget_accuracy(runs: list[dict], split: str = "", command: str = "",
+                          fig_id: str = "F5_1_budget_accuracy",
+                          title: str | None = None,
+                          budgets: tuple[float, ...] = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30, 0.50, 1.0),
+                          human_acc: float = 1.0) -> FigureResult:
+    """F5.1 预算—精度曲线（E5 核心图，契约 docs\\07 §7.4 / §14.2）。
+
+    三条信息并置，缺一不可（§7.1 禁止只报 sys_acc）：
+      - **sys_acc(B)**：把复核样本按人工全对计入后的系统精度（**乐观上界**）
+      - **auto_acc(B)**：只算自动判定部分的精度
+      - **rec(B)**：挽回的错误比例
+
+    另画 `coverage@95acc/90acc` 工作点竖线（取最小达标 k，无插值，§6.3）。
+
+    为什么自己实现而不用 `analysis/report.py` 的版本：那一版只画 sys_acc 一条、
+    轴标签为英文、不标随机基线，且不写 `low_support`。本函数按 docs\\07 §14.3 的
+    中文/配色/双格式要求出图，并把 auto_acc 与随机参考一并给出——否则 sys_acc 的
+    乐观性在图上完全看不出来（§7.1 明令禁止）。
+    """
+    _require(bool(runs), "budget_accuracy 需要至少一个 run")
+    from analysis.lib.selective import (auto_accuracy, coverage_for_accuracy,
+                                        recovery_ratio, system_accuracy)
+    fig, axes = plt.subplots(1, 2, figsize=(16 * CM, 6 * CM), constrained_layout=True)
+    ax1, ax2 = axes
+    n_first = None
+    for run in runs:
+        u, ok = _unc_correct(run)
+        n_first = int(u.size) if n_first is None else n_first
+        st = method_style(run.get("method", "msp"), run.get("ts_setting", "none"))
+        label = _legend_entries(run)
+        bs = list(budgets)
+        base_acc = float(ok.mean())
+        sys_vals, auto_vals, rec_vals, rec_x = [], [], [], []
+        for b in bs:
+            aa = float(auto_accuracy(u, ok, b))
+            auto_vals.append(aa)
+            sys_vals.append(float(system_accuracy(aa, b, human_acc)))
+            if b > 0:
+                rr = recovery_ratio(aa, base_acc, base_acc)
+                if rr is not None:
+                    rec_vals.append(rr)
+                    rec_x.append(b)
+        ax1.plot(bs, sys_vals, label=f"{label}（sys）", **st)
+        ax1.plot(bs, auto_vals, label=f"{label}（auto）", linestyle="--",
+                 color=st["color"], linewidth=1.0, alpha=0.85)
+        if rec_x:
+            ax2.plot(rec_x, rec_vals, label=label, **st)
+    # 随机复核参考线：复核 B 比例 -> 系统精度 ≈ base + B×(1-base)
+    base_ref = float(np.mean([_unc_correct(r)[1].mean() for r in runs]))
+    ax1.plot(list(budgets), [base_ref + b * (1 - base_ref) for b in budgets],
+             color=COLORS["random"], linestyle=":", linewidth=1.0, alpha=0.7,
+             label="随机复核（参考）")
+    ax1.set_xlabel("人工复核预算 $B$（占测试集比例）")
+    ax1.set_ylabel("精度")
+    ax1.set_xlim(0, 1)
+    ax1.set_ylim(0, 1.02)
+    ax1.set_title("预算—精度（$sys\\_acc$ 为乐观上界，$auto\\_acc$ 为自动部分）")
+    ax1.legend(fontsize=6, ncol=2, loc="lower right")
+
+    ax2.axhline(1.0, color=COLORS["grid"], linewidth=0.8)
+    ax2.set_xlabel("人工复核预算 $B$")
+    ax2.set_ylabel("挽回的错误比例 $rec$")
+    ax2.set_xlim(0, 1)
+    ax2.set_title("预算—错误挽回比例")
+    ax2.legend(fontsize=7, loc="lower right")
+
+    # 工作点：coverage@95acc / 90acc（取最小达标 k，§6.3）
+    notes: list[str] = []
+    for run in runs:
+        u, ok = _unc_correct(run)
+        for tgt in (0.95, 0.90):
+            wp = coverage_for_accuracy(u, ok, tgt)
+            if wp is None:
+                notes.append(f"{_legend_entries(run)}: coverage@{int(tgt * 100)}acc=null")
+                continue
+            cov = float(wp.get("coverage", 0.0))
+            ax1.axvline(cov, color=COLORS.get(run.get("method", "msp"), "#333333"),
+                        linewidth=0.7, linestyle="-.", alpha=0.6)
+            if wp.get("low_support"):
+                notes.append(f"{_legend_entries(run)}: coverage@{int(tgt * 100)}acc "
+                             f"k_support={wp.get('k_support')}（low_support）")
+    if notes:
+        ax1.text(0.01, 0.99, "工作点：\n" + "\n".join(notes[:4]), transform=ax1.transAxes,
+                 ha="left", va="top", fontsize=5.5, color="#666666")
+    fig.suptitle(title or f"预算约束弃权（{split}）", fontsize=10)
+    annotate_n(ax2, n_first, "复核=把被复核样本的错误全部改对（乐观口径）")
+    outs = save_fig(fig, Path(f"artifacts/figures/{fig_id}.png"), command)
+    return FigureResult(fig_id, outs,
+                        [{"run_id": r.get("run_id"), "path": str(r.get("npz")),
+                          "content_digest": r.get("content_digest")} for r in runs],
+                        {"type": "budget_accuracy", "split": split, "n": n_first,
+                         "budgets": list(budgets), "work_point_notes": notes})
+
+
+def build_ood_failure_cases(runs: list[dict], ood_runs: list[dict], raw_root: Path,
+                           samples_csv: Path, split: str = "tgt_test",
+                           command: str = "", fig_id: str = "F6_2_ood_failure_cases",
+                           title: str | None = None, top_k: int = 5) -> FigureResult:
+    """F6.2 OOD 失败案例（契约 docs\\07 §8.3 明确要求）。
+
+    选取规则：**OOD 集里被判为 ID 且置信度最高的 top-k 样本**——
+    即"最自信地把分布外当成分布内"的案例，这是过度自信最直观的证据。
+
+    §8.3 要求论文给 1–2 张失败示例图，本函数一次给 top-k 网格，
+    并把每张的预测类与置信度写进图注与 provenance（可复核）。
+    """
+    import csv as _csv
+    from PIL import Image
+    _require(bool(runs), "ood_failure_cases 需要 ID 侧 run")
+    _require(bool(ood_runs), "ood_failure_cases 需要 OOD 侧 run（ood_test）")
+    orun = ood_runs[0]
+    p = np.asarray(orun["probs"], dtype=np.float64)
+    y = np.asarray(orun["labels"]).astype(np.int64)
+    is_ood = y < 0
+    _require(bool(is_ood.any()),
+             "OOD 侧没有 labels<0 的样本（是否传错了含 in6 的产物？）")
+    conf = p.max(axis=1)
+    order = np.argsort(-np.where(is_ood, conf, -np.inf))[:top_k]
+    names = list(orun.get("class_names") or [f"c{i}" for i in range(p.shape[1])])
+
+    # npz 里只有 sample_id，需从 samples.csv 反查 rel_path
+    ids = [str(x) for x in np.asarray(orun.get("sample_ids", []))]
+    path_of: dict[str, str] = {}
+    if Path(samples_csv).is_file():
+        with open(samples_csv, encoding="utf-8-sig", newline="") as fh:
+            for r in _csv.DictReader(fh):
+                path_of[r["sample_id"]] = r["rel_path"]
+
+    # CM = 1/2.54（cm -> inch），故尺寸要**乘以** CM；除数会得到上百英寸宽的画布
+    fig, axes = plt.subplots(1, top_k, figsize=(top_k * 4.2 * CM, 5.4 * CM),
+                             squeeze=False, constrained_layout=True)
+    srcs: list[dict] = []
+    for ax, idx in zip(axes[0], order):
+        ax.axis("off")
+        i = int(idx)
+        sid = ids[i] if i < len(ids) else ""
+        rel = path_of.get(sid, "")
+        fp = Path(raw_root) / rel if rel else None
+        if fp is not None and fp.is_file():
+            with Image.open(fp) as im:
+                ax.imshow(im.convert("RGB"))
+        else:
+            ax.text(0.5, 0.5, f"图片缺失\n{sid}", ha="center", va="center", fontsize=6)
+        cls = names[int(p[i].argmax())] if names else "?"
+        ax.set_title(f"判为 {cls}\nconf={conf[i]:.3f}\n（真实：OOD）", fontsize=6)
+        srcs.append({"sample_id": sid, "rel_path": rel, "predicted": cls,
+                     "confidence": float(conf[i])})
+    fig.suptitle(title or "OOD 失败案例：被最自信地误判为 ID 的分布外样本"
+                          f"（{_legend_entries(orun)}）", fontsize=9)
+    outs = save_fig(fig, Path(f"artifacts/figures/{fig_id}.png"), command)
+    return FigureResult(fig_id, outs,
+                        [{"run_id": orun.get("run_id"), "path": str(orun.get("npz")),
+                          "content_digest": orun.get("content_digest")}],
+                        {"type": "ood_failure_cases", "split": split, "top_k": top_k,
+                         "cases": srcs})
+
+
 # ---------------------------------------------------------------- F1 数据
 
 
