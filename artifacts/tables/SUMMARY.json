@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-10-04T14:23:47Z",
+  "generated_at": "2026-10-04T14:43:51Z",
   "command": "python -m tools.aggregate_results",
   "inputs": {
     "metrics_dir": "artifacts\\metrics",
     "n_files": 4,
-    "n_rows_raw": 185,
-    "n_rows_used": 185
+    "n_rows_raw": 188,
+    "n_rows_used": 188
   },
   "filter": {
     "methods": [
@@ -452,10 +452,11 @@
       ]
     },
     "mcd|src_test|none": {
-      "n_metrics": 44,
-      "max_n": 379,
+      "n_metrics": 47,
+      "max_n": 1883,
       "subsets": [
-        "in6"
+        "in6",
+        "ood_vs_in6"
       ]
     },
     "mcd|tgt_test|none": {

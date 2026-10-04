@@ -417,9 +417,19 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
             rows.append(_row(method, ts_setting, split_name, "in6", name, None, n, bs_seed,
                              resamples, ci=None, k_support=None, low_support=None, temperature_file=tf))
         else:
-            ci = _bootstrap_ci(
-                lambda uu, cc, t=target: (coverage_for_accuracy(uu, cc, t) or {}).get("coverage"),
-                resamples, bs_seed, u, correct)
+            # ⚠️ 重采样后 `coverage_for_accuracy` 可能返回 None（该次重采样里任何覆盖率都到不了
+            # 目标精度）。这是**契约允许的正常结果**（docs\07 §6.3 的 coverage@95acc=null），
+            # 但早期写法 `(fn(...) or {}).get("coverage")` 会把它变成 None 再当浮点转换，
+            # 于是每次都被 bootstrap 的 except 吞掉并计入 `bootstrap_errors.count`
+            # （实测单文件累计 268 次，让整个 CI 的"异常计数"失去信号意义）。
+            # 修法：显式判 None 并返回 nan，让 bootstrap 走"该次重采样无定义"的既有路径。
+            def _cov_ci(uu, cc, t=target):
+                hit_b = coverage_for_accuracy(uu, cc, t)
+                if not hit_b or hit_b.get("coverage") is None:
+                    return float("nan")
+                return float(hit_b["coverage"])
+
+            ci = _bootstrap_ci(_cov_ci, resamples, bs_seed, u, correct)
             rows.append(_row(method, ts_setting, split_name, "in6", name, hit["coverage"], n,
                              bs_seed, resamples, ci=ci, k_support=hit["k_support"],
                              low_support=hit["low_support"], temperature_file=tf))
