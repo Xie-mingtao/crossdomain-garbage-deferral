@@ -229,6 +229,59 @@ def strip_ood_rows(metrics_file: Path, reason: str) -> int:
     return removed
 
 
+def _provision_mcd_weights(weights_dir: Path, seeds: list[int], dry: bool) -> int:
+    """为 mcd 准备权重：把最近的 msp 权重复制一份，并把 sidecar 的 method 改成 mcd。
+
+    为什么需要：`export_logits._find_weights(weights_dir, "msp", seed)` 是**无论当前
+    配置的 method 是什么都按 "msp" 找**的（见 export_logits.py 的 else 分支），
+    因此 mcd 导出其实不需要 method=mcd 的 sidecar。但为了让产物旁挂能标注真实方法、
+    也为了兼容将来可能的校验，这里显式产出一份 method=mcd 的 sidecar。
+
+    若已存在同 seed 的 mcd 权重则跳过（幂等）。
+    """
+    import json as _json
+    import shutil
+
+    made = 0
+    for seed in sorted(set(seeds)):
+        sidecars = []
+        for jf in sorted(weights_dir.glob("*.json")):
+            try:
+                d = _json.loads(jf.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if d.get("method") == "msp" and int(d.get("seed", -1)) == seed:
+                sidecars.append((jf, d))
+        if not sidecars:
+            log(f"  ⚠️ mcd/seed={seed}：找不到 msp 权重，跳过")
+            continue
+        jf, d = sidecars[-1]
+        pt = weights_dir / f"{jf.stem}.pt"
+        if not pt.is_file():
+            log(f"  ⚠️ mcd/seed={seed}：{pt.name} 不存在，跳过")
+            continue
+        target_pt = weights_dir / f"{jf.stem}-mcd.pt"
+        target_js = weights_dir / f"{jf.stem}-mcd.json"
+        if target_js.is_file():
+            log(f"  mcd/seed={seed}：已存在 {target_js.name}，跳过")
+            continue
+        log(f"  mcd/seed={seed}：{pt.name} → {target_pt.name}（sidecar method=mcd）")
+        if dry:
+            made += 1
+            continue
+        shutil.copy2(pt, target_pt)
+        new = dict(d)
+        new["method"] = "mcd"
+        new["reused_from"] = jf.stem
+        new["created_at"] = __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        target_js.write_text(_json.dumps(new, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
+        made += 1
+    log(f"  mcd 权重准备完成：新增 {made} 份")
+    return made
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="M03→M04→M06→M07 端到端编排器")
     ap.add_argument("--methods", default="msp", help="逗号分隔，默认 msp；全矩阵写 msp,mcd,ens")
@@ -252,6 +305,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="本机快速验证用：限制训练样本数（透传给 M03）")
     ap.add_argument("--limit-val", type=int, default=None,
                     help="本机快速验证用：限制验证样本数（透传给 M03）")
+    ap.add_argument("--reuse-msp-weights", action="store_true",
+                    help="mcd 权重缺失时，复制最近的 msp 权重并改写 sidecar 的 method 为 mcd"
+                         "（契约 §2.7：mcd 复用 msp 权重；用于打通导出链路）")
     args = ap.parse_args(argv)
 
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
@@ -342,6 +398,11 @@ def main(argv: list[str] | None = None) -> int:
                     cmd += ["--limit-val", str(args.limit_val)]
                 if not run_cmd(cmd, dry, f"train {method} seed={s}"):
                     failures.append(f"train {method} seed={s}")
+        log("")
+
+    # ---------------- mcd 权重准备（复用 msp） ----------------
+    if args.reuse_msp_weights and "mcd" in methods and "export" in stages:
+        _provision_mcd_weights(Path(args.weights_dir), seeds, dry)
         log("")
 
     # ---------------- M04 导出 ----------------
