@@ -45,10 +45,22 @@ SESSIONS_ROOT = Path.home() / ".dsh" / "sessions"
 DEFAULT_WORKSPACE = "--D-wood--"
 
 _REDACTIONS = [
-    (re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_PAT]"),
-    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "[REDACTED_GITHUB_PAT]"),
-    (re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"), "[REDACTED_KEY]"),
+    # ---- 真正的密钥形态（先精确匹配） ----
+    (re.compile(r"\bghp_[A-Za-z0-9]{36,}\b"), "[REDACTED_GITHUB_PAT]"),
+    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{50,}\b"), "[REDACTED_GITHUB_PAT]"),
+    (re.compile(r"\bsk-[A-Za-z0-9_\-]{32,}\b"), "[REDACTED_KEY]"),
     (re.compile(r"\b[0-9a-f]{40}\b"), "[REDACTED_HEX40]"),
+    # ---- 兜底：只要出现 token 前缀就整段打码，不看长度 ----
+    # 为什么需要：用户当初粘贴的 token 在会话里可能已被**截断**（实测导出物里残留
+    # `github_pat_1`，只有 24 字符），精确规则匹配不到；而"宁可多打码"在这里严格优于
+    # "可能漏一个真 token"。
+    #
+    # ⚠️ 已知副作用：`sk-` 这种**前缀过短**的规则会误伤普通词——`risk-coverage` 里就含
+    # `sk-`。因此 `sk-` 的兜底要求**后面紧跟非连字符**（`sk-[A-Za-z0-9]`），
+    # 这样 `risk-coverage` 不会被误伤，而 `sk-abc123...` 仍会被打码。
+    (re.compile(r"github_pat_\S*"), "[REDACTED_GITHUB_PAT]"),
+    (re.compile(r"ghp_\S*"), "[REDACTED_GITHUB_PAT]"),
+    (re.compile(r"\bsk-[A-Za-z0-9]\S*"), "[REDACTED_KEY]"),
 ]
 
 
