@@ -158,6 +158,12 @@ def resolve_temperature(run_id: str, method: str, seed: int, ts_setting: str,
 
 
 def _rank_score_for(method: str, logits: np.ndarray, T: float | None) -> np.ndarray:
+    """E5（选择性预测）用的**方法专属**不确定性分数，越大越不确定。
+
+    口径见 docs\\07 §3.2：msp 用最大软概率的补、mcd 用预测熵、ens 用成员互信息。
+    三者量纲不同是**有意为之**（各方法的最优弃权信号不同），但因此
+    **不能跨方法混用来做 OOD 判别**——那需要同一量纲，见 `_ood_score`。
+    """
     if method == "msp":
         return rank_score(aggregate_members(logits, T=T), "msp")
     if method == "mcd":
@@ -165,6 +171,23 @@ def _rank_score_for(method: str, logits: np.ndarray, T: float | None) -> np.ndar
     if method == "ens":
         return mutual_information(to_probs(logits, T=T))
     raise MetricsInputError(f"未知 method={method!r}")
+
+
+def _ood_score(logits: np.ndarray, T: float | None = None) -> np.ndarray:
+    """E6（OOD 拒识）用的**统一**分数：`1 - max_c p`，越大越可能是 OOD。
+
+    为什么必须独立于 `_rank_score_for`：docs\\07 §8.1 规定拒识分数就是 `1 - max_c p`，
+    **对所有方法同一口径**。而 §3.2 的方法专属分数（mcd 的预测熵 ∈ [0, log 6]、
+    ens 的互信息）与 ID 侧的 `1 - max_c p` ∈ [0, 1] **量纲和方向都不同**：
+
+      - 直接把两者放进 AUROC 会得到虚高甚至接近 1.0 的假结果
+        （实测：mcd 在 T≈78 时 OOD 侧均值 1.79 vs ID 侧 0.83，AUROC 被抬到 1.000）；
+      - 这不是"模型更强"，而是**比较了两种不同的量**。
+
+    本函数只做 `1 - max_c p`，T 仅决定是否对 logits 做温度缩放。
+    """
+    p = aggregate_members(logits, T=T)
+    return (1.0 - p.max(axis=1)).astype(np.float64)
 
 
 def _macro_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -461,11 +484,13 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
         if tgt_test_npz is not None and ood_npz_path is not None and Path(ood_npz_path).exists():
             d_id = _read_npz(Path(tgt_test_npz))
             d_ood = _read_npz(Path(ood_npz_path))
-            id_scores_all = _rank_score_for(method, d_id["logits"], T)
+            # E6 用**统一**的 `1 - max_c p`，不是 §3.2 的方法专属 rank score
+            # （量纲不同会让 AUROC 虚高，见 _ood_score 的说明）
+            id_scores_all = _ood_score(d_id["logits"], T)
             id_lab = d_id["labels"]
             id_scores = id_scores_all[id_lab >= 0]
             id_lab = id_lab[id_lab >= 0]
-            ood_scores = _rank_score_for(method, d_ood["logits"], T)[d_ood["labels"] == -1]
+            ood_scores = _ood_score(d_ood["logits"], T)[d_ood["labels"] == -1]
         if id_scores is not None and ood_scores is not None and id_scores.size and ood_scores.size:
             n_id, n_ood = int(id_scores.size), int(ood_scores.size)
             ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "auroc",
@@ -484,6 +509,8 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
                                      lambda i, o: fpr_at_tpr(i, o, 0.95),
                                      [(id_scores, n_id), (ood_scores, n_ood)], resamples, bs_seed),
                                  n_id=n_id, n_ood=n_ood, temperature_file=tf))
+            # 记录口径，避免读者以为用的是 §3.2 的方法专属 rank score
+            meta["ood_score"] = "1 - max_c p（统一口径，docs\\07 §8.1）"
     except Exception as exc:                                  # noqa: BLE001
         meta["ood_error"] = f"{type(exc).__name__}: {exc}"
 
