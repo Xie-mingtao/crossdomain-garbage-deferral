@@ -49,3 +49,13 @@ dist/
 
 # Colab 回传物（日志/权重旁挂 json，供提取耗时后归档，不入库）
 _colab_return/
+
+# ---- 本地环境与大文件（2026-10-04 起统一放工作区所在盘 D:，见 docs\17 §14） ----
+# C 盘曾只剩 0.1 GB（pip 装 2.5 GB 的 CUDA 轮子时撑爆），故这些一律落在 D 盘且不入库。
+# 注意：.gitignore 不支持行尾注释（`path  # 说明` 会被当成字面模式），注释必须独立成行。
+_venv/
+_wheels/
+_pip_cache/
+_conda_pkgs/
+_conda_envs/
+

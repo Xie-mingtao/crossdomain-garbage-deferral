@@ -1,0 +1,17 @@
+# command: python -m tools.analysis_review_saving --run-id msp:0 --run-id mcd:0 --split tgt_test
+# generated_at: 2026-10-04T11:39:12Z
+# rows: 10
+# 口径: 复核 = 把被复核样本的错误全部改对（乐观口径，docs\07 §7.1）；
+#       budget_random_theory = target / err_rate（闭式解）；
+#       saving_pp = budget_random_theory - budget_uncertainty（正数=节省）。
+method,seed,split,ts_setting,n,err_rate,target_recovery,budget_uncertainty,budget_random_theory,budget_random_empirical,saving_pp,saving_ratio,auto_acc_baseline,reachable
+msp,0,tgt_test,none,718,0.583565,0.500000,0.413649,0.500000,0.510000,0.086351,1.208754,0.416435,True
+msp,0,tgt_test,none,718,0.583565,0.700000,0.597493,0.700000,0.710000,0.102507,1.171562,0.416435,True
+msp,0,tgt_test,none,718,0.583565,0.800000,0.699164,0.800000,0.800000,0.100836,1.144223,0.416435,True
+msp,0,tgt_test,none,718,0.583565,0.900000,0.839833,0.900000,0.910000,0.060167,1.071642,0.416435,True
+msp,0,tgt_test,none,718,0.583565,0.950000,0.912256,0.950000,0.960000,0.037744,1.041374,0.416435,True
+mcd,0,tgt_test,none,718,0.869081,0.500000,0.470752,0.500000,0.500000,0.029248,1.062130,0.130919,True
+mcd,0,tgt_test,none,718,0.869081,0.700000,0.674095,0.700000,0.700000,0.025905,1.038430,0.130919,True
+mcd,0,tgt_test,none,718,0.869081,0.800000,0.772981,0.800000,0.810000,0.027019,1.034955,0.130919,True
+mcd,0,tgt_test,none,718,0.869081,0.900000,0.885794,0.900000,0.910000,0.014206,1.016038,0.130919,True
+mcd,0,tgt_test,none,718,0.869081,0.950000,0.942897,0.950000,0.960000,0.007103,1.007533,0.130919,True
