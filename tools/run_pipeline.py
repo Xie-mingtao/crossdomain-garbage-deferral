@@ -69,49 +69,25 @@ def log(msg: str) -> None:
 
 
 def read_index(path: Path) -> list[dict]:
-    if not path.is_file():
-        return []
-    with open(path, encoding="utf-8", newline="") as fh:
-        return list(csv.DictReader(fh))
+    from analysis.lib.runindex import read_index as _ri
+    return _ri(path)
 
 
 def _parse_ts(s: str):
-    """解析 index.csv 的 created_at（UTC，形如 2026-10-04T05:05:41Z）。失败返回 None。"""
-    try:
-        from datetime import datetime, timezone
-        return datetime.strptime(s.strip(), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    except (ValueError, AttributeError, TypeError):
-        return None
+    from analysis.lib.runindex import parse_ts
+    return parse_ts(s)
 
 
 def find_run(index: list[dict], method: str, split: str, seed: int,
              since=None) -> str | None:
     """按 (method, split_id, seed) 取**最新**一行。
 
-    `since` 给出时只考虑该时刻之后产出的行——用于排除历史/测试残留
-    （曾因 index.csv 里存在旧的同 key 条目，导致 analysis.metrics 报
-    "有多个产物：请显式指定" 而失败）。
-
-    同一 (method, split, seed) 出现多行时：优先时间最新者；时间不可解析时取文件中的最后一行。
+    实现见 `analysis/lib/runindex.find_in_index`（共享模块，避免三处入口漂移）。
+    `since` 用于排除历史/测试残留：曾因 index.csv 里存在旧的同 key 条目，
+    导致 `analysis.metrics` 报 "有多个产物：请显式指定" 而失败。
     """
-    sid = SPLIT_ID[split]
-    best: tuple | None = None
-    for pos, r in enumerate(index):
-        try:
-            if (r.get("method") != method
-                    or int(r.get("split_id", -1)) != sid
-                    or int(r.get("seed", -1)) != seed):
-                continue
-        except (KeyError, ValueError, TypeError):
-            continue
-        ts = _parse_ts(r.get("created_at", ""))
-        if since is not None:
-            if ts is None or ts < since:
-                continue          # 早于本次运行的产物，跳过
-        key = (ts is not None, ts or 0, pos)     # 有时间戳的优先，其次按出现顺序
-        if best is None or key > best[0]:
-            best = (key, r["run_id"])
-    return best[1] if best else None
+    from analysis.lib.runindex import find_in_index
+    return find_in_index(index, method, split, seed, since=since)
 
 
 def run_cmd(cmd: list[str], dry: bool, label: str) -> bool:
@@ -243,6 +219,16 @@ def _provision_mcd_weights(weights_dir: Path, seeds: list[int], dry: bool) -> in
 
     若已存在同 seed 的 mcd 权重则跳过（幂等）。
     """
+    return _provision_reused_weights(weights_dir, seeds, "mcd", dry)
+
+
+def _provision_reused_weights(weights_dir: Path, seeds: list[int], method: str,
+                              dry: bool) -> int:
+    """把 msp 权重复制为 `method` 的权重（契约 §2.7 只允许 mcd；ens 仅用于打通链路）。
+
+    ⚠️ 对 `ens` 使用会得到**成员完全相同**的退化集成（无多样性），
+    那不能作为论文结果，只用于在无 GPU 环境验证导出/指标/统计链路是否打通。
+    """
     import json as _json
     import shutil
 
@@ -257,32 +243,44 @@ def _provision_mcd_weights(weights_dir: Path, seeds: list[int], dry: bool) -> in
             if d.get("method") == "msp" and int(d.get("seed", -1)) == seed:
                 sidecars.append((jf, d))
         if not sidecars:
-            log(f"  ⚠️ mcd/seed={seed}：找不到 msp 权重，跳过")
+            log(f"  ⚠️ {method}/seed={seed}：找不到 msp 权重，跳过")
             continue
         jf, d = sidecars[-1]
         pt = weights_dir / f"{jf.stem}.pt"
         if not pt.is_file():
-            log(f"  ⚠️ mcd/seed={seed}：{pt.name} 不存在，跳过")
+            log(f"  ⚠️ {method}/seed={seed}：{pt.name} 不存在，跳过")
             continue
-        target_pt = weights_dir / f"{jf.stem}-mcd.pt"
-        target_js = weights_dir / f"{jf.stem}-mcd.json"
+        target_pt = weights_dir / f"{jf.stem}-{method}.pt"
+        target_js = weights_dir / f"{jf.stem}-{method}.json"
         if target_js.is_file():
-            log(f"  mcd/seed={seed}：已存在 {target_js.name}，跳过")
+            log(f"  {method}/seed={seed}：已存在 {target_js.name}，跳过")
             continue
-        log(f"  mcd/seed={seed}：{pt.name} → {target_pt.name}（sidecar method=mcd）")
+        log(f"  {method}/seed={seed}：{pt.name} → {target_pt.name}（sidecar method={method}）")
         if dry:
             made += 1
             continue
         shutil.copy2(pt, target_pt)
         new = dict(d)
-        new["method"] = "mcd"
+        new["method"] = method
         new["reused_from"] = jf.stem
+        if method == "ens":
+            new["ens_diversity_note"] = ("成员由同一 msp 权重复制而来，**无多样性**；"
+                                         "仅用于链路验证，禁止作为论文结果")
         new["created_at"] = __import__("datetime").datetime.now(
             __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         target_js.write_text(_json.dumps(new, ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
         made += 1
-    log(f"  mcd 权重准备完成：新增 {made} 份")
+    log(f"  {method} 权重准备完成：新增 {made} 份")
+    return made
+
+
+def _provision_ens_weights(weights_dir: Path, seeds: list[int], dry: bool) -> int:
+    """为 ens 的每个成员 seed（base + 0/1/2）准备权重（**退化**，仅链路验证用）。"""
+    member_seeds = sorted({s + off for s in seeds for off in (0, 1, 2)})
+    made = 0
+    for ms in member_seeds:
+        made += _provision_reused_weights(weights_dir, [ms], "ens", dry)
     return made
 
 
@@ -310,8 +308,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit-val", type=int, default=None,
                     help="本机快速验证用：限制验证样本数（透传给 M03）")
     ap.add_argument("--reuse-msp-weights", action="store_true",
-                    help="mcd 权重缺失时，复制最近的 msp 权重并改写 sidecar 的 method 为 mcd"
-                         "（契约 §2.7：mcd 复用 msp 权重；用于打通导出链路）")
+                    help="mcd/ens 权重缺失时，复制最近的 msp 权重并改写 sidecar 的 method"
+                         "（契约 §2.7：mcd 复用 msp 权重；ens 只在无 GPU 时用于打通链路，"
+                         "会产生**无多样性**的退化集成，禁止用于正式结果）")
     args = ap.parse_args(argv)
 
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
@@ -404,9 +403,14 @@ def main(argv: list[str] | None = None) -> int:
                     failures.append(f"train {method} seed={s}")
         log("")
 
-    # ---------------- mcd 权重准备（复用 msp） ----------------
-    if args.reuse_msp_weights and "mcd" in methods and "export" in stages:
-        _provision_mcd_weights(Path(args.weights_dir), seeds, dry)
+    # ---------------- mcd / ens 权重准备（复用 msp） ----------------
+    if args.reuse_msp_weights and "export" in stages:
+        if "mcd" in methods:
+            _provision_mcd_weights(Path(args.weights_dir), seeds, dry)
+        if "ens" in methods:
+            log("  ⚠️ ens 复用 msp 权重会产生**无多样性**的退化集成——仅用于打通链路；")
+            log("     正式结果必须用 train_ens.yaml 分别训练 3 个成员（见 docs\\00 §9.1）。")
+            _provision_ens_weights(Path(args.weights_dir), seeds, dry)
         log("")
 
     # ---------------- M04 导出 ----------------

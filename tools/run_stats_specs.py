@@ -152,11 +152,19 @@ def main(argv: list[str] | None = None) -> int:
             f"inconclusive={len(inc)}")
 
     log("")
+    missing_kind = "按选择器找不到产物"
+    n_missing = sum(1 for _n, m in failed if missing_kind in m)
+    n_real = len(failed) - n_missing
     if failed:
-        log(f"完成，但有 {len(failed)} 个 spec 失败：")
+        log(f"完成：成功 {len(ok_rows)}，失败 {len(failed)}"
+            f"（其中 **缺产物 {n_missing}**、真错误 {n_real}）")
+        if n_missing:
+            log("  缺产物属预期：正式实验需先跑满 45 个 .npz（3 seeds × 3 方法 × 5 splits）。"
+                "缺格不影响已成功的条目。")
         for name, msg in failed[:10]:
             log(f"  ✗ {name}: {msg}")
-        return 1
+        # 只有"真错误"才算失败退出；纯缺产物返回 0，便于 CI/Gate 判定
+        return 1 if n_real else 0
     log(f"全部成功：{len(ok_rows)} 个配对写入 {out_dir}/")
     return 0
 

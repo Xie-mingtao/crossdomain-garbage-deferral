@@ -108,12 +108,29 @@ def _build_metric(name: str, human_acc: float):
 
 
 def _resolve_side(side: dict, spec: dict, runs_dir: Path) -> Path:
+    """把 spec 的一侧解析成 .npz 路径。
+
+    支持三种写法（与 `analysis.report._resolve_run` 保持一致，避免同一仓库两套语义）：
+      1. `{npz: <路径>}`           —— 直接给路径
+      2. `{run_id: <id>}`          —— 直接给产物 id
+      3. `{method: m, seed: s}`    —— **选择器**：按 (method, split, seed) 在 index.csv
+         或 runs_dir 里找。E3（同方法不同 ts 口径对比）必须用这种写法，因为两侧是
+         同一个 run_id、只是 ts_setting 不同；只支持 run_id 会让全部 E3 spec 失败。
+    """
     if "npz" in side:
         p = Path(side["npz"])
     elif "run_id" in side:
         p = runs_dir / f"{side['run_id']}.npz"
+    elif "method" in side and "seed" in side:
+        from analysis.lib.runindex import resolve_run
+        rid = resolve_run(runs_dir, side["method"], spec.get("split", ""), int(side["seed"]))
+        if rid is None:
+            raise MetricsInputError(
+                f"按选择器找不到产物：method={side['method']} seed={side['seed']} "
+                f"split={spec.get('split')}（检查 artifacts/runs/index.csv）")
+        p = runs_dir / f"{rid}.npz"
     else:
-        raise MetricsInputError(f"对比侧必须给出 run_id 或 npz：{side}")
+        raise MetricsInputError(f"对比侧必须给出 run_id / npz / (method+seed)：{side}")
     if not p.exists():
         raise MetricsInputError(f"产物不存在：{p}")
     return p
