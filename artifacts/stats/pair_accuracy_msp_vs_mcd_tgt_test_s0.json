@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "pair_accuracy_msp_vs_mcd_tgt_test_s0",
+  "command": "python -m tools.run_stats",
+  "comparison": {
+    "a": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "c74dca4e65f8-s0",
+      "method": "mcd",
+      "ts_setting": "none"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "accuracy",
+  "metric_description": "accuracy",
+  "n": 718,
+  "point": {
+    "a": 0.13231197771587744,
+    "b": 0.1309192200557103,
+    "delta": -0.0013927576601671376
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": -0.004178272980501413,
+    "ci_high": 0.0,
+    "ci_method": "percentile"
+  },
+  "orientation": "higher_better",
+  "verdict": "not_significant",
+  "verdict_rule": "95% CI of delta excludes 0",
+  "temperature": {
+    "a": null,
+    "b": null
+  },
+  "created_at": "2026-10-04T10:24:47Z"
+}

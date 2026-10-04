@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F1_2_sample_grid_src",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f1 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:08Z",
+  "outputs": [
+    "artifacts\\figures\\F1_2_sample_grid_src.png",
+    "artifacts\\figures\\F1_2_sample_grid_src.pdf"
+  ],
+  "sources": [
+    {
+      "path": "data\\raw\\trashnet\\cardboard\\cardboard194.jpg",
+      "sample_id": "trashnet/cardboard/cardboard194"
+    },
+    {
+      "path": "data\\raw\\trashnet\\cardboard\\cardboard28.jpg",
+      "sample_id": "trashnet/cardboard/cardboard28"
+    },
+    {
+      "path": "data\\raw\\trashnet\\cardboard\\cardboard4.jpg",
+      "sample_id": "trashnet/cardboard/cardboard4"
+    },
+    {
+      "path": "data\\raw\\trashnet\\cardboard\\cardboard321.jpg",
+      "sample_id": "trashnet/cardboard/cardboard321"
+    },
+    {
+      "path": "data\\raw\\trashnet\\glass\\glass103.jpg",
+      "sample_id": "trashnet/glass/glass103"
+    },
+    {
+      "path": "data\\raw\\trashnet\\glass\\glass464.jpg",
+      "sample_id": "trashnet/glass/glass464"
+    },
+    {
+      "path": "data\\raw\\trashnet\\glass\\glass175.jpg",
+      "sample_id": "trashnet/glass/glass175"
+    },
+    {
+      "path": "data\\raw\\trashnet\\glass\\glass391.jpg",
+      "sample_id": "trashnet/glass/glass391"
+    },
+    {
+      "path": "data\\raw\\trashnet\\metal\\metal370.jpg",
+      "sample_id": "trashnet/metal/metal370"
+    },
+    {
+      "path": "data\\raw\\trashnet\\metal\\metal82.jpg",
+      "sample_id": "trashnet/metal/metal82"
+    },
+    {
+      "path": "data\\raw\\trashnet\\metal\\metal305.jpg",
+      "sample_id": "trashnet/metal/metal305"
+    },
+    {
+      "path": "data\\raw\\trashnet\\metal\\metal330.jpg",
+      "sample_id": "trashnet/metal/metal330"
+    },
+    {
+      "path": "data\\raw\\trashnet\\paper\\paper100.jpg",
+      "sample_id": "trashnet/paper/paper100"
+    },
+    {
+      "path": "data\\raw\\trashnet\\paper\\paper535.jpg",
+      "sample_id": "trashnet/paper/paper535"
+    },
+    {
+      "path": "data\\raw\\trashnet\\paper\\paper454.jpg",
+      "sample_id": "trashnet/paper/paper454"
+    },
+    {
+      "path": "data\\raw\\trashnet\\paper\\paper308.jpg",
+      "sample_id": "trashnet/paper/paper308"
+    },
+    {
+      "path": "data\\raw\\trashnet\\plastic\\plastic412.jpg",
+      "sample_id": "trashnet/plastic/plastic412"
+    },
+    {
+      "path": "data\\raw\\trashnet\\plastic\\plastic175.jpg",
+      "sample_id": "trashnet/plastic/plastic175"
+    },
+    {
+      "path": "data\\raw\\trashnet\\plastic\\plastic465.jpg",
+      "sample_id": "trashnet/plastic/plastic465"
+    },
+    {
+      "path": "data\\raw\\trashnet\\plastic\\plastic425.jpg",
+      "sample_id": "trashnet/plastic/plastic425"
+    },
+    {
+      "path": "data\\raw\\trashnet\\trash\\trash132.jpg",
+      "sample_id": "trashnet/trash/trash132"
+    },
+    {
+      "path": "data\\raw\\trashnet\\trash\\trash41.jpg",
+      "sample_id": "trashnet/trash/trash41"
+    },
+    {
+      "path": "data\\raw\\trashnet\\trash\\trash36.jpg",
+      "sample_id": "trashnet/trash/trash36"
+    },
+    {
+      "path": "data\\raw\\trashnet\\trash\\trash108.jpg",
+      "sample_id": "trashnet/trash/trash108"
+    }
+  ],
+  "extra": {
+    "type": "sample_grid",
+    "split": "src_train",
+    "per_class": 4
+  }
+}

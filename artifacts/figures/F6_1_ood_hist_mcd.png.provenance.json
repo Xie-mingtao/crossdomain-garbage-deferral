@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F6_1_ood_hist_mcd",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f6 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:24Z",
+  "outputs": [
+    "artifacts\\figures\\F6_1_ood_hist_mcd.png",
+    "artifacts\\figures\\F6_1_ood_hist_mcd.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "c74dca4e65f8-s0",
+      "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
+      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7",
+      "role": "id"
+    },
+    {
+      "run_id": "219add50abb4-s0",
+      "path": "artifacts\\runs\\219add50abb4-s0.npz",
+      "content_digest": "bb3ab0616ea6109fbfb230c0eafc19098c82b4cf8f6c683ac42096d2e96c530a",
+      "role": "ood"
+    }
+  ],
+  "extra": {
+    "type": "ood_hist",
+    "split": "tgt_test",
+    "n_id": 718,
+    "n_ood": 1165
+  }
+}

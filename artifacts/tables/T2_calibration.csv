@@ -1,0 +1,8 @@
+# command: python -m tools.aggregate_results
+# generated_at: 2026-10-04T10:58:01Z
+# rows: 4
+method,split,ts_setting,ece_15bin,ece_15bin__std,ece_15bin__n_seeds,ece_10quantile,ece_10quantile__std,ece_10quantile__n_seeds,mce_15bin,mce_15bin__std,mce_15bin__n_seeds,nll,nll__std,nll__n_seeds,brier,brier__std,brier__n_seeds,n
+msp,src_test,none,0.545356,,1,0.545356,,1,0.545356,,1,2.670658,,1,1.226222,,1,379
+msp,tgt_test,none,0.605641,,1,0.605641,,1,0.605641,,1,2.869219,,1,1.294794,,1,718
+mcd,src_test,none,0.545435,,1,0.545435,,1,0.545435,,1,2.659667,,1,1.222654,,1,379
+mcd,tgt_test,none,0.604820,,1,0.604820,,1,0.604820,,1,2.859985,,1,1.292194,,1,718

@@ -1,0 +1,477 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-10-04T10:58:01Z",
+  "command": "python -m tools.aggregate_results",
+  "inputs": {
+    "metrics_dir": "artifacts\\metrics",
+    "n_files": 4,
+    "n_rows_raw": 182,
+    "n_rows_used": 182
+  },
+  "filter": {
+    "methods": [
+      "msp",
+      "mcd",
+      "ens"
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "splits": [
+      "src_test",
+      "tgt_test"
+    ],
+    "ts": [
+      "none",
+      "src",
+      "tgt_oracle"
+    ]
+  },
+  "coverage": {
+    "expected": 54,
+    "present": 4,
+    "ratio": 0.0741,
+    "required_expected": 18,
+    "required_present": 4,
+    "required_complete": false,
+    "missing": [
+      {
+        "method": "msp",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "msp",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "msp",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "msp",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "mcd",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "mcd",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "mcd",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "mcd",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "tgt_oracle"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "src"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "tgt_oracle"
+      }
+    ],
+    "n_missing": 50,
+    "missing_required": [
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "msp",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "mcd",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 0,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 1,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "src_test",
+        "ts_setting": "none"
+      },
+      {
+        "method": "ens",
+        "seed": 2,
+        "split": "tgt_test",
+        "ts_setting": "none"
+      }
+    ],
+    "n_missing_required": 14,
+    "methods_seen": [
+      "mcd",
+      "msp"
+    ],
+    "seeds_seen": [
+      0
+    ]
+  },
+  "families": {
+    "msp|src_test|none": {
+      "n_metrics": 44,
+      "max_n": 379,
+      "subsets": [
+        "in6"
+      ]
+    },
+    "msp|tgt_test|none": {
+      "n_metrics": 47,
+      "max_n": 1883,
+      "subsets": [
+        "in6",
+        "ood_vs_in6"
+      ]
+    },
+    "mcd|src_test|none": {
+      "n_metrics": 44,
+      "max_n": 379,
+      "subsets": [
+        "in6"
+      ]
+    },
+    "mcd|tgt_test|none": {
+      "n_metrics": 47,
+      "max_n": 1883,
+      "subsets": [
+        "in6",
+        "ood_vs_in6"
+      ]
+    }
+  },
+  "warnings": [],
+  "notes": [
+    "本工具只聚合不重算；指标唯一计算入口是 analysis.metrics。",
+    "value=null 不参与均值；均值列无定义时留空（docs\\07 §14.1 禁止写 0）。",
+    "显著性判定（配对 bootstrap、CI 是否跨 0）由 analysis.stats 负责，见 configs/stats/*.yaml。",
+    "OOD 拒识的 ID 侧固定 tgt_test（docs\\07 §8.1）；src_test 口径无 OOD 指标。"
+  ],
+  "_table": true
+}

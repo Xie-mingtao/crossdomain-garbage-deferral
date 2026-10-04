@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "command": "python tools/calibrate_serving.py --onnx artifacts\\models\\25d7e8fa2e30-s0.onnx --ts none --split tgt_val,tgt_test --write-config configs\\app.yaml",
+  "onnx": "D:\\wood\\artifacts\\models\\25d7e8fa2e30-s0.onnx",
+  "ts_setting": "none",
+  "T": 1.0,
+  "calibration_split": "tgt_val",
+  "target_defer_rate": 0.1,
+  "target_ood_rate": 0.05,
+  "suggested": {
+    "deferral.threshold": 0.5029430181240133,
+    "deferral.entropy_threshold": 1.608404632208064
+  },
+  "per_split": {
+    "tgt_val": {
+      "n": 717,
+      "accuracy": 0.1506276150627615,
+      "conf_mean": 0.7439887662715865,
+      "conf_min": 0.20535339516145515,
+      "conf_max": 0.9919839985155141,
+      "entropy_mean": 0.8967766718340348,
+      "entropy_min": 0.05953811250400377,
+      "entropy_max": 1.7805248376203324,
+      "defer_rate_at_threshold": 0.100418410041841,
+      "ood_rate_at_threshold": 0.0502092050209205
+    },
+    "tgt_test": {
+      "n": 718,
+      "accuracy": 0.13231197771587744,
+      "conf_mean": 0.7553469308693632,
+      "conf_min": 0.18061971024080695,
+      "conf_max": 0.9947684358335072,
+      "entropy_mean": 0.8697299371038479,
+      "entropy_min": 0.04108155117632482,
+      "entropy_max": 1.7891535922753334,
+      "defer_rate_at_threshold": 0.08774373259052924,
+      "ood_rate_at_threshold": 0.04178272980501393
+    }
+  }
+}

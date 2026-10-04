@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e2__mspvsmcd__src_test__ece_15bin__s0__none",
+  "command": "python -m analysis.stats --spec configs\\stats\\e2__mspvsmcd__src_test__ece_15bin__s0__none.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "fe9d52760c37-s0",
+      "method": "msp",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "80470e44137f-s0",
+      "method": "mcd",
+      "ts_setting": "none"
+    }
+  },
+  "split": "src_test",
+  "subset": "in6",
+  "metric": "ece_15bin",
+  "metric_description": "ECE 15 等宽",
+  "n": 379,
+  "point": {
+    "a": 0.5453556714027616,
+    "b": 0.5454347932602126,
+    "delta": -7.91218574509589e-05
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": -0.006038924767161072,
+    "ci_high": 0.003326536448987688,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "not_significant",
+  "verdict_rule": "差值 95% CI [-0.006039, 0.003327] 跨 0",
+  "temperature": {
+    "a": null,
+    "b": null
+  }
+}

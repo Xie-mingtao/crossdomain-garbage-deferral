@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "created_at": "2026-10-04T10:53:53Z",
+  "methods": {
+    "msp": {
+      "latency_p50_ms": 8.712999988347292,
+      "latency_p95_ms": 11.041589971864594,
+      "latency_mean_ms": 10.893535500508733,
+      "latency_std_ms": 15.16718418208073,
+      "runs": 200,
+      "warmup": 20,
+      "image_size": 224,
+      "model_size_mb": 15.30737018585205,
+      "params_m": 4.057299,
+      "run_id": "8cee83d8b36b-s0",
+      "onnx_path": "D:\\wood\\artifacts\\models\\8cee83d8b36b-s0.onnx",
+      "created_at": "2026-10-04T10:53:36Z"
+    },
+    "mcd": {
+      "latency_p50_ms": 9.078100032638758,
+      "latency_p95_ms": 75.16082003130572,
+      "latency_mean_ms": 15.15440949879121,
+      "latency_std_ms": 24.14309011165903,
+      "runs": 200,
+      "warmup": 20,
+      "image_size": 224,
+      "model_size_mb": 15.30737018585205,
+      "params_m": 4.057299,
+      "run_id": "c74dca4e65f8-s0",
+      "onnx_path": "D:\\wood\\artifacts\\models\\c74dca4e65f8-s0.onnx",
+      "created_at": "2026-10-04T10:53:53Z"
+    }
+  },
+  "runs": {
+    "8cee83d8b36b-s0": {
+      "latency_p50_ms": 8.712999988347292,
+      "latency_p95_ms": 11.041589971864594,
+      "latency_mean_ms": 10.893535500508733,
+      "latency_std_ms": 15.16718418208073,
+      "runs": 200,
+      "warmup": 20,
+      "image_size": 224,
+      "model_size_mb": 15.30737018585205,
+      "params_m": 4.057299,
+      "method": "msp",
+      "run_id": "8cee83d8b36b-s0",
+      "onnx_path": "D:\\wood\\artifacts\\models\\8cee83d8b36b-s0.onnx",
+      "created_at": "2026-10-04T10:53:36Z"
+    },
+    "c74dca4e65f8-s0": {
+      "latency_p50_ms": 9.078100032638758,
+      "latency_p95_ms": 75.16082003130572,
+      "latency_mean_ms": 15.15440949879121,
+      "latency_std_ms": 24.14309011165903,
+      "runs": 200,
+      "warmup": 20,
+      "image_size": 224,
+      "model_size_mb": 15.30737018585205,
+      "params_m": 4.057299,
+      "method": "mcd",
+      "run_id": "c74dca4e65f8-s0",
+      "onnx_path": "D:\\wood\\artifacts\\models\\c74dca4e65f8-s0.onnx",
+      "created_at": "2026-10-04T10:53:53Z"
+    }
+  }
+}

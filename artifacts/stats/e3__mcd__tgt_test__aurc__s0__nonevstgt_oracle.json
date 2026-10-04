@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e3__mcd__tgt_test__aurc__s0__nonevstgt_oracle",
+  "command": "python -m analysis.stats --spec configs\\stats\\e3__mcd__tgt_test__aurc__s0__nonevstgt_oracle.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "c74dca4e65f8-s0",
+      "method": "mcd",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "c74dca4e65f8-s0",
+      "method": "mcd",
+      "ts_setting": "tgt_oracle"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "aurc",
+  "metric_description": "AURC(kept-set)",
+  "n": 718,
+  "point": {
+    "a": 0.8125950614121287,
+    "b": 0.8165485248943849,
+    "delta": -0.003953463482256225
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": -0.007455448466259363,
+    "ci_high": -0.0014965370159033986,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "inconclusive",
+  "verdict_rule": "percentile 与 BCa 的显著性结论不一致（percentile CI [-0.007455, -0.001497]、BCa CI [-0.01094, -0.0002121]）；按 docs\\07 §12.3 不下结论",
+  "temperature": {
+    "a": null,
+    "b": "D:\\wood\\artifacts\\temperatures\\83c9fff29c4d-s0.json"
+  }
+}

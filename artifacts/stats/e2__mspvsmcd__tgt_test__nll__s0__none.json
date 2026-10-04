@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e2__mspvsmcd__tgt_test__nll__s0__none",
+  "command": "python -m analysis.stats --spec configs\\stats\\e2__mspvsmcd__tgt_test__nll__s0__none.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "c74dca4e65f8-s0",
+      "method": "mcd",
+      "ts_setting": "none"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "nll",
+  "metric_description": "NLL",
+  "n": 718,
+  "point": {
+    "a": 2.8692193734872715,
+    "b": 2.859984611008286,
+    "delta": 0.00923476247898547
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": 0.004913218911612271,
+    "ci_high": 0.013660659030964473,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "inconclusive",
+  "verdict_rule": "CI [0.004913, 0.01366] 不跨 0，但 CI 宽=0.008747 > 2×min_effect=0.004617（区间太宽，精度不足）",
+  "temperature": {
+    "a": null,
+    "b": null
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e3__msp__tgt_test__ece_15bin__s0__nonevstgt_oracle",
+  "command": "python -m analysis.stats --spec configs\\stats\\e3__msp__tgt_test__ece_15bin__s0__nonevstgt_oracle.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "tgt_oracle"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "ece_15bin",
+  "metric_description": "ECE 15 等宽",
+  "n": 718,
+  "point": {
+    "a": 0.6056406207038398,
+    "b": 0.03936533966731601,
+    "delta": 0.5662752810365238
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": 0.5542021676239551,
+    "ci_high": 0.5792388648935457,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "significant",
+  "verdict_rule": "CI [0.5542, 0.5792] 不跨 0，且 |delta|=0.5663 ≥ min_effect=0.1416、CI 宽=0.02504 ≤ 2×min_effect=0.2831",
+  "temperature": {
+    "a": null,
+    "b": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json"
+  }
+}

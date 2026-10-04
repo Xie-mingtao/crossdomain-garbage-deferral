@@ -1,0 +1,6 @@
+# command: python -m tools.run_stats
+# generated_at: 2026-10-04T10:26:11Z
+# rows: 1
+# 判据: paired bootstrap, verdict=significant ⇔ 差值 95% CI 不跨 0 (docs\07 §12.1)
+metric,split,seed,subset,ts_setting,a_method,b_method,a_value,b_value,delta,ci_low,ci_high,ci_crosses_zero,orientation,verdict,n,resamples,bootstrap_seed,a_run_id,b_run_id,report_id
+aurc,tgt_test,0,in6,none,msp,random,0.813057,0.876277,-0.063220,-0.100835,-0.028929,False,lower_better,inconclusive,718,1000,12345,8cee83d8b36b-s0,random,pair_aurc_msp_vs_random_tgt_test_s0

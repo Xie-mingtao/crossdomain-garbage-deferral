@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F2_2_reliability_mcd_tgt",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f2 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:16Z",
+  "outputs": [
+    "artifacts\\figures\\F2_2_reliability_mcd_tgt.png",
+    "artifacts\\figures\\F2_2_reliability_mcd_tgt.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "c74dca4e65f8-s0",
+      "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
+      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+    }
+  ],
+  "extra": {
+    "type": "reliability",
+    "split": "tgt_test",
+    "n_bins": 15,
+    "n": 718
+  }
+}

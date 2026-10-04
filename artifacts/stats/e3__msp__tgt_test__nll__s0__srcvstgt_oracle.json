@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e3__msp__tgt_test__nll__s0__srcvstgt_oracle",
+  "command": "python -m analysis.stats --spec configs\\stats\\e3__msp__tgt_test__nll__s0__srcvstgt_oracle.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "src"
+    },
+    "b": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "tgt_oracle"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "nll",
+  "metric_description": "NLL",
+  "n": 718,
+  "point": {
+    "a": 1.7928591684374593,
+    "b": 1.7931494107332877,
+    "delta": -0.00029024229582841343
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": -0.0004933786085239477,
+    "ci_high": -8.490121530721484e-05,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "inconclusive",
+  "verdict_rule": "CI [-0.0004934, -8.49e-05] 不跨 0，但 CI 宽=0.0004085 > 2×min_effect=0.0001451（区间太宽，精度不足）",
+  "temperature": {
+    "a": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json",
+    "b": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json"
+  }
+}

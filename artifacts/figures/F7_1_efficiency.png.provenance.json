@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F7_1_efficiency",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f7 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:26Z",
+  "outputs": [
+    "artifacts\\figures\\F7_1_efficiency.png",
+    "artifacts\\figures\\F7_1_efficiency.pdf"
+  ],
+  "sources": [
+    {
+      "path": "artifacts\\tables\\e7_efficiency.json",
+      "role": "e7_efficiency",
+      "content_digest": "21075dcdb7b005e70e231653a77888765e3815978130c20ce78d206db9e75905"
+    }
+  ],
+  "extra": {
+    "type": "efficiency",
+    "methods": [
+      "mcd",
+      "msp"
+    ],
+    "image_size": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "_warning": "本目录下的所有指标/表格/图表当前均为【链路验证产物】，不是论文结果。",
+  "status": "TOY_SCALE_DO_NOT_CITE",
+  "generated_at": "2026-10-04",
+  "why": [
+    "当前权重由 `--limit-train 300 --limit-val 100` 的短训产生（正式训练应为 1769/379，15 epochs）。",
+    "只跑了 msp 与 mcd 的 seed=0；ens 尚未训练；正式矩阵是 3 seeds × 3 方法 × 5 splits = 45 个 .npz。",
+    "温度 T 由 val 拟合但样本不足，数值不可作为校准结论。"
+  ],
+  "what_is_valid": [
+    "链路正确性：C1–C12 全部跑通，产物通过 V1–V11 校验。",
+    "各工具的接口与产物结构（表格列名、provenance 字段、manifest 字段）。",
+    "跨域退化的**方向**（src_test 明显优于 tgt_test），但幅度不可引用。"
+  ],
+  "how_to_replace": [
+    "1) 在 GPU 上跑满正式矩阵：python -m tools.run_pipeline --methods msp,mcd,ens --seeds 0,1,2",
+    "2) 重出全部素材：python -m tools.make_all",
+    "3) 删除本文件，并在 CHANGELOG 记录『正式结果已就位』。"
+  ],
+  "toy_scale_numbers_for_reference_only": {
+    "src_test_accuracy": 0.8179,
+    "tgt_test_accuracy": 0.4164,
+    "note": "这两个数只用于确认链路能产出『同域优于跨域』的合理方向；幅度不可写进论文。"
+  }
+}

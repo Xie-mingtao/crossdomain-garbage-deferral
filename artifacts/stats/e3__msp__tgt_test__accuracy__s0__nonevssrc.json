@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e3__msp__tgt_test__accuracy__s0__nonevssrc",
+  "command": "python -m analysis.stats --spec configs\\stats\\e3__msp__tgt_test__accuracy__s0__nonevssrc.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "src"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "accuracy",
+  "metric_description": "accuracy",
+  "n": 718,
+  "point": {
+    "a": 0.13231197771587744,
+    "b": 0.13231197771587744,
+    "delta": 0.0
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "ci_method": "percentile"
+  },
+  "orientation": "higher_better",
+  "verdict": "not_significant",
+  "verdict_rule": "差值 95% CI [0, 0] 跨 0",
+  "temperature": {
+    "a": null,
+    "b": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F6_2_ood_roc",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f6 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:25Z",
+  "outputs": [
+    "artifacts\\figures\\F6_2_ood_roc.png",
+    "artifacts\\figures\\F6_2_ood_roc.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "8cee83d8b36b-s0",
+      "path": "artifacts\\runs\\8cee83d8b36b-s0.npz",
+      "content_digest": "806d395bff9860f8bd3a18a94e76f9531d38c4a130fecf3f8bb7b71cba601c5f",
+      "role": "id"
+    },
+    {
+      "run_id": "cda5a9e74a98-s0",
+      "path": "artifacts\\runs\\cda5a9e74a98-s0.npz",
+      "content_digest": "f175e4f2dcf23f58c0d7e18d19d27ad1ec180140ed98404730511e0ada846da2",
+      "role": "ood"
+    },
+    {
+      "run_id": "c74dca4e65f8-s0",
+      "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
+      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7",
+      "role": "id"
+    },
+    {
+      "run_id": "219add50abb4-s0",
+      "path": "artifacts\\runs\\219add50abb4-s0.npz",
+      "content_digest": "bb3ab0616ea6109fbfb230c0eafc19098c82b4cf8f6c683ac42096d2e96c530a",
+      "role": "ood"
+    }
+  ],
+  "extra": {
+    "type": "ood_roc",
+    "split": "tgt_test",
+    "n_id": 718,
+    "n_ood": 1165,
+    "missing_entries": [
+      "ens/s0(none): ReportInputError"
+    ],
+    "n_missing": 1,
+    "missing_ood_entries": [
+      "ens/s0(none): ReportInputError"
+    ]
+  }
+}

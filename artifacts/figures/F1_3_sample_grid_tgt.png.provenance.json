@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F1_3_sample_grid_tgt",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f1 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:12Z",
+  "outputs": [
+    "artifacts\\figures\\F1_3_sample_grid_tgt.png",
+    "artifacts\\figures\\F1_3_sample_grid_tgt.pdf"
+  ],
+  "sources": [
+    {
+      "path": "data\\raw\\realwaste\\Cardboard\\Cardboard_227.jpg",
+      "sample_id": "realwaste/Cardboard/Cardboard_227"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Cardboard\\Cardboard_329.jpg",
+      "sample_id": "realwaste/Cardboard/Cardboard_329"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Cardboard\\Cardboard_436.jpg",
+      "sample_id": "realwaste/Cardboard/Cardboard_436"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Cardboard\\Cardboard_373.jpg",
+      "sample_id": "realwaste/Cardboard/Cardboard_373"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Glass\\Glass_100.jpg",
+      "sample_id": "realwaste/Glass/Glass_100"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Glass\\Glass_409.jpg",
+      "sample_id": "realwaste/Glass/Glass_409"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Glass\\Glass_156.jpg",
+      "sample_id": "realwaste/Glass/Glass_156"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Glass\\Glass_343.jpg",
+      "sample_id": "realwaste/Glass/Glass_343"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Metal\\Metal_606.jpg",
+      "sample_id": "realwaste/Metal/Metal_606"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Metal\\Metal_770.jpg",
+      "sample_id": "realwaste/Metal/Metal_770"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Metal\\Metal_474.jpg",
+      "sample_id": "realwaste/Metal/Metal_474"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Metal\\Metal_534.jpg",
+      "sample_id": "realwaste/Metal/Metal_534"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Paper\\Paper_10.jpg",
+      "sample_id": "realwaste/Paper/Paper_10"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Paper\\Paper_421.jpg",
+      "sample_id": "realwaste/Paper/Paper_421"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Paper\\Paper_354.jpg",
+      "sample_id": "realwaste/Paper/Paper_354"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Paper\\Paper_245.jpg",
+      "sample_id": "realwaste/Paper/Paper_245"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Plastic\\Plastic_712.jpg",
+      "sample_id": "realwaste/Plastic/Plastic_712"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Plastic\\Plastic_285.jpg",
+      "sample_id": "realwaste/Plastic/Plastic_285"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Plastic\\Plastic_813.jpg",
+      "sample_id": "realwaste/Plastic/Plastic_813"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Plastic\\Plastic_723.jpg",
+      "sample_id": "realwaste/Plastic/Plastic_723"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Miscellaneous Trash\\Miscellaneous Trash_222.jpg",
+      "sample_id": "realwaste/Miscellaneous Trash/Miscellaneous Trash_222"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Miscellaneous Trash\\Miscellaneous Trash_328.jpg",
+      "sample_id": "realwaste/Miscellaneous Trash/Miscellaneous Trash_328"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Miscellaneous Trash\\Miscellaneous Trash_32.jpg",
+      "sample_id": "realwaste/Miscellaneous Trash/Miscellaneous Trash_32"
+    },
+    {
+      "path": "data\\raw\\realwaste\\Miscellaneous Trash\\Miscellaneous Trash_14.jpg",
+      "sample_id": "realwaste/Miscellaneous Trash/Miscellaneous Trash_14"
+    }
+  ],
+  "extra": {
+    "type": "sample_grid",
+    "split": "tgt_test",
+    "per_class": 4
+  }
+}

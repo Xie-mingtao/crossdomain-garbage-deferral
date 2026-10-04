@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F1_1_class_dist",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f1 --seeds 0,1,2",
+  "code_commit": "90dc866+dirty",
+  "created_at": "2026-10-04T10:58:06Z",
+  "outputs": [
+    "artifacts\\figures\\F1_1_class_dist.png",
+    "artifacts\\figures\\F1_1_class_dist.pdf"
+  ],
+  "sources": [
+    {
+      "path": "data\\splits\\samples.csv",
+      "role": "samples_csv"
+    }
+  ],
+  "extra": {
+    "type": "class_dist",
+    "n_total": 5127,
+    "splits": [
+      "src_train",
+      "src_val",
+      "src_test",
+      "tgt_val",
+      "tgt_test",
+      "ood_test"
+    ]
+  }
+}

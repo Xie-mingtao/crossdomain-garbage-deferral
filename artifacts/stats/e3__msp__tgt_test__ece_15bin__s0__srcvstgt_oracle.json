@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e3__msp__tgt_test__ece_15bin__s0__srcvstgt_oracle",
+  "command": "python -m analysis.stats --spec configs\\stats\\e3__msp__tgt_test__ece_15bin__s0__srcvstgt_oracle.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "src"
+    },
+    "b": {
+      "run_id": "8cee83d8b36b-s0",
+      "method": "msp",
+      "ts_setting": "tgt_oracle"
+    }
+  },
+  "split": "tgt_test",
+  "subset": "in6",
+  "metric": "ece_15bin",
+  "metric_description": "ECE 15 等宽",
+  "n": 718,
+  "point": {
+    "a": 0.03836895831810036,
+    "b": 0.03936533966731601,
+    "delta": -0.000996381349215647
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": -0.0010236240447309892,
+    "ci_high": -0.0009698187627521094,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "inconclusive",
+  "verdict_rule": "percentile 与 BCa 的显著性结论不一致（percentile CI [-0.001024, -0.0009698]、BCa CI [-0.001038, 0.001025]）；按 docs\\07 §12.3 不下结论",
+  "temperature": {
+    "a": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json",
+    "b": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json"
+  }
+}

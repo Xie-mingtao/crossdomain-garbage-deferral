@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "report_id": "e3__msp__src_test__nll__s0__nonevssrc",
+  "command": "python -m analysis.stats --spec configs\\stats\\e3__msp__src_test__nll__s0__nonevssrc.yaml",
+  "comparison": {
+    "a": {
+      "run_id": "fe9d52760c37-s0",
+      "method": "msp",
+      "ts_setting": "none"
+    },
+    "b": {
+      "run_id": "fe9d52760c37-s0",
+      "method": "msp",
+      "ts_setting": "src"
+    }
+  },
+  "split": "src_test",
+  "subset": "in6",
+  "metric": "nll",
+  "metric_description": "NLL",
+  "n": 379,
+  "point": {
+    "a": 2.670658430375076,
+    "b": 1.791954359275518,
+    "delta": 0.878704071099558
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 12345,
+    "paired": true,
+    "ci_low": 0.7568595684468782,
+    "ci_high": 1.0031983166772263,
+    "ci_method": "percentile"
+  },
+  "orientation": "lower_better",
+  "verdict": "significant",
+  "verdict_rule": "CI [0.7569, 1.003] 不跨 0，且 |delta|=0.8787 ≥ min_effect=0.2197、CI 宽=0.2463 ≤ 2×min_effect=0.4394",
+  "temperature": {
+    "a": null,
+    "b": "D:\\wood\\artifacts\\temperatures\\25d7e8fa2e30-s0.json"
+  }
+}
