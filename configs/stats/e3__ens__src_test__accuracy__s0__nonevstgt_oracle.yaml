@@ -1,0 +1,12 @@
+# 本文件由 tools/make_stats_specs.py 生成，请勿手工编辑
+# 用途：E3 校准增益：ens 的 none vs tgt_oracle（src_test）
+# 重生成：python tools/make_stats_specs.py
+
+report_id: e3__ens__src_test__accuracy__s0__nonevstgt_oracle
+split: src_test
+subset: in6
+metric: accuracy
+a: {method: ens, seed: 0, ts_setting: none}
+b: {method: ens, seed: 0, ts_setting: tgt_oracle}
+resamples: 1000
+seed: 12345

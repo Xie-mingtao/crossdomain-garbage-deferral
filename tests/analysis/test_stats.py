@@ -83,6 +83,58 @@ class TestInconclusive:
         assert res["verdict"] == "significant"
 
 
+class TestVerdictRuleText:
+    """`verdict_rule` 必须**如实描述本次判定**。
+
+    回归背景：它曾是硬编码的 "95% CI of delta excludes 0"，于是当 CI 明明不跨 0
+    却被判 inconclusive（区间太宽）时，产物里 rule 与 verdict 自相矛盾——
+    评审看到会误判为实现缺陷。现改为按分支生成，并附 `min_effect`。
+    """
+
+    def _res(self, a, b, **kw):
+        return paired_bootstrap(accuracy, *_mk(a, b), n_resamples=300,
+                               seed=BOOTSTRAP_SEED, **kw)
+
+    def test_not_significant_rule_mentions_crossing_zero(self):
+        rng = np.random.default_rng(11)
+        n = 300
+        a = (rng.random(n) < 0.6).astype(float)
+        b = (rng.random(n) < 0.6).astype(float)
+        res = self._res(a, b)
+        assert res["verdict"] == "not_significant"
+        assert "跨 0" in res["verdict_rule"]
+        assert "excludes 0" not in res["verdict_rule"]
+
+    def test_inconclusive_rule_explains_the_real_reason(self):
+        """inconclusive 时 rule 必须说明是"区间太宽"或"效应太弱"，而不是说 CI 不跨 0 就完事。"""
+        rng = np.random.default_rng(12)
+        n = 300
+        a = (rng.random(n) < 0.6).astype(float)
+        b = (rng.random(n) < 0.6).astype(float)
+        res = self._res(a, b, min_effect=1e9)   # 强制"效应太弱"
+        assert res["verdict"] == "inconclusive"
+        assert "效应量太弱" in res["verdict_rule"]
+        assert "excludes 0" not in res["verdict_rule"]
+
+    def test_significant_rule_states_the_numbers(self):
+        rng = np.random.default_rng(0)
+        n = 2000
+        a = (rng.random(n) < 0.60).astype(float)
+        b = a.copy()
+        b[a == 0.0] = 1.0
+        res = paired_bootstrap(accuracy, *_mk(a, b), n_resamples=400, seed=BOOTSTRAP_SEED)
+        assert res["verdict"] == "significant"
+        assert "不跨 0" in res["verdict_rule"]
+        assert "min_effect" in res["verdict_rule"]
+
+    def test_min_effect_is_reported(self):
+        rng = np.random.default_rng(13)
+        n = 100
+        res = self._res((rng.random(n) < 0.5).astype(float),
+                        (rng.random(n) < 0.5).astype(float), min_effect=0.07)
+        assert res["min_effect"] == pytest.approx(0.07)
+
+
 class TestOrientation:
     def test_lower_better_flips_sign(self):
         """docs\\07 §12.2：越小越好的指标，delta = A - B。"""

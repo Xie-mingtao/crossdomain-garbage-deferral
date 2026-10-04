@@ -67,32 +67,49 @@ def paired_bootstrap(metric_fn, a: dict, b: dict, n_resamples: int = BOOTSTRAP_R
     ci_bca = _bca(deltas, point_a, point_b, _delta, n, alpha)
     use_bca = abs(g1) > bca_threshold and ci_bca is not None
 
+    delta_point = _delta(point_a, point_b)
     if lo <= 0.0 <= hi:
         verdict = "not_significant"
+        rule = f"差值 95% CI [{lo:.4g}, {hi:.4g}] 跨 0"
     else:
         width = hi - lo
         # 效应量与精度都太弱 -> 不下方向性结论（docs\\07 §12.1 的 inconclusive 情形）
-        if abs(_delta(point_a, point_b)) < min_effect or width > 2.0 * min_effect:
+        if abs(delta_point) < min_effect:
             verdict = "inconclusive"
+            rule = (f"CI [{lo:.4g}, {hi:.4g}] 不跨 0，但 |delta|={abs(delta_point):.4g} "
+                    f"< min_effect={min_effect:.4g}（效应量太弱）")
+        elif width > 2.0 * min_effect:
+            verdict = "inconclusive"
+            rule = (f"CI [{lo:.4g}, {hi:.4g}] 不跨 0，但 CI 宽={width:.4g} "
+                    f"> 2×min_effect={2.0 * min_effect:.4g}（区间太宽，精度不足）")
         else:
             verdict = "significant"
+            rule = (f"CI [{lo:.4g}, {hi:.4g}] 不跨 0，且 |delta|={abs(delta_point):.4g} "
+                    f"≥ min_effect={min_effect:.4g}、CI 宽={width:.4g} ≤ "
+                    f"2×min_effect={2.0 * min_effect:.4g}")
     if use_bca:
         blo, bhi = ci_bca
         b_significant = not (blo <= 0.0 <= bhi)
         p_significant = verdict == "significant"
         if b_significant != p_significant:
             verdict = "inconclusive"  # docs\\07 §12.3：不允许挑更好看的那个
+            rule = (f"percentile 与 BCa 的显著性结论不一致"
+                    f"（percentile CI [{lo:.4g}, {hi:.4g}]、BCa CI [{blo:.4g}, {bhi:.4g}]）；"
+                    f"按 docs\\07 §12.3 不下结论")
 
     out = {
-        "point": {"a": point_a, "b": point_b, "delta": _delta(point_a, point_b)},
+        "point": {"a": point_a, "b": point_b, "delta": delta_point},
         "bootstrap": {
             "resamples": int(n_resamples), "seed": int(seed), "paired": True,
             "ci_low": lo, "ci_high": hi, "ci_method": "percentile",
             "skewness": g1,
         },
         "orientation": orientation,
+        "min_effect": float(min_effect),
         "verdict": verdict,
-        "verdict_rule": "95% CI of delta excludes 0",
+        # 如实描述本次判定的依据（不能写死成"CI excludes 0"——那样在
+        # inconclusive 时与结论自相矛盾，评审会误判为实现缺陷）。
+        "verdict_rule": rule,
     }
     if ci_bca is not None:
         out["bootstrap"]["ci_bca"] = {"ci_low": float(ci_bca[0]), "ci_high": float(ci_bca[1])}

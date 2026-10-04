@@ -1,0 +1,12 @@
+# 本文件由 tools/make_stats_specs.py 生成，请勿手工编辑
+# 用途：E3 校准增益：mcd 的 none vs src（src_test）
+# 重生成：python tools/make_stats_specs.py
+
+report_id: e3__mcd__src_test__accuracy__s0__nonevssrc
+split: src_test
+subset: in6
+metric: accuracy
+a: {method: mcd, seed: 0, ts_setting: none}
+b: {method: mcd, seed: 0, ts_setting: src}
+resamples: 1000
+seed: 12345

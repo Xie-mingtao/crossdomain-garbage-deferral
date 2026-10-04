@@ -1,0 +1,12 @@
+# 本文件由 tools/make_stats_specs.py 生成，请勿手工编辑
+# 用途：E2 方法对比：mcd vs ens（tgt_test, ts=none）
+# 重生成：python tools/make_stats_specs.py
+
+report_id: e2__mcdvsens__tgt_test__accuracy__s1__none
+split: tgt_test
+subset: in6
+metric: accuracy
+a: {method: mcd, seed: 1, ts_setting: none}
+b: {method: ens, seed: 1, ts_setting: none}
+resamples: 1000
+seed: 12345

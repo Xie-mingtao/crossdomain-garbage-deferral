@@ -1,0 +1,12 @@
+# 本文件由 tools/make_stats_specs.py 生成，请勿手工编辑
+# 用途：E2 方法对比：msp vs ens（src_test, ts=none）
+# 重生成：python tools/make_stats_specs.py
+
+report_id: e2__mspvsens__src_test__aurc__s0__none
+split: src_test
+subset: in6
+metric: aurc
+a: {method: msp, seed: 0, ts_setting: none}
+b: {method: ens, seed: 0, ts_setting: none}
+resamples: 1000
+seed: 12345

@@ -60,21 +60,56 @@ $env:PYTHONIOENCODING = 'utf-8'   # 否则打印中文会 UnicodeEncodeError
 > `mcd` **复用 msp 权重、不单独训练**（契约 T7）；OOD 拒识只在 `tgt_test` 口径产出
 > （ID 侧固定 `tgt_test`，docs\07 §8.1），`src_test` 下的 OOD 行会被剔除并留痕。
 
+- **结果汇总**（metrics → 论文级表格 T1–T6）：
+
+```powershell
+& $CONDA run -n wood python -m tools.aggregate_results
+# 产出 artifacts/tables/{METRICS_LONG,T1_main,T2_calibration,T3_selective,T6_ood}.csv
+#      + SUMMARY.json（覆盖度体检）+ INDEX.md
+```
+
+- **配对 bootstrap 统计检验**（E2/E3 的完整矩阵）：
+
+```powershell
+# ① 生成 spec（E2: 3 方法两两比；E3: none/src/tgt_oracle 三口径两两比）
+& $CONDA run -n wood python -m tools.make_stats_specs                 # 288 个
+& $CONDA run -n wood python -m tools.make_stats_specs --list          # 只看会生成什么
+& $CONDA run -n wood python -m tools.make_stats_specs --clean         # 删除生成的（不碰手写的）
+
+# ② 批量执行 spec → artifacts/stats/*.json + artifacts/tables/T4_stats_specs.csv
+& $CONDA run -n wood python -m tools.run_stats_specs --pattern 'e2__*'
+& $CONDA run -n wood python -m tools.run_stats_specs
+
+# ③ 或不做 spec，直接按 (指标, 方法对, seed) 现场跑
+& $CONDA run -n wood python -m tools.run_stats --random-baseline
+```
+
+> 判据统一为 docs\07 §12.1：`paired=true`，`verdict=significant` ⇔ 差值 95% CI 不跨 0；
+> CI 宽度 > 0.5×|点估计| → `inconclusive`。三处入口都调用 `analysis.stats` 的**同一套**实现。
+
 - 测试：
 
 ```powershell
 & $CONDA run -n wood python -m pytest tests -q
 ```
 
+> `pytest.ini` 固定 `--basetemp=.pytest_tmp`：系统临时目录下可能残留权限异常的
+> `pytest-of-<user>` 目录，会让 `tmp_path` 在 setup 阶段就 `WinError 5`（本机踩到过）。
+
 > 真实训练在 Colab / Kaggle 完成（数据与权重不进仓库）；本仓库保留代码、文档与可复现实验记录。
 
 ## 当前状态（2026-10-04）
 
-- 工程链路 M01–M13 + 应用层完成；**220 用例全绿**（220 = 212 + `tests/tools/test_run_pipeline.py` 新增 8）
+- 工程链路 M01–M13 + 应用层完成；**232 用例全绿**
+  （232 = 212 → +8 `test_run_pipeline` → +12 `test_aggregate_results`）
 - **数据层已闭环**（2026-10-03）：TrashNet 2527 + RealWaste 4752（含 OOD 1165）与官方计数一致；C1 `data.prepare` / C2 `data.validate` 退 0、D1–D10 全 PASS；划分产物已入库（`data/splits/`）——详见 `docs/18_数据就位审计报告.md` §7
 - **M03 训练已实测**（2026-10-03，Colab T4）：1769 训练 / 379 验证，8 epochs 早停，**107 秒**，best val acc 0.9314；`docs\00 §8.3` 已据此从 10–17 h 下调到 5–10 h
 - **端到端编排器已跑通**（2026-10-04）：`tools/run_pipeline.py` 串起 M03→M04→M06→M07，本机真实数据全链路退 0
-- 下一步：在 Kaggle 跑 M04 全量 5-split 导出（`docs\21`）→ 全矩阵 45 run → 温度/指标/E1–E7 → 论文图表
+- **结果汇总与统计入口已就位**（2026-10-04）：`tools/aggregate_results.py`（T1–T6 + 覆盖度体检）、
+  `tools/make_stats_specs.py` + `tools/run_stats_specs.py`（288 个 E2/E3 spec 的生成与批量执行）、
+  `tools/run_stats.py`（含随机基线）
+- 下一步：在 Kaggle 跑 M04 全量 5-split 导出（`docs\21`）→
+  `make_stats_specs` → `run_stats_specs` → `aggregate_results` → 论文图表
 
 ## 已知问题（待 Codex 定契约口径）
 

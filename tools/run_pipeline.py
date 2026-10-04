@@ -47,7 +47,11 @@ from pathlib import Path
 
 SPLIT_NAMES = ["src_train", "src_val", "src_test", "tgt_val", "tgt_test", "ood_test"]
 SPLIT_ID = {n: i for i, n in enumerate(SPLIT_NAMES)}
-ALL_SPLITS = ["src_val", "tgt_val", "src_test", "tgt_test", "ood_test"]
+# 默认导出顺序：**重的先做**。`ood_test` 有 1165 个样本，`mcd` 还要 T=10 次前向，
+# 在 CPU 上是单次最贵的一步；排在最后会把后续的温度/指标阶段全部卡住
+# （本机 2026-10-04 实际踩到：ood_test 跑了 10 分钟仍未完成）。
+# 先导 heaviest 的，再来轻的，断点续跑时损失最小。
+ALL_SPLITS = ["ood_test", "tgt_test", "tgt_val", "src_test", "src_val"]
 METHODS = ["msp", "mcd", "ens"]
 STAGES = ["train", "export", "temperature", "metrics"]
 
@@ -441,7 +445,13 @@ def main(argv: list[str] | None = None) -> int:
         missing = [f"{m}/s{s}/{sp}" for (m, s), d in have.items() for sp, rid in d.items() if rid is None]
         if missing:
             log(f"  ⚠️ 本次运行缺少 {len(missing)} 个产物：{missing[:6]}{' …' if len(missing) > 6 else ''}")
-            log("     后续温度/指标阶段会跳过这些组合")
+            if not produces:
+                log("     提示：本次只跑了消费型阶段（temperature/metrics），而 run_id 解析被")
+                log("     「本次运行起点」过滤掉了之前生成的产物。若产物是本日更早生成的，请用：")
+                log("       --since <UTC 时间，如 2026-10-04T00:00:00Z>")
+                log("     或先跑 --rebuild-index 刷新 index.csv。")
+            else:
+                log("     后续温度/指标阶段会跳过这些组合")
         else:
             log(f"  ✓ 本次运行的 {len(splits)} 个产物已就位")
 
