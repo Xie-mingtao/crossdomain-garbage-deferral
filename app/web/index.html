@@ -51,9 +51,10 @@
 <body>
 <header>
   <h1>跨域图像识别 · 过度自信与选择性弃权演示（研究原型）</h1>
-  <p>上传一张图片，查看：预测类别 / 原始置信度 vs 温度校准置信度 / 不确定性分数 / 是否转人工复核。</p>
+  <p>上传一张图片，查看：预测类别 / 投放引导 / 原始置信度 vs 温度校准置信度 / 不确定性分数 / 是否转人工复核。</p>
 </header>
-<div class="banner">研究原型：仅用于论文实验与答辩演示，不作为实际投放指导；类别集合固定为 TrashNet 六类。</div>
+<div class="banner">研究原型：仅用于论文实验与答辩演示。<b>「投放引导」是 TrashNet 六类到「可回收物 / 其他垃圾」的示意映射，不构成实际投放依据</b>；实际投放请以所在地分类标准为准。类别集合固定为 TrashNet 六类。</div>
+<div id="tswarn" class="banner" style="display:none;border-color:#8a2f2f;background:#2a1414;color:#f8b4b4;margin-top:6px"></div>
 
 <main>
   <section class="card">
@@ -78,6 +79,13 @@
     <div id="result" style="display:none">
       <div class="row"><span class="k">预测类别</span>
         <span class="v"><span class="bignum" id="cls">–</span> <span id="clsEn" class="muted"></span></span></div>
+      <div class="row" style="display:block">
+        <span class="k">投放引导（示意映射）</span>
+        <span class="v" style="display:block;text-align:left;margin-top:4px">
+          <span id="bin" class="tag">–</span>
+          <span id="binTip" class="muted" style="display:block;margin-top:4px;line-height:1.5"></span>
+        </span>
+      </div>
       <div class="row"><span class="k">弃权决策</span><span class="v"><span id="decision" class="tag">–</span></span></div>
       <div class="row"><span class="k">决策原因</span><span class="v" id="reason">–</span></div>
       <div class="row" style="display:block">
@@ -105,6 +113,17 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const CN = { cardboard:"纸板", glass:"玻璃", metal:"金属", paper:"纸张", plastic:"塑料", trash:"其他垃圾" };
+
+// 投放引导：TrashNet 六类 -> 中国「四分类」示意映射（仅前端展示层，不参与 /predict 契约）
+const BIN = {
+  cardboard: { bin:"可回收物", tip:"纸板 / 纸箱：压平后投放，去除胶带与填充物。" },
+  glass:     { bin:"可回收物", tip:"玻璃：清空内容物后轻放；碎玻璃请包裹并按当地要求投放。" },
+  metal:     { bin:"可回收物", tip:"金属：清空残留物后投放。" },
+  paper:     { bin:"可回收物", tip:"纸张：保持干燥洁净；被油污污染时按其他垃圾处理。" },
+  plastic:   { bin:"可回收物", tip:"塑料：清空内容物；是否清洗按当地要求。" },
+  trash:     { bin:"其他垃圾", tip:"其他垃圾：不属于可回收物 / 有害垃圾 / 厨余垃圾的残余物。" },
+};
+const TS_NOTE = "温度由目标域验证集拟合（oracle 上界），仅用于演示「原始 vs 校准」的差异，不是可部署配置；部署口径为 ts_setting=none、T=1。";
 let currentFile = null;
 let cardData = null;
 
@@ -177,6 +196,37 @@ function render(j) {
     ? "未回填（E5 实验后）" : d.estimated_review_budget_used_pct + "%";
   $("timing").textContent = `${t.preprocess_ms.toFixed(1)} / ${t.inference_ms.toFixed(1)} / ${t.total_ms.toFixed(1)}`;
   $("json").textContent = JSON.stringify(j, null, 2);
+  renderGuide(p, d, unknown);
+  renderTsWarn(j);
+}
+
+function renderGuide(p, d, unknown) {
+  const el = $("bin"), tip = $("binTip");
+  const g = unknown ? null : BIN[p.class_name];
+  if (!g) {
+    el.textContent = "无法判定";
+    el.className = "tag unknown";
+    tip.textContent = "预测熵高于 OOD 阈值（拒识）：不给出类别，也不给出投放建议，请人工判定。";
+    return;
+  }
+  if (d.decision === "defer") {
+    el.textContent = g.bin + "（建议人工确认）";
+    el.className = "tag defer";
+    tip.textContent = g.tip + " 本次判定为「转人工复核」：请确认类别后再投放。";
+  } else {
+    el.textContent = g.bin;
+    el.className = "tag accept";
+    tip.textContent = g.tip;
+  }
+}
+
+function renderTsWarn(j) {
+  const el = $("tswarn");
+  const T = (j.model && j.model.T) || 1;
+  const ts = (j.model && j.model.ts_setting) || "none";
+  if (ts === "none" && Math.abs(T - 1) < 1e-12) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.textContent = "注意：本服务以 ts_setting=" + ts + "、T=" + T.toFixed(4) + " 运行——" + TS_NOTE;
 }
 
 loadCard();

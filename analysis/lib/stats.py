@@ -31,8 +31,14 @@ def paired_bootstrap(metric_fn, a: dict, b: dict, n_resamples: int = BOOTSTRAP_R
     orientation : "higher_better" | "lower_better"
         delta 符号约定见 docs\\07 §12.2：higher_better -> B-A；lower_better -> A-B。
     min_effect : float
-        "最小有意义效应量"（指标单位制）。CI 宽度超过它即判 `inconclusive`
-        （区间太宽、不足以支持方向性结论）。
+        "最小有意义效应量"（指标单位制）。|delta| 小于它、或 CI 宽度超过 2×它，即判
+        `inconclusive`（效应太弱 / 区间太宽，不足以支持方向性结论）。
+
+        注意（2026-10-05 澄清，裁定 D-3）：**产物路径总是显式传入**
+        `min_effect = 0.25 × |delta|`（analysis\\stats.py、tools\\run_stats.py），此时
+        `CI 宽 > 2×min_effect` 等价于 docs\\07 §12.1 的 `CI 宽 > 0.5×|点估计|`，且
+        `|delta| < min_effect` 分支不可能触发。签名上的默认值 0.05 只是**无调用方传参
+        时的兜底**，不是产物口径。
 
     返回
     ----
