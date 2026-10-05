@@ -14,7 +14,9 @@
 
 ## 就位步骤
 
-1. 从 Kaggle 下载 12 类数据集，解压到 `data4/raw/garbage12/`，使每个细类一个子目录：
+1. 从 Kaggle 下载 12 类数据集，再解压到 `data4/raw/garbage12/`，使每个细类一个子目录：
+   （推荐直接用工具：`python tools/fetch_garbage12.py --zip <zip路径>` 或 `--api`，
+   它会自动去掉内层 `garbage_classification/`、跳过 macOS 垃圾并校验 12 类；详见 `docs\16` §1.4）
    `battery/ biological/ brown-glass/ cardboard/ clothes/ green-glass/
     metal/ paper/ plastic/ shoes/ trash/ white-glass/`
 2. 核对计数与官方一致后，回填 `data4/splits/data_sources4.json` 的 `url / license_zh /
