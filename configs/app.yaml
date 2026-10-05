@@ -37,6 +37,7 @@ classifier4:
   tau_entropy: 1.20                 # entropy4（ln4 约 1.386）> 它 -> 需要人工复核
   memory_accept_cos: 0.90           # 原型记忆最近邻 >= 它 -> 采用记忆标签
   memory_hint_cos: 0.95             # 未弃权但记忆强烈不一致 -> 附提示 chip
+  memory_margin: 0.02               # D-17 二级守卫：(cos1 - cos2) < 它 -> 视为"与次近邻过近"，不采信记忆（退化画像保护）
   calibrated: false                 # 标定后改 true（模型卡会如实标注）
   review_dir: artifacts/review      # 含用户上传图，已 gitignore
   # ---- 细粒度（D-12）：12 细类附录头，回答「具体是什么东西」；权重缺失时 fine=null ----
