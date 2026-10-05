@@ -477,52 +477,69 @@ def compute_metrics(run_id: str, ts_setting: str = "none",
                           resamples, bs_seed, u_raw, u, correct))
 
     # ---------- OOD 拒识（E6；ID 侧固定为 tgt_test，docs\\07 §8.1） ----------
+    #
+    # ⚠️ 口径守卫（裁定 D-2，2026-10-05）：**只有在算 `tgt_test` 的指标时才输出
+    # `ood_vs_in6` 行**。原因是 `docs\07 §8.1` 把 ID 侧定义为"tgt_test 中 labels>=0 的
+    # 样本"、§8.3 定义为"tgt_test 的 ID 部分 + ood_test"，**源域口径没有定义**。
+    #
+    # 早期实现在任何 split 上都去反查 tgt_test/ood_test 并照算不误，于是
+    # `--run-id <src_val 的 run>` 会产出 3 行 `split=src_val / subset=ood_vs_in6`
+    # 的越界产物（实测 n=1883，即 tgt_test 的 ID 部分 + ood_test，
+    # 却挂在 src_val 名下）。聚合层虽会过滤，但**产物层留着就是错的**。
     ood_rows: list[dict] = []
-    try:
-        id_scores = id_lab = ood_scores = None
-        tgt_test_npz = npz if sid == SPLIT_NAMES.index("tgt_test") else _find_index_run(
-            method, seed, "tgt_test", Path(index_path), runs_dir)
-        ood_npz_path: Path | None = None
-        if ood_npz is not None:
-            ood_npz_path = Path(ood_npz)
-        elif ood_run_id:
-            ood_npz_path = runs_dir / f"{ood_run_id}.npz"
-        elif sid == SPLIT_NAMES.index("ood_test"):
-            ood_npz_path = npz
-        else:
-            ood_npz_path = _find_index_run(method, seed, "ood_test", Path(index_path), runs_dir)
-        if tgt_test_npz is not None and ood_npz_path is not None and Path(ood_npz_path).exists():
-            d_id = _read_npz(Path(tgt_test_npz))
-            d_ood = _read_npz(Path(ood_npz_path))
-            # E6 用**统一**的 `1 - max_c p`，不是 §3.2 的方法专属 rank score
-            # （量纲不同会让 AUROC 虚高，见 _ood_score 的说明）
-            id_scores_all = _ood_score(d_id["logits"], T)
-            id_lab = d_id["labels"]
-            id_scores = id_scores_all[id_lab >= 0]
-            id_lab = id_lab[id_lab >= 0]
-            ood_scores = _ood_score(d_ood["logits"], T)[d_ood["labels"] == -1]
-        if id_scores is not None and ood_scores is not None and id_scores.size and ood_scores.size:
-            n_id, n_ood = int(id_scores.size), int(ood_scores.size)
-            ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "auroc",
-                                 auroc(id_scores, ood_scores), n_id + n_ood, bs_seed, resamples,
-                                 ci=_bootstrap_ci_stratified(
-                                     lambda i, o: auroc(i, o),
-                                     [(id_scores, n_id), (ood_scores, n_ood)], resamples, bs_seed),
-                                 n_id=n_id, n_ood=n_ood, temperature_file=tf))
-            ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "auroc_balanced",
-                                 _auroc_balanced(id_scores, id_lab, ood_scores),
-                                 n_id + n_ood, bs_seed, 0, ci=None,
-                                 n_id=n_id, n_ood=n_ood, temperature_file=tf))
-            ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "fpr@95tpr",
-                                 fpr_at_tpr(id_scores, ood_scores, 0.95), n_id + n_ood, bs_seed, resamples,
-                                 ci=_bootstrap_ci_stratified(
-                                     lambda i, o: fpr_at_tpr(i, o, 0.95),
-                                     [(id_scores, n_id), (ood_scores, n_ood)], resamples, bs_seed),
-                                 n_id=n_id, n_ood=n_ood, temperature_file=tf))
-            # 记录口径，避免读者以为用的是 §3.2 的方法专属 rank score
-            meta["ood_score"] = "1 - max_c p（统一口径，docs\\07 §8.1）"
-    except Exception as exc:                                  # noqa: BLE001
-        meta["ood_error"] = f"{type(exc).__name__}: {exc}"
+    if sid == SPLIT_NAMES.index("tgt_test"):
+        try:
+            id_scores = id_lab = ood_scores = None
+            tgt_test_npz = npz          # 已保证是 tgt_test，ID 侧就是当前 npz
+            ood_npz_path: Path | None = None
+            if ood_npz is not None:
+                ood_npz_path = Path(ood_npz)
+            elif ood_run_id:
+                ood_npz_path = runs_dir / f"{ood_run_id}.npz"
+            else:
+                ood_npz_path = _find_index_run(method, seed, "ood_test",
+                                               Path(index_path), runs_dir)
+            if ood_npz_path is not None and Path(ood_npz_path).exists():
+                d_id = _read_npz(Path(tgt_test_npz))
+                d_ood = _read_npz(Path(ood_npz_path))
+                # E6 用**统一**的 `1 - max_c p`，不是 §3.2 的方法专属 rank score
+                # （量纲不同会让 AUROC 虚高，见 _ood_score 的说明）
+                id_scores_all = _ood_score(d_id["logits"], T)
+                id_lab = d_id["labels"]
+                id_scores = id_scores_all[id_lab >= 0]
+                id_lab = id_lab[id_lab >= 0]
+                ood_scores = _ood_score(d_ood["logits"], T)[d_ood["labels"] == -1]
+            if (id_scores is not None and ood_scores is not None
+                    and id_scores.size and ood_scores.size):
+                n_id, n_ood = int(id_scores.size), int(ood_scores.size)
+                ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "auroc",
+                                     auroc(id_scores, ood_scores), n_id + n_ood, bs_seed, resamples,
+                                     ci=_bootstrap_ci_stratified(
+                                         lambda i, o: auroc(i, o),
+                                         [(id_scores, n_id), (ood_scores, n_ood)],
+                                         resamples, bs_seed),
+                                     n_id=n_id, n_ood=n_ood, temperature_file=tf))
+                ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "auroc_balanced",
+                                     _auroc_balanced(id_scores, id_lab, ood_scores),
+                                     n_id + n_ood, bs_seed, 0, ci=None,
+                                     n_id=n_id, n_ood=n_ood, temperature_file=tf))
+                ood_rows.append(_row(method, ts_setting, split_name, "ood_vs_in6", "fpr@95tpr",
+                                     fpr_at_tpr(id_scores, ood_scores, 0.95),
+                                     n_id + n_ood, bs_seed, resamples,
+                                     ci=_bootstrap_ci_stratified(
+                                         lambda i, o: fpr_at_tpr(i, o, 0.95),
+                                         [(id_scores, n_id), (ood_scores, n_ood)],
+                                         resamples, bs_seed),
+                                     n_id=n_id, n_ood=n_ood, temperature_file=tf))
+                # 记录口径，避免读者以为用的是 §3.2 的方法专属 rank score
+                meta["ood_score"] = "1 - max_c p（统一口径，docs\\07 §8.1）"
+        except Exception as exc:                              # noqa: BLE001
+            meta["ood_error"] = f"{type(exc).__name__}: {exc}"
+    else:
+        # 非 tgt_test 口径：按 §8.1/§8.3 与裁定 D-2 **不输出** ood_vs_in6 行。
+        # 留一条 meta 便于事后核对"是没算还是漏算"。
+        meta["ood_rows_skipped"] = (f"split={split_name} 非 tgt_test："
+                                    f"docs\\07 §8.1/§8.3 未定义源域口径（裁定 D-2）")
 
     # ---------- 效率（可选，来自 E7 基准文件） ----------
     eff_file = cfg.get("efficiency_file")

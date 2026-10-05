@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "run_id": "8cee83d8b36b-s0",
-  "command": "python -m analysis.metrics --run-id 8cee83d8b36b-s0 --index artifacts\\runs\\index.csv --out artifacts/metrics --ood-run-id cda5a9e74a98-s0",
-  "code_commit": "ecd2db0+dirty",
-  "created_at": "2026-10-04T16:35:14Z",
+  "command": "",
+  "code_commit": "ad76f84+dirty",
+  "created_at": "2026-10-05T02:05:07Z",
   "method": "msp",
   "seed": 0,
   "split": "tgt_test",
