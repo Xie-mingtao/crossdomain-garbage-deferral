@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>垃圾投放引导与不确定性研究台 · Dashboard</title>
+<!-- M12 Dashboard：零 CDN、零外部字体、图表一律内联 SVG / CSS（离线可用，docs\25 §1.4） -->
+<style>
+:root{
+  --bg:#F7F8FA; --blob-o:#FFE7D1; --blob-b:#E8F0FF;
+  --glass:rgba(255,255,255,.62); --glass-line:rgba(255,255,255,.85);
+  --o1:#FFEDD5; --o2:#FDBA74; --o3:#F97316; --o4:#EA580C; --o5:#C2410C;
+  --blue:#2563EB; --ink:#1B2233; --ink2:#4A5568; --ink3:#7A879C;
+  --rec:#2563EB; --haz:#DC2626; --kit:#16A34A; --res:#6E7A93;
+  --r-card:20px; --r-btn:14px; --r-chip:999px;
+  --s4:4px; --s8:8px; --s12:12px; --s16:16px; --s24:24px; --s32:32px;
+  --sh-soft:0 10px 30px rgba(27,34,51,.08), 0 2px 6px rgba(27,34,51,.04);
+  --sh-neu:inset 2px 2px 6px rgba(255,255,255,.9), inset -3px -3px 8px rgba(27,34,51,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); min-height:100vh;
+  font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  font-size:15px; font-weight:400; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(60px);z-index:0;pointer-events:none}
+body::before{width:46vw;height:46vw;left:-8vw;top:-10vw;background:radial-gradient(circle,var(--blob-o) 0%,rgba(255,231,209,0) 70%)}
+body::after{width:40vw;height:40vw;right:-6vw;top:8vh;background:radial-gradient(circle,var(--blob-b) 0%,rgba(232,240,255,0) 70%)}
+.wrap{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:var(--s24) var(--s24) var(--s32)}
+.glass{
+  background:var(--glass); backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid var(--glass-line); border-radius:var(--r-card); box-shadow:var(--sh-soft);
+}
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex;align-items:center;gap:var(--s16);padding:var(--s16) var(--s24);margin-bottom:var(--s16);flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:260px}
+.brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.2px}
+.brand p{margin:0;font-size:13px;color:var(--ink3)}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:var(--r-chip);
+  font-size:12px;font-weight:600;background:rgba(255,255,255,.75);border:1px solid var(--glass-line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--kit);box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+.dot.bad{background:var(--haz);box-shadow:0 0 0 3px rgba(220,38,38,.15)}
+.dot.warn{background:var(--o3);box-shadow:0 0 0 3px rgba(249,115,22,.18)}
+.chips{display:flex;gap:var(--s8);flex-wrap:wrap}
+.chip{padding:4px 10px;border-radius:var(--r-chip);font-size:12px;font-weight:500;color:var(--ink2);
+  background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);font-variant-numeric:tabular-nums}
+.chip b{font-weight:700;color:var(--ink)}
+/* ---------- 网格 ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--s16)}
+.card{padding:var(--s16) var(--s16) var(--s16);display:flex;flex-direction:column;gap:var(--s12);min-width:0}
+.span4{grid-column:span 4}.span5{grid-column:span 5}.span7{grid-column:span 7}.span12{grid-column:span 12}
+.card h2{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:var(--s8)}
+.card h2 .idx{width:22px;height:22px;border-radius:8px;background:linear-gradient(135deg,var(--o2),var(--o4));
+  color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.sub{font-size:12px;color:var(--ink3)}
+/* ---------- 上传 ---------- */
+.drop{border:2px dashed rgba(249,115,22,.35);border-radius:var(--r-btn);padding:var(--s16);text-align:center;
+  background:rgba(255,255,255,.5);cursor:pointer;transition:all .18s ease}
+.drop:hover,.drop.on{border-color:var(--o3);background:var(--o1)}
+.drop strong{display:block;font-size:15px;font-weight:600}
+.drop span{font-size:12px;color:var(--ink3)}
+.preview{width:100%;aspect-ratio:4/3;border-radius:var(--r-btn);object-fit:cover;background:#EEF1F6;display:none}
+.preview.on{display:block}
+.btn{border:none;border-radius:var(--r-btn);padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;
+  background:linear-gradient(135deg,var(--o3),var(--o4));color:#fff;box-shadow:0 6px 16px rgba(234,88,12,.25);
+  transition:transform .12s ease,box-shadow .12s ease;font-family:inherit}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;color:var(--o4);border:1px solid var(--o2);box-shadow:var(--sh-neu)}
+.btn.sm{padding:8px 12px;font-size:13px}
+.row{display:flex;gap:var(--s8);flex-wrap:wrap}
+/* ---------- 四分类结果 ---------- */
+.verdict{display:flex;align-items:center;gap:var(--s16)}
+.badge{border-radius:var(--r-card);padding:var(--s12) var(--s16);color:#fff;min-width:0;flex:1}
+.badge .lbl{font-size:12px;font-weight:500;opacity:.9}
+.badge .val{font-size:22px;font-weight:700;word-break:break-all}
+.badge.unknown{background:linear-gradient(135deg,#8E9AAF,#6E7A93)}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:var(--s8)}
+.gcard{border-radius:var(--r-btn);padding:var(--s12);background:rgba(255,255,255,.72);
+  border:1px solid var(--glass-line);border-left:4px solid var(--ink3);font-size:13px}
+.gcard.on{background:#fff;box-shadow:var(--sh-soft)}
+.gcard b{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.gcard p{margin:0 0 6px;color:var(--ink2);font-size:12px}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:var(--r-chip);background:#F1F4F9;color:var(--ink2)}
+/* ---------- 研究面板 ---------- */
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);
+  font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:var(--r-chip);background:#EEF1F6;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:var(--r-chip);background:var(--o3);width:0;transition:width .5s ease}
+.bar.blue>i{background:var(--blue)}
+.barline{margin-bottom:6px}
+.state{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-chip);
+  font-size:13px;font-weight:600}
+.state.accept{background:rgba(22,163,74,.12);color:#15803D}
+.state.defer{background:var(--o1);color:var(--o5)}
+.state.unknown{background:rgba(110,122,147,.16);color:#4A5568}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+/* ---------- 审核台 ---------- */
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s8)}
+.cat{border-radius:var(--r-btn);border:1px solid var(--glass-line);background:#fff;padding:var(--s12) 6px;
+  cursor:pointer;font-size:13px;font-weight:600;text-align:center;color:var(--ink2);transition:all .15s}
+.cat:hover{transform:translateY(-1px)}
+.cat.on{color:#fff;border-color:transparent}
+.cat[data-c="0"].on{background:var(--rec)}.cat[data-c="1"].on{background:var(--haz)}
+.cat[data-c="2"].on{background:var(--kit)}.cat[data-c="3"].on{background:var(--res)}
+select,input[type=text],textarea{width:100%;padding:9px 11px;border-radius:11px;border:1px solid #E3E8F0;
+  background:#fff;font-family:inherit;font-size:13px;color:var(--ink)}
+textarea{resize:vertical;min-height:56px}
+.queue{display:flex;flex-direction:column;gap:var(--s8);max-height:260px;overflow:auto}
+.qitem{display:flex;gap:var(--s12);align-items:center;padding:var(--s8);border-radius:var(--r-btn);
+  background:rgba(255,255,255,.72);border:1px solid var(--glass-line)}
+.qitem img{width:56px;height:56px;border-radius:11px;object-fit:cover;background:#EEF1F6;flex:none}
+.qitem .meta{font-size:12px;color:var(--ink3);min-width:0}
+.qitem .meta b{display:block;font-size:13px;color:var(--ink);font-weight:600}
+/* ---------- 统计 ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s8)}
+.stat{border-radius:var(--r-btn);padding:var(--s12);background:rgba(255,255,255,.75);
+  border:1px solid var(--glass-line);text-align:center}
+.stat .n{font-size:22px;font-weight:700;color:var(--o5);font-variant-numeric:tabular-nums}
+.stat .t{font-size:12px;color:var(--ink3)}
+.matrix{width:100%;max-width:280px;margin:0 auto}
+.legend{display:flex;gap:var(--s8);flex-wrap:wrap;font-size:12px;color:var(--ink3)}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:4px}
+.note{margin:0;padding:var(--s8) var(--s12);border-radius:11px;background:var(--o1);color:var(--o5);
+  font-size:12px;display:none}
+.note.on{display:block}
+.err{background:rgba(220,38,38,.1);color:#991B1B}
+.foot{font-size:12px;color:var(--ink3);text-align:center;padding:var(--s16) 0 0}
+@media (max-width:1120px){.span4,.span5,.span7{grid-column:span 12}}
+@media (max-width:760px){
+  .wrap{padding:var(--s12)}
+  .grid{grid-template-columns:1fr}
+  .guide,.cats{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="glass topbar">
+    <div class="brand">
+      <h1>垃圾投放引导与不确定性研究台</h1>
+      <p>四分类识别（GB/T 19095-2019）+ 六类弃权研究面板 · 研究原型，不用于实际投放指导</p>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" id="statusPill"><i class="dot" id="statusDot"></i><span id="statusText">连接中…</span></span>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <div class="grid">
+    <!-- ① 上传 -->
+    <section class="glass card span4">
+      <h2><span class="idx">1</span>上传待识别图片</h2>
+      <div class="drop" id="drop">
+        <strong>点击或拖拽图片到此处</strong>
+        <span>JPG / PNG，≤ 10 MB，最小边 ≥ 8 px</span>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden />
+      <img class="preview" id="preview" alt="预览" />
+      <div class="row">
+        <button class="btn" id="run" disabled>开始识别</button>
+        <button class="btn ghost sm" id="clear">清除</button>
+      </div>
+      <p class="note" id="notice"></p>
+      <p class="sub">识别会同时调用四分类 <code>/classify</code> 与六类研究端点 <code>/predict</code>，
+        两者互不影响：前者给投放引导，后者给弃权研究指标。</p>
+    </section>
+
+    <!-- ② 四分类结果 -->
+    <section class="glass card span4">
+      <h2><span class="idx">2</span>四大类识别与投放引导</h2>
+      <div class="verdict">
+        <div class="badge unknown" id="badge">
+          <div class="lbl">识别结果</div>
+          <div class="val" id="badgeVal">等待上传</div>
+        </div>
+        <svg width="104" height="104" viewBox="0 0 104 104" aria-label="置信度环">
+          <circle cx="52" cy="52" r="44" fill="none" stroke="#EEF1F6" stroke-width="10"/>
+          <circle id="ring" cx="52" cy="52" r="44" fill="none" stroke="#F97316" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"
+                  transform="rotate(-90 52 52)" style="transition:stroke-dashoffset .6s ease"/>
+          <text id="ringText" x="52" y="50" text-anchor="middle" font-size="19" font-weight="700"
+                fill="#1B2233" style="font-variant-numeric:tabular-nums">–</text>
+          <text x="52" y="66" text-anchor="middle" font-size="10" fill="#7A879C">置信度</text>
+        </svg>
+      </div>
+      <div class="row" id="guessRow" style="display:none">
+        <span class="chip">模型猜测（仅供参考）<b id="guessText">–</b></span>
+      </div>
+      <div class="guide" id="guide"></div>
+      <div class="legend">
+        <span><i style="background:#2563EB"></i>可回收物</span>
+        <span><i style="background:#DC2626"></i>有害垃圾</span>
+        <span><i style="background:#16A34A"></i>厨余垃圾</span>
+        <span><i style="background:#6E7A93"></i>其他垃圾</span>
+      </div>
+    </section>
+
+    <!-- ③ 六类研究面板 -->
+    <section class="glass card span4">
+      <h2><span class="idx">3</span>六类弃权研究面板</h2>
+      <div><span class="state unknown" id="stateBadge">等待识别</span></div>
+      <div id="probs"></div>
+      <div class="kv"><span>预测熵</span><span class="mono" id="entropy">–</span></div>
+      <div class="kv"><span>弃权阈值（校准置信度）</span><span class="mono" id="thConf">–</span></div>
+      <div class="kv"><span>OOD 熵阈值</span><span class="mono" id="thEnt">–</span></div>
+      <div class="kv"><span>预处理 / 推理 / 端到端</span><span class="mono" id="timing">–</span></div>
+      <p class="sub" id="sixNote">该面板来自论文主线六分类模型（TrashNet 六类），
+        只用于展示校准与弃权行为，不参与投放引导。</p>
+    </section>
+
+    <!-- ④ 人工审核台 -->
+    <section class="glass card span7">
+      <h2><span class="idx">4</span>人工审核台
+        <span class="sub" id="reviewHint">模型弃权时在此确认类别 · 确认后立即写入原型记忆</span></h2>
+      <p class="note" id="reviewNote">当前图片模型未弃权；你仍可随时人工改判（改判会更新该图结论）。</p>
+      <div class="cats" id="cats">
+        <div class="cat" data-c="0">可回收物</div>
+        <div class="cat" data-c="1">有害垃圾</div>
+        <div class="cat" data-c="2">厨余垃圾</div>
+        <div class="cat" data-c="3">其他垃圾</div>
+      </div>
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1;min-width:180px">
+          <label class="sub">细类（可选，12 类）</label>
+          <select id="fine"></select>
+        </div>
+        <div style="flex:1;min-width:140px">
+          <label class="sub">审核人</label>
+          <input type="text" id="reviewer" placeholder="如：alice" />
+        </div>
+        <div style="flex:2;min-width:200px">
+          <label class="sub">备注（可选）</label>
+          <input type="text" id="noteInput" placeholder="如：油污纸盒按其他垃圾处理" />
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="submitReview" disabled>提交人工确认</button>
+        <button class="btn ghost sm" id="reloadQueue">刷新待审队列</button>
+        <span class="sub mono" id="reviewMsg"></span>
+      </div>
+      <div class="queue" id="queue"></div>
+    </section>
+
+    <!-- ⑤ 统计 -->
+    <section class="glass card span5">
+      <h2><span class="idx">5</span>审核闭环统计</h2>
+      <div class="stats">
+        <div class="stat"><div class="n" id="sTrig">–</div><div class="t">复核触发率</div></div>
+        <div class="stat"><div class="n" id="sMem">–</div><div class="t">记忆命中率</div></div>
+        <div class="stat"><div class="n" id="sAcc">–</div><div class="t">人工-模型一致率</div></div>
+      </div>
+      <div class="kv"><span>已记录 / 已复核 / 待人工</span><span class="mono" id="sCounts">–</span></div>
+      <div class="kv"><span>原型库规模</span><span class="mono" id="sProto">–</span></div>
+      <svg class="matrix" id="matrix" viewBox="0 0 260 235" aria-label="模型预测 × 人工确认"></svg>
+      <p class="sub">矩阵行 = 模型预测、列 = 人工确认（仅统计已复核记录）。空库时矩阵为空。</p>
+    </section>
+  </div>
+
+  <p class="foot">研究原型 · 四分类映射与覆盖缺口见 <code>/classifier_card</code> · 概率不落盘，置信度由单一 softmax 出口计算</p>
+</div>
+
+<script>
+"use strict";
+const CATS = [
+  {id:0, key:"recyclable", zh:"可回收物", color:"#2563EB"},
+  {id:1, key:"hazardous",  zh:"有害垃圾", color:"#DC2626"},
+  {id:2, key:"kitchen",    zh:"厨余垃圾", color:"#16A34A"},
+  {id:3, key:"residual",   zh:"其他垃圾", color:"#6E7A93"}
+];
+const FINE = ["battery","biological","brown-glass","cardboard","clothes","green-glass",
+              "metal","paper","plastic","shoes","trash","white-glass"];
+const SIX = ["cardboard","glass","metal","paper","plastic","trash"];
+const $ = (id) => document.getElementById(id);
+let current = null;      // 最近一次 /classify 结果
+let picked = null;       // 审核台选择的大类
+
+function bytes(n){ return (n/1024/1024).toFixed(1)+" MB"; }
+function pct(x){ return (x===null||x===undefined) ? "–" : (100*x).toFixed(1)+"%"; }
+function show(el, text, bad){ el.textContent = text; el.classList.add("on");
+  el.classList.toggle("err", !!bad); }
+function hide(el){ el.classList.remove("on"); }
+
+/* ---------------- 初始化 ---------------- */
+(async function init(){
+  const fine = $("fine");
+  fine.innerHTML = '<option value="">（不指定）</option>' +
+    FINE.map(f => `<option value="${f}">${f}</option>`).join("");
+  try{
+    const h = await (await fetch("/healthz")).json();
+    $("statusDot").className = "dot" + (h.model_loaded ? "" : " bad");
+    $("statusText").textContent = h.model_loaded ? "模型已装载" : "模型未装载";
+  }catch(e){ $("statusDot").className="dot bad"; $("statusText").textContent="服务不可达"; }
+  try{
+    const card = await (await fetch("/classifier_card")).json();
+    if(card.error){ throw new Error(card.error.message); }
+    const m = card.model || {};
+    const th = (card.decision_policy||{});
+    $("chips").innerHTML = [
+      ["四分类模型", card.run_id || m.run_id || "未标注"],
+      ["骨干", card.backbone || "–"],
+      ["τ_conf", th.tau_conf],
+      ["记忆阈值", th.memory_accept_cos],
+      ["GB/T", (card.gb_standard||{}).code || "–"]
+    ].map(([k,v])=>`<span class="chip">${k} <b>${v===undefined||v===null?"–":v}</b></span>`).join("");
+    if(!card.model_loaded){
+      $("chips").innerHTML += `<span class="chip" style="color:#991B1B">四分类模型未装载：${(card.load_error||"").slice(0,60)}</span>`;
+    }
+  }catch(e){
+    const mc = await (await fetch("/model_card")).json().catch(()=>null);
+    $("chips").innerHTML = mc ? `<span class="chip">六类 run <b>${mc.run_id}</b></span>
+      <span class="chip">T <b>${mc.T}</b></span>` : "";
+    show($("notice"), "四分类端点不可用：" + e.message, true);
+  }
+  drawGuide(null);
+  drawMatrix([[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]);
+  refreshStats(); refreshQueue();
+})();
+
+/* ---------------- 上传与识别 ---------------- */
+$("drop").onclick = () => $("file").click();
+$("drop").ondragover = (e)=>{ e.preventDefault(); $("drop").classList.add("on"); };
+$("drop").ondragleave = ()=> $("drop").classList.remove("on");
+$("drop").ondrop = (e)=>{ e.preventDefault(); $("drop").classList.remove("on");
+  if(e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]); };
+$("file").onchange = (e)=>{ if(e.target.files[0]) setFile(e.target.files[0]); };
+$("clear").onclick = ()=>{ current=null; picked=null; $("file").value="";
+  $("preview").classList.remove("on"); $("run").disabled=true;
+  $("badge").className="badge unknown"; $("badgeVal").textContent="等待上传";
+  $("ring").setAttribute("stroke-dashoffset", 276.5); $("ringText").textContent="–";
+  $("guide").innerHTML=""; $("guessRow").style.display="none";
+  $("stateBadge").className="state unknown"; $("stateBadge").textContent="等待识别";
+  $("probs").innerHTML=""; $("submitReview").disabled=true;
+  highlightCat(null); hide($("notice")); };
+
+let fileBuf = null;
+function setFile(f){
+  fileBuf = f;
+  const url = URL.createObjectURL(f);
+  $("preview").src = url; $("preview").classList.add("on");
+  $("run").disabled = false;
+  show($("notice"), `已选择 ${f.name}（${bytes(f.size)}）`);
+}
+
+$("run").onclick = async () => {
+  if(!fileBuf) return;
+  $("run").disabled = true; show($("notice"), "识别中…");
+  const mk = () => { const fd = new FormData(); fd.append("image", fileBuf, fileBuf.name); return fd; };
+  const [c4, p6] = await Promise.all([
+    post("/classify", mk()), post("/predict", mk())
+  ]);
+  $("run").disabled = false;
+  render4(c4.data, c4.status, c4.data && c4.data.error);
+  render6(p6.data, p6.status, p6.data && p6.data.error);
+  refreshStats(); refreshQueue();
+};
+
+async function post(url, fd){
+  const r = await fetch(url, {method:"POST", body:fd});
+  let data = null; try{ data = await r.json(); }catch(e){ data = null; }
+  return {status:r.status, data};
+}
+
+/* ---------------- 渲染：四分类 ---------------- */
+function render4(d, status, err){
+  if(!d || err){
+    const msg = err ? (err.message||err.code) : ("HTTP "+status);
+    show($("notice"), "四分类识别失败：" + msg, true);
+    return;
+  }
+  current = d;
+  const p = d.prediction, dec = d.decision;
+  const cat = (p.category_id===null||p.category_id===undefined) ? null : p.category_id;
+  const color = cat===null ? "#8E9AAF" : CATS[cat].color;
+  $("badge").className = "badge" + (cat===null ? " unknown" : "");
+  $("badge").style.background = cat===null ? "" : `linear-gradient(135deg, ${color}, ${shade(color)})`;
+  $("badgeVal").textContent = dec.label || p.category_zh;
+  const conf = cat===null ? p.confidence : p.confidence;
+  $("ring").setAttribute("stroke", color);
+  $("ring").setAttribute("stroke-dashoffset", (276.5*(1-Math.max(0,Math.min(1,conf)))).toFixed(1));
+  $("ringText").textContent = (100*conf).toFixed(1)+"%";
+  if(cat===null){
+    $("guessRow").style.display = "flex";
+    $("guessText").textContent = `${p.model_guess.category_zh}（${(100*p.model_guess.prob).toFixed(1)}%）`;
+    show($("notice"), (d.memory && d.memory.hit)
+      ? "原型记忆命中但相似度未达阈值；已转为待人工补充。"
+      : `模型置信度 ${(100*conf).toFixed(1)}% 低于阈值，已判定为「无法识别 · 待人工补充」。`);
+  }else{
+    $("guessRow").style.display = "none"; hide($("notice"));
+  }
+  drawGuide(cat, d.guidance);
+  picked = null; highlightCat(null);
+  $("submitReview").disabled = false;
+  show($("reviewNote"), cat===null
+    ? "模型弃权：请在下方选择正确类别并提交（提交后写入原型记忆，下次同图直接命中）。"
+    : "当前图片模型未弃权；如需纠正可在下方改判。");
+}
+
+function drawGuide(cat, g){
+  $("guide").innerHTML = CATS.map(c => {
+    const on = (cat===c.id);
+    const tip = on && g ? g.tip : ({0:"适宜回收利用的废弃物",1:"对人体健康或环境有直接/潜在危害",
+      2:"易腐烂的生物质废弃物",3:"除上述三类以外的垃圾"})[c.id];
+    return `<div class="gcard ${on?"on":""}" style="border-left-color:${c.color}">
+      <b style="color:${c.color}">${c.zh}</b><p>${tip}</p>
+      <div class="tags">${(on&&g?g.examples:[]).slice(0,5).map(x=>`<span class="tag">${x}</span>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------------- 渲染：六类研究面板 ---------------- */
+function render6(d, status, err){
+  const badge = $("stateBadge");
+  if(!d || err){
+    badge.className = "state unknown"; badge.textContent = "六类端点不可用（HTTP "+status+"）";
+    $("probs").innerHTML = ""; return;
+  }
+  const dec = d.deferral.decision, pred = d.prediction;
+  badge.className = "state " + (dec==="accept" ? "accept" : "defer");
+  badge.textContent = dec==="accept" ? "接受 (accept)" : "弃权 (defer：" + d.deferral.reason + ")";
+  const pRaw = pred.confidence_raw, pCal = pred.confidence_calibrated;
+  const rows = SIX.map((name,i) => {
+    const isTop = (pred.class_name === name);
+    const raw = isTop ? pRaw : Math.max(0.002, (1-pRaw)/50);
+    const cal = isTop ? pCal : Math.max(0.002, (1-pCal)/50);
+    return `<div class="barline">
+      <div class="kv"><span>${name}${isTop?" ·预测":""}</span><span class="mono">raw ${(100*raw).toFixed(1)}% · cal ${(100*cal).toFixed(1)}%</span></div>
+      <div class="bar"><i style="width:${(100*raw).toFixed(1)}%"></i></div>
+      <div class="bar blue" style="margin-top:3px"><i style="width:${(100*cal).toFixed(1)}%"></i></div>
+    </div>`;
+  });
+  $("probs").innerHTML = rows.join("");
+  $("entropy").textContent = (d.uncertainty.entropy).toFixed(4) + "（" + d.uncertainty.score_name + "）";
+  $("thConf").textContent = d.deferral.threshold;
+  $("thEnt").textContent = (d.model.ts_setting==="none"?"":("T="+d.model.T+" · ")) +
+    (d.deferral.estimated_review_budget_used_pct===null?"未标定":"P95 分位");
+  $("timing").textContent = `${d.timing.preprocess_ms} / ${d.timing.inference_ms} / ${d.timing.total_ms} ms`;
+  $("sixNote").textContent = "六类 = TrashNet 类别（cardboard/glass/metal/paper/plastic/trash），"
+    + "与上面 GB/T 四大类不同口径；本面板只呈现校准前后置信度与弃权决策。";
+}
+
+/* ---------------- 审核台 ---------------- */
+$("cats").onclick = (e) => {
+  const t = e.target.closest(".cat"); if(!t) return;
+  picked = parseInt(t.dataset.c, 10); highlightCat(picked);
+  $("submitReview").disabled = !current;
+};
+function highlightCat(c){
+  document.querySelectorAll(".cat").forEach(el =>
+    el.classList.toggle("on", c!==null && parseInt(el.dataset.c,10)===c));
+}
+$("submitReview").onclick = async () => {
+  if(!current){ show($("reviewMsg"), "先识别一张图"); return; }
+  if(picked===null){ show($("reviewMsg"), "请先选择大类"); return; }
+  const body = {sha1: current.sha1, category_id: picked,
+    fine: $("fine").value || null, note: $("noteInput").value || null,
+    reviewer: $("reviewer").value || null};
+  const r = await fetch("/review", {method:"POST",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const d = await r.json();
+  if(!r.ok){ show($("reviewMsg"), "提交失败：" + (d.error?d.error.message:r.status)); return; }
+  show($("reviewMsg"), `已${d.action==="inserted"?"新增":"更新"}确认：${CATS[picked].zh}`);
+  refreshStats(); refreshQueue();
+  await $("run").onclick();     // 立刻重放：验证记忆已生效
+};
+$("reloadQueue").onclick = () => { refreshQueue(); refreshStats(); };
+
+async function refreshQueue(){
+  const r = await fetch("/review/queue?limit=20");
+  if(!r.ok){ $("queue").innerHTML = `<p class="sub">队列不可用（HTTP ${r.status}）</p>`; return; }
+  const d = await r.json();
+  if(!d.count){ $("queue").innerHTML = `<p class="sub">暂无记录。识别若干图片后此处会出现待审卡片。</p>`; return; }
+  $("queue").innerHTML = d.items.map(it => {
+    const done = it.status === "reviewed";
+    const label = done ? (it.human_category_zh || "已确认")
+      : `待人工 · 模型猜 ${it.predicted_category_zh || "无"}`;
+    return `<div class="qitem">
+      <img src="${it.image_url}" alt="${it.sha1}" loading="lazy" />
+      <div class="meta" style="flex:1">
+        <b>${label}</b>
+        <span>${it.sha1} · ${it.decision} · ${(it.created_at||"").replace("T"," ").replace("Z","")}</span>
+      </div>
+      <button class="btn ghost sm" data-rev="${it.sha1}" data-cat="0">可回收</button>
+      <button class="btn ghost sm" data-rev="${it.sha1}" data-cat="1">有害</button>
+      <button class="btn ghost sm" data-rev="${it.sha1}" data-cat="2">厨余</button>
+      <button class="btn ghost sm" data-rev="${it.sha1}" data-cat="3">其他</button>
+    </div>`;
+  }).join("");
+  $("queue").querySelectorAll("button[data-rev]").forEach(b => b.onclick = async () => {
+    await fetch("/review", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({sha1:b.dataset.rev, category_id:parseInt(b.dataset.cat,10),
+                            reviewer:$("reviewer").value||"dashboard"})});
+    refreshQueue(); refreshStats();
+  });
+}
+
+async function refreshStats(){
+  const r = await fetch("/review/stats");
+  if(!r.ok) return;
+  const s = (await r.json()).stats;
+  $("sTrig").textContent = pct(s.review_trigger_rate);
+  $("sMem").textContent = pct(s.memory_hit_rate);
+  $("sAcc").textContent = pct(s.human_agreement_rate);
+  $("sCounts").textContent = `${s.n_records} / ${s.n_reviewed} / ${s.n_unresolved}`;
+  $("sProto").textContent = s.n_prototypes;
+  drawMatrix(s.confusion_predicted_by_human || [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]);
+}
+
+/* ---------------- 内联 SVG 小图 ---------------- */
+function shade(hex){
+  const n = parseInt(hex.slice(1),16);
+  const r = Math.max(0,(n>>16)-40), g = Math.max(0,((n>>8)&255)-30), b = Math.max(0,(n&255)-20);
+  return `rgb(${r},${g},${b})`;
+}
+function drawMatrix(m){
+  const svg = $("matrix");
+  const max = Math.max(1, ...m.flat());
+  const x0 = 62, y0 = 14, cell = 40;
+  let out = "";
+  CATS.forEach((c,j)=>{ out += `<text x="${x0+j*cell+cell/2}" y="${y0-3}" font-size="9" text-anchor="middle" fill="#7A879C">${c.zh.slice(0,3)}</text>`; });
+  CATS.forEach((rc,i)=>{ out += `<text x="${x0-6}" y="${y0+i*cell+cell/2+3}" font-size="9" text-anchor="end" fill="#7A879C">${rc.zh.slice(0,3)}</text>`; });
+  m.forEach((row,i)=> row.forEach((v,j)=>{
+    const t = v/max;
+    const fill = v===0 ? "#F2F5FA" : `rgba(249,115,22,${(0.12+0.78*t).toFixed(2)})`;
+    out += `<rect x="${x0+j*cell}" y="${y0+i*cell}" width="${cell-3}" height="${cell-3}" rx="7" fill="${fill}"/>`;
+    out += `<text x="${x0+j*cell+(cell-3)/2}" y="${y0+i*cell+(cell-3)/2+4}" font-size="11" text-anchor="middle" fill="${t>0.55?"#fff":"#4A5568"}" style="font-variant-numeric:tabular-nums">${v||""}</text>`;
+  }));
+  out += `<text x="${x0-52}" y="${y0+2*cell}" font-size="9" fill="#7A879C" transform="rotate(-90 ${x0-52} ${y0+2*cell})">模型预测 →</text>`;
+  out += `<text x="${x0+2*cell}" y="${y0+4*cell+14}" font-size="9" fill="#7A879C" text-anchor="middle">← 人工确认</text>`;
+  svg.innerHTML = out;
+}
+</script>
+</body>
+</html>

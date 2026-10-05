@@ -2,6 +2,21 @@
 data/raw/
 data/interim/
 
+# 四分类分支数据（Kaggle 12 类，不入 git；划分产物 data4/splits/ 入库）
+data4/raw/
+
+# 四分类训练产物（大文件不入 git；tables/figures 入库）
+artifacts/clf4/runs/
+artifacts/clf4/models/
+artifacts/clf4/weights/
+artifacts/clf4/logs/
+
+# 人工审核库（含用户上传图与 SQLite，绝不入库）
+artifacts/review/
+
+# 本地冒烟目录
+.clf4_smoke/
+
 # 产物大文件（不入 git；契约 R4 的例外清单见下）
 artifacts/runs/
 artifacts/weights/
@@ -58,4 +73,3 @@ _wheels/
 _pip_cache/
 _conda_pkgs/
 _conda_envs/
-

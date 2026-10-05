@@ -18,12 +18,45 @@
 | `analysis/` | M05–M09：产物校验、温度标定、指标（ECE/NLL/Brier/AURC/AUROC/FPR@95TPR）、统计检验、图表报告 |
 | `train/` | M03–M04：Colab/Kaggle 微调、logits/ONNX 导出（含隔离区与自检） |
 | `app/` | M10–M12：投放引导服务（REST `/predict`、`/healthz`、`/model_card`）与网页演示 |
+| `clf4/` | **M12 四分类分支**：GB/T 19095-2019 四大类映射、数据划分、GCNet-EB3 + 4 基线训练/评估/导出（独立于冻结的 `train/`） |
+| `data4/` | 四分类数据集区（`raw/` 不入 git；`splits/` 入库）；见 `data4/README.md` |
 | `tools/` | 冒烟、ONNX 往返、效率基准、环境快照等工程脚本 |
 | `docs/` | 00–18：契约、指标与统计规范、测试与验收、风险、排期、数据就位审计等（中文） |
 | `configs/` | 实验配置（数据划分比例、温度标定、应用参数） |
-| `tests/` | pytest 用例（当前 212 个全部通过） |
+| `tests/` | pytest 用例（当前 **395 个全部通过**，含 `tests/clf4` 26 个与 `tests/app4` 19 个） |
 | `raw/` `oa/` `txt/` | 调研阶段收集的公开资料（非代码） |
 | `codex-prompts/` | 开发过程中的 AI 协作指令与独立评审记录（过程档案） |
+
+## 四分类投放引导分支（M12，与六类主线并行）
+
+六类（材质口径）无法对应中国《生活垃圾分类标志》GB/T 19095-2019 的四大类
+（无有害/厨余），直接把六类结论写成"投放引导"属过度声明。因此新增一条**并行**分支：
+
+| 项 | 内容 |
+| --- | --- |
+| 类别 | 可回收物 / 有害垃圾 / 厨余垃圾 / 其他垃圾（12 细类 → 4 大类冻结映射，`clf4/mapping.py`） |
+| 数据 | Kaggle 12 细类数据集 → `data4/raw/garbage12/`（不入 git）；划分 `data4/splits/`（入库） |
+| 模型 | GCNet-EB3（GCNet 块 + EfficientNet-B3）+ 4 基线（B3/B0/ResNet50/MobileNetV3），两阶段迁移学习 |
+| 系统 | `/classify`（四分类 + 投放引导）、`/review`（人工审核落库）、原型记忆（人工确认后立即生效） |
+| 界面 | `GET /dashboard`（M12 Dashboard，零 CDN 内联 SVG/CSS）；`GET /` 仍是 M11 六类页面 |
+| 文档 | `docs\28` 映射 / `docs\29` 模型对比 / `docs\30` 人工审核 / `docs\31` Dashboard 规格 |
+
+```powershell
+# 数据就位后：划分 → 5 模型 × 3 seeds → 汇总评估 → 导出 ONNX
+& $CONDA run -n wood python -m clf4.prepare --raw data4/raw/garbage12 --out data4/splits
+& $CONDA run -n wood python -m tools.clf4_run_all --seeds 0,1,2 --fine-main
+& $CONDA run -n wood python -m clf4.evaluate
+
+# 无真实数据也能跑通工程链路（合成图冒烟；精度无数值意义）
+& $CONDA run -n wood python -m clf4.synth --root .clf4_smoke/raw --per-class 14 --size 48
+
+# 演示服务（冒烟权重；含人工审核闭环）
+& $CONDA run -n wood python -m app.serve --config configs/app_demo_clf4.yaml --port 5071
+# 浏览器打开 http://127.0.0.1:5071/dashboard
+```
+
+> 预训练权重（B3/B0/ResNet50/MobileNetV3）已缓存在 `~\.cache\torch\hub\checkpoints`，
+> 可离线训练。**覆盖缺口必须如实声明**：有害/厨余各只有 1 个子类，见 `docs\28 §3`。
 
 ## 环境与运行
 

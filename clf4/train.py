@@ -1,0 +1,377 @@
+"""clf4.train - 两阶段迁移学习微调（5 模型 × 3 seeds，固定 split）。
+
+训练协议（docs\\29 §2.3，decision-complete）
+------------------------------------------
+- 阶段一（冻结骨干）：只训 GC 块 + 分类头，``epochs1`` 轮，lr 1e-3。
+- 阶段二（全解冻）：差分 lr（骨干 ``lr_backbone=1e-4`` / 头 ``lr_head=1e-3``），
+  cosine 退火，``epochs2`` 轮，early-stop patience 5，AMP，batch 32，label_smoothing 0.1。
+- 增强：RandomResizedCrop(224, 0.7~1.0) + 水平翻转 + Rotation(15) + ColorJitter。
+- 类不均衡：逆频率类权重（``--no-class-weights`` 关闭）；模型选择用 **val macro-F1**。
+
+产物（单次 run）
+----------------
+``artifacts/clf4/runs/<model>-s<seed>/``
+- ``best.pt`` / ``last.pt``    权重（含 state_dict 与 meta）
+- ``log.json``                 逐 epoch 记录 + 配置 + 用时 + code commit
+- ``curves.json``              给 F8_3 训练曲线的紧凑数组
+- ``test_logits.npz``          最优权重在 test 上的 logits（评估与人工审核模拟用）
+``artifacts/clf4/runs/index.csv`` 追加一行（幂等：同 run_id 覆盖）
+
+退出码：0 成功；2 输入非法；1 未预期异常。
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+import random
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from clf4.data import (DEFAULT_IMAGE_SIZE, DEFAULT_RAW_ROOT, Data4Error, category_counts,
+                       filter_split, inverse_frequency_weights, load_samples, make_loader)
+from clf4.models import MODEL_NAMES, build_model, parameter_groups, set_frozen, trainable_parameter_count
+
+DEFAULT_SAMPLES = "data4/splits/samples4.csv"
+DEFAULT_OUT = "artifacts/clf4"
+INDEX_HEADER = ("run_id", "model", "seed", "config_hash", "best_val_macro_f1", "best_epoch",
+                "epochs_run", "n_train", "n_val", "n_params_trainable", "seconds", "device",
+                "status", "code_commit")
+
+
+class Train4Error(RuntimeError):
+    """输入/配置非法（CLI 退出码 2）。"""
+
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    import torch
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+def resolve_device(device: str) -> str:
+    import torch
+    if device != "auto":
+        return device
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _amp_ctx(device: str, enabled: bool):
+    import torch
+    if not enabled or device != "cuda":
+        return torch.autocast(device_type="cpu", enabled=False)
+    return torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True)
+
+
+def macro_f1_from_confmat(cm: np.ndarray) -> float:
+    """由混淆矩阵算 macro-F1（与 sklearn 同定义，逐位可对齐）。"""
+    cm = np.asarray(cm, dtype=np.float64)
+    tp = np.diag(cm)
+    fp = cm.sum(axis=0) - tp
+    fn = cm.sum(axis=1) - tp
+    denom = 2 * tp + fp + fn
+    f1 = np.where(denom > 0, 2 * tp / np.where(denom == 0, 1, denom), 0.0)
+    present = cm.sum(axis=1) > 0
+    return float(f1[present].mean()) if present.any() else 0.0
+
+
+def evaluate_split(model, loader, device: str, n_classes: int = 4):
+    """返回 (loss_sum, n, logits, labels)。
+
+    loss 用**无类权重**的 CE（与报告口径一致）；**eval 阶段不做 autocast**，
+    logits 为 fp32，保证 test 指标可复现（AMP 只作用于训练）。
+    """
+    import torch
+    import torch.nn as nn
+    crit = nn.CrossEntropyLoss(reduction="sum")
+    model.eval()
+    logits_all, labels_all = [], []
+    loss_sum, n = 0.0, 0
+    with torch.no_grad():
+        for x, y, _idx in loader:
+            x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+            with _amp_ctx(device, False):
+                out = model(x)
+            loss_sum += float(crit(out.float(), y))
+            n += int(y.numel())
+            logits_all.append(out.float().cpu().numpy())
+            labels_all.append(y.cpu().numpy())
+    return loss_sum, n, np.concatenate(logits_all), np.concatenate(labels_all)
+
+
+def _confmat(labels, preds, n_classes: int = 4) -> np.ndarray:
+    cm = np.zeros((n_classes, n_classes), dtype=np.int64)
+    for t, p in zip(labels, preds):
+        cm[int(t), int(p)] += 1
+    return cm
+
+
+def extract_features(model, loader, device: str):
+    """分类头**之前**的池化画像 (N,D) float32 + 标签；供人工审核模拟与原型记忆分析。"""
+    import torch
+    model.eval()
+    embs, labels = [], []
+    with torch.no_grad():
+        for x, y, _idx in loader:
+            x = x.to(device, non_blocking=True)
+            embs.append(model.embed(x).float().cpu().numpy())
+            labels.append(y.numpy())
+    return np.concatenate(embs), np.concatenate(labels)
+
+
+def train_one(args) -> dict:
+    import torch
+    import torch.nn as nn
+
+    from analysis.lib.config import code_commit, config_hash
+
+    device = resolve_device(args.device)
+    set_seed(args.seed)
+    rows = load_samples(args.samples)
+    train_rows, val_rows = filter_split(rows, "train"), filter_split(rows, "val")
+    if args.limit_train:
+        train_rows = train_rows[: args.limit_train]
+        val_rows = val_rows[: max(1, args.limit_train // 4)]
+
+    n_classes = 12 if args.fine else 4
+    target_key = "class_id" if args.fine else "category_id"
+    cfg = {"model": args.model, "seed": args.seed, "image_size": args.image_size,
+           "epochs1": args.epochs1, "epochs2": args.epochs2, "batch_size": args.batch,
+           "lr_phase1": args.lr_phase1, "lr_backbone": args.lr_backbone, "lr_head": args.lr_head,
+           "weight_decay": args.weight_decay, "label_smoothing": args.label_smoothing,
+           "class_weights": bool(args.class_weights), "patience": args.patience,
+           "n_classes": n_classes, "fine": bool(args.fine), "samples": Path(args.samples).as_posix()}
+    cfg_h = config_hash(cfg)
+    run_id = f"{args.model}-s{args.seed}" + ("-fine" if args.fine else "")
+    out_dir = Path(args.out) / "runs" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    model = build_model(args.model, n_classes=n_classes, pretrained=not args.no_pretrained).to(device)
+    weights = None
+    if args.class_weights:
+        weights = torch.tensor(inverse_frequency_weights(train_rows, n_classes=n_classes,
+                                                         key=target_key),
+                               dtype=torch.float32).to(device)
+    crit = nn.CrossEntropyLoss(weight=weights, label_smoothing=args.label_smoothing)
+
+    train_loader, _ = make_loader(train_rows, raw_root=args.raw, image_size=args.image_size,
+                                  train=True, batch_size=args.batch,
+                                  num_workers=args.num_workers, seed=args.seed, fine=args.fine)
+    val_loader, _ = make_loader(val_rows, raw_root=args.raw, image_size=args.image_size,
+                                train=False, batch_size=args.batch,
+                                num_workers=args.num_workers, shuffle=False, fine=args.fine)
+
+    log = {"run_id": run_id, "config": cfg, "config_hash": cfg_h, "device": device,
+           "code_commit": code_commit(), "torch": torch.__version__,
+           "cuda": torch.cuda.get_device_name(0) if device == "cuda" else None,
+           "n_train": len(train_rows), "n_val": len(val_rows), "epochs": []}
+    t_start = time.time()
+
+    # ---------------- 阶段一：冻结骨干 ----------------
+    set_frozen(model, True)
+    log["n_params_phase1"] = trainable_parameter_count(model)
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
+                            lr=args.lr_phase1, weight_decay=args.weight_decay)
+    scaler = torch.amp.GradScaler("cuda", enabled=(device == "cuda"))
+    history = {"train_loss": [], "val_loss": [], "val_acc": [], "val_macro_f1": [], "phase": []}
+    best = {"macro_f1": -1.0, "epoch": -1, "state": None}
+    epochs_run = 0
+    for epoch in range(1, args.epochs1 + 1):
+        tr = _train_epoch(model, train_loader, crit, opt, scaler, device, args)
+        va_loss, va_n, va_logits, va_labels = evaluate_split(model, val_loader, device)
+        va_pred = va_logits.argmax(1)
+        va_f1 = macro_f1_from_confmat(_confmat(va_labels, va_pred, n_classes))
+        va_acc = float((va_pred == va_labels).mean())
+        epochs_run += 1
+        _record(log, history, epoch, "phase1", tr, va_loss / va_n, va_acc, va_f1, args.lr_phase1)
+        if va_f1 > best["macro_f1"]:
+            best = {"macro_f1": va_f1, "epoch": epoch,
+                    "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}}
+        print(f"[{run_id}] ph1 ep{epoch}/{args.epochs1} train_loss={tr['loss']:.4f} "
+              f"val_acc={va_acc:.4f} val_macroF1={va_f1:.4f}", flush=True)
+
+    # ---------------- 阶段二：全解冻 + 差分 lr + cosine ----------------
+    if best["state"] is not None:
+        model.load_state_dict(best["state"])
+    set_frozen(model, False)
+    log["n_params_phase2"] = trainable_parameter_count(model)
+    groups = parameter_groups(model, backbone_lr=args.lr_backbone, head_lr=args.lr_head)
+    opt = torch.optim.AdamW(groups, weight_decay=args.weight_decay)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, args.epochs2))
+    since_improve = 0
+    for epoch in range(1, args.epochs2 + 1):
+        tr = _train_epoch(model, train_loader, crit, opt, scaler, device, args)
+        va_loss, va_n, va_logits, va_labels = evaluate_split(model, val_loader, device)
+        va_pred = va_logits.argmax(1)
+        va_f1 = macro_f1_from_confmat(_confmat(va_labels, va_pred, n_classes))
+        va_acc = float((va_pred == va_labels).mean())
+        sched.step()
+        epochs_run += 1
+        cur_lr = float(opt.param_groups[-1]["lr"])
+        _record(log, history, epoch, "phase2", tr, va_loss / va_n, va_acc, va_f1, cur_lr)
+        print(f"[{run_id}] ph2 ep{epoch}/{args.epochs2} train_loss={tr['loss']:.4f} "
+              f"val_acc={va_acc:.4f} val_macroF1={va_f1:.4f} lr={cur_lr:.2e}", flush=True)
+        if va_f1 > best["macro_f1"] + 1e-9:
+            best = {"macro_f1": va_f1, "epoch": epoch,
+                    "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}}
+            since_improve = 0
+        else:
+            since_improve += 1
+            if since_improve >= args.patience:
+                log["early_stopped_at"] = epoch
+                print(f"[{run_id}] early stop @ ep{epoch}（patience={args.patience}）", flush=True)
+                break
+        if args.smoke:
+            break
+
+    if best["state"] is not None:
+        model.load_state_dict(best["state"])
+    torch.save({"state_dict": model.state_dict(), "meta": {"run_id": run_id, "model": args.model,
+                "seed": args.seed, "config_hash": cfg_h, "best_val_macro_f1": best["macro_f1"],
+                "best_epoch": best["epoch"], "code_commit": code_commit()}},
+               out_dir / "best.pt")
+    torch.save({"state_dict": model.state_dict(), "meta": {"run_id": run_id, "epoch": epochs_run}},
+               out_dir / "last.pt")
+
+    test_rows = filter_split(rows, "test")
+    test_loader, _ = make_loader(test_rows, raw_root=args.raw, image_size=args.image_size,
+                                 train=False, batch_size=args.batch,
+                                 num_workers=args.num_workers, shuffle=False, fine=args.fine)
+    _, _, va_logits, va_labels = evaluate_split(model, val_loader, device)
+    np.savez_compressed(out_dir / "val_logits.npz", logits=va_logits.astype(np.float32),
+                        labels=va_labels.astype(np.int64))
+    _, _, te_logits, te_labels = evaluate_split(model, test_loader, device)
+    te_emb, _emb_labels = extract_features(model, test_loader, device)
+    np.savez_compressed(out_dir / "test_embed.npz",
+                        embedding=te_emb.astype(np.float16),
+                        labels=te_labels.astype(np.int64),
+                        sample_ids=np.array([r["sample_id"] for r in test_rows], dtype=object))
+    np.savez_compressed(out_dir / ("test_logits_fine.npz" if args.fine else "test_logits.npz"),
+                        logits=te_logits.astype(np.float32),
+                        labels=te_labels.astype(np.int64),
+                        sample_ids=np.array([r["sample_id"] for r in test_rows], dtype=object),
+                        fine_ids=np.array([int(r["class_id"]) for r in test_rows], dtype=np.int64),
+                        splits=np.array([r["split"] for r in test_rows], dtype=object))
+    log["seconds"] = round(time.time() - t_start, 3)
+    log["best"] = {"val_macro_f1": best["macro_f1"], "epoch": best["epoch"]}
+    log["epochs_run"] = epochs_run
+    log["status"] = "ok"
+    (out_dir / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n",
+                                      encoding="utf-8")
+    (out_dir / "curves.json").write_text(json.dumps(history, ensure_ascii=False) + "\n",
+                                         encoding="utf-8")
+    _append_index(Path(args.out) / "runs" / "index.csv", {
+        "run_id": run_id, "model": args.model, "seed": args.seed, "config_hash": cfg_h,
+        "best_val_macro_f1": round(best["macro_f1"], 6), "best_epoch": best["epoch"],
+        "epochs_run": epochs_run, "n_train": len(train_rows), "n_val": len(val_rows),
+        "n_params_trainable": log.get("n_params_phase2", 0), "seconds": log["seconds"],
+        "device": device, "status": "ok", "code_commit": code_commit()})
+    return log
+
+
+def _train_epoch(model, loader, crit, opt, scaler, device: str, args) -> dict:
+    import torch
+    model.train()
+    loss_sum, n, correct = 0.0, 0, 0
+    for x, y, _idx in loader:
+        x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+        opt.zero_grad(set_to_none=True)
+        with _amp_ctx(device, args.amp):
+            out = model(x)
+            loss = crit(out.float(), y)
+        if scaler.is_enabled():
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+        else:
+            loss.backward()
+            opt.step()
+        loss_sum += float(loss.detach()) * int(y.numel())
+        n += int(y.numel())
+        correct += int((out.detach().argmax(1) == y).sum())
+        if args.smoke:
+            break
+    return {"loss": loss_sum / max(1, n), "acc": correct / max(1, n)}
+
+
+def _record(log, history, epoch, phase, tr, va_loss, va_acc, va_f1, lr) -> None:
+    log["epochs"].append({"epoch": epoch, "phase": phase, "train_loss": round(tr["loss"], 6),
+                          "train_acc": round(tr["acc"], 6), "val_loss": round(va_loss, 6),
+                          "val_acc": round(va_acc, 6), "val_macro_f1": round(va_f1, 6),
+                          "lr": lr})
+    history["train_loss"].append(tr["loss"])
+    history["val_loss"].append(va_loss)
+    history["val_acc"].append(va_acc)
+    history["val_macro_f1"].append(va_f1)
+    history["phase"].append(phase)
+
+
+def _append_index(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = []
+    if path.is_file():
+        with path.open("r", encoding="utf-8", newline="") as fh:
+            rows = [r for r in csv.DictReader(fh) if r.get("run_id") != row["run_id"]]
+    rows.append({k: row.get(k, "") for k in INDEX_HEADER})
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        wr = csv.DictWriter(fh, fieldnames=list(INDEX_HEADER))
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({k: r.get(k, "") for k in INDEX_HEADER})
+
+
+def build_argparser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description="clf4 两阶段迁移学习微调")
+    ap.add_argument("--model", default="gcnet_eb3", choices=list(MODEL_NAMES))
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--samples", default=DEFAULT_SAMPLES)
+    ap.add_argument("--raw", default=DEFAULT_RAW_ROOT)
+    ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--image-size", type=int, default=DEFAULT_IMAGE_SIZE)
+    ap.add_argument("--epochs1", type=int, default=5)
+    ap.add_argument("--epochs2", type=int, default=20)
+    ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--lr-phase1", type=float, default=1e-3)
+    ap.add_argument("--lr-backbone", type=float, default=1e-4)
+    ap.add_argument("--lr-head", type=float, default=1e-3)
+    ap.add_argument("--weight-decay", type=float, default=1e-4)
+    ap.add_argument("--label-smoothing", type=float, default=0.1)
+    ap.add_argument("--patience", type=int, default=5)
+    ap.add_argument("--num-workers", type=int, default=4)
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--no-class-weights", dest="class_weights", action="store_false", default=True)
+    ap.add_argument("--no-pretrained", action="store_true")
+    ap.add_argument("--no-amp", dest="amp", action="store_false", default=True)
+    ap.add_argument("--limit-train", type=int, default=0, help="冒烟用：只用前 N 个训练样本")
+    ap.add_argument("--smoke", action="store_true", help="每阶段 1 个 epoch、1 个 batch")
+    ap.add_argument("--fine", action="store_true",
+                    help="12 细类附录实验（n_classes=12，run_id 加 -fine 后缀）")
+    return ap
+
+
+def main(argv=None) -> int:
+    args = build_argparser().parse_args(argv)
+    try:
+        log = train_one(args)
+    except (Data4Error, Train4Error) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(f"[clf4.train] {log['run_id']} 完成：best_val_macro_f1="
+          f"{log['best']['val_macro_f1']:.4f} @ ep{log['best']['epoch']}，"
+          f"{log['seconds']:.1f}s -> {Path(args.out) / 'runs' / log['run_id']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

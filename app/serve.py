@@ -9,6 +9,16 @@
 - ``POST /predict_batch``：可选端点，≤32 张；超出时 400 ``batch_too_large``
   （契约未给该可选端点定义错误码，此处为显式扩展，已写入测试）。
 - ``GET /``：M11 单页前端（``app/web/index.html``）。
+- ``GET /dashboard``：M12 Dashboard（``app/web2/index.html``，四分类 + 六类研究面板并列）；
+  ``GET /`` 仍返回 M11 页面（契约 §7.2 不变），``/legacy`` 与 ``/`` 等价（便于回退）。
+
+M12 四分类分支（additive，不影响上面任何契约）
+--------------------------------------------
+- ``POST /classify``：四分类识别 + 投放引导 + 原型记忆命中信息（docs\\30）。
+- ``POST /review``：人工确认落库（幂等：同一 sha1 更新而非重复插入）。
+- ``GET /review/queue`` / ``GET /review/image/<sha1>`` / ``GET /review/stats``。
+- ``GET /classifier_card``：四分类模型卡（含 12→4 映射、GB/T 依据、覆盖缺口、人工审核统计）。
+  该分支与 ``/predict`` 完全独立：``/predict`` 一行未改。
 
 口径
 ----
@@ -48,6 +58,8 @@ from analysis.lib.config import code_commit, project_path
 from analysis.lib.probs import predictive_entropy, to_probs
 from analysis.lib.runlog import RunLogger
 from analysis.validate_artifact import CLASS_NAMES
+from app.classify4 import SCHEMA4_VERSION, Classifier4NotLoaded, Classifier4Service
+from app.review_store import ReviewStore, ReviewStoreError
 
 SCHEMA_VERSION = "1.0.0"
 METHODS = ("msp", "mcd", "ens")
@@ -134,6 +146,31 @@ def load_app_config(path: str | Path) -> dict:
             (0.0 < float(max_mb) <= 4096.0):
         raise ConfigError(f"server.max_content_mb 非法：{max_mb!r}")
 
+    c4 = raw.get("classifier4") or {}
+    if not isinstance(c4, dict):
+        raise ConfigError("classifier4 段必须是映射")
+    classifier4 = {
+        # 只有配置文件显式写了 classifier4 段才默认启用（避免无关调用创建审核库）
+        "enabled": bool(c4.get("enabled", "classifier4" in raw)),
+        "onnx_path": str(c4.get("onnx_path") or "artifacts/clf4/models/gcnet_eb3.onnx"),
+        "run_id": str(c4.get("run_id") or ""),
+        "backbone": str(c4.get("backbone") or "gcnet_eb3"),
+        "image_size": int(c4.get("image_size") or 224),
+        "tau_conf": float(c4.get("tau_conf", 0.60)),
+        "tau_entropy": float(c4.get("tau_entropy", 1.20)),
+        "memory_accept_cos": float(c4.get("memory_accept_cos", 0.90)),
+        "memory_hint_cos": float(c4.get("memory_hint_cos", 0.95)),
+        "calibrated": bool(c4.get("calibrated", False)),
+        "review_dir": str(c4.get("review_dir") or "artifacts/review"),
+    }
+    for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos"):
+        if not (0.0 <= classifier4[key] <= 1.0):
+            raise ConfigError(f"classifier4.{key} 必须在 [0,1]，得到 {classifier4[key]!r}")
+    if classifier4["tau_entropy"] <= 0.0:
+        raise ConfigError(f"classifier4.tau_entropy 必须 > 0，得到 {classifier4['tau_entropy']!r}")
+    if classifier4["image_size"] <= 0:
+        raise ConfigError(f"classifier4.image_size 必须 > 0，得到 {classifier4['image_size']!r}")
+
     return {
         "model": {"method": method, "run_id": run_id, "onnx_path": onnx_path,
                   "backbone": backbone, "image_size": image_size, "preprocess": preprocess},
@@ -143,6 +180,7 @@ def load_app_config(path: str | Path) -> dict:
                      "estimated_review_rate_pct": None if rate is None else float(rate),
                      "work_point_note": str(defer.get("work_point_note") or "")},
         "server": {"host": host, "port": int(port), "max_content_mb": float(max_mb)},
+        "classifier4": classifier4,
     }
 
 
@@ -371,7 +409,7 @@ class ModelService:
 
 def create_app(cfg: dict, log_name: str = "serve"):
     """Flask app 工厂；返回 ``(app, service)``。"""
-    from flask import Flask, jsonify, request, send_from_directory
+    from flask import Flask, jsonify, request, send_file, send_from_directory
     from werkzeug.exceptions import HTTPException
 
     app = Flask(__name__, static_folder=None)
@@ -382,6 +420,25 @@ def create_app(cfg: dict, log_name: str = "serve"):
     app.extensions["wood_service"] = service
     app.extensions["wood_logger"] = logger
     web_dir = Path(__file__).resolve().parent / "web"
+    web2_dir = Path(__file__).resolve().parent / "web2"
+
+    # ---------- M12 四分类分支（additive；失败不阻断 /predict） ----------
+    service4 = None
+    store4 = None
+    service4_error = None
+    c4cfg = cfg.get("classifier4") or {}
+    if c4cfg.get("enabled", True):
+        try:
+            store4 = ReviewStore(c4cfg.get("review_dir") or "artifacts/review")
+            service4 = Classifier4Service(c4cfg, store4, preprocess_image, decode_image)
+            service4_error = service4.load_error
+        except Exception as exc:                                # noqa: BLE001
+            service4_error = f"{type(exc).__name__}: {exc}"
+            store4 = None
+            service4 = None
+    app.extensions["wood_store4"] = store4
+    app.extensions["wood_service4"] = service4
+    app.extensions["wood_service4_error"] = service4_error
 
     def _rid() -> str:
         return uuid.uuid4().hex[:12]
@@ -407,6 +464,18 @@ def create_app(cfg: dict, log_name: str = "serve"):
             return send_from_directory(web_dir, "index.html")
         return jsonify({"service": "wood-serve", "run_id": cfg["model"]["run_id"],
                         "note": "M11 前端未部署（app/web/index.html 缺失）"})
+
+    @app.get("/legacy")
+    def legacy_index():
+        if (web_dir / "index.html").is_file():
+            return send_from_directory(web_dir, "index.html")
+        return jsonify({"note": "M11 前端未部署（app/web/index.html 缺失）"}), 404
+
+    @app.get("/dashboard")
+    def dashboard():
+        if (web2_dir / "index.html").is_file():
+            return send_from_directory(web2_dir, "index.html")
+        return jsonify({"note": "M12 Dashboard 未部署（app/web2/index.html 缺失）"}), 404
 
     def _check_method(rid: str):
         """请求 method 缺省 = 部署方法；显式指定时必须是部署方法。"""
@@ -487,6 +556,149 @@ def create_app(cfg: dict, log_name: str = "serve"):
         return jsonify({"schema_version": SCHEMA_VERSION, "request_id": rid,
                         "count": len(results), "results": results})
 
+    # ---------------- M12：四分类识别 + 人工审核 ----------------
+
+    def _require_classifier4(rid: str):
+        if service4 is None:
+            return _error("classifier_not_loaded", service4_error or "四分类服务未启用", 422, rid)
+        if not service4.loaded:
+            return _error("classifier_not_loaded", service4.load_error or "四分类模型未装载",
+                          422, rid)
+        return None
+
+    def _parse_category4(value):
+        """接受 0..3、category key（recyclable…）或中文类名；非法返回 None。"""
+        from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH
+        if value is None or isinstance(value, bool):
+            return None
+        if isinstance(value, int):
+            return value if 0 <= value < len(CATEGORY_KEYS) else None
+        s = str(value).strip()
+        if s.isdigit():
+            i = int(s)
+            return i if 0 <= i < len(CATEGORY_KEYS) else None
+        if s in CATEGORY_KEYS:
+            return CATEGORY_KEYS.index(s)
+        for i, key in enumerate(CATEGORY_KEYS):
+            if s == CATEGORY_ZH[key]:
+                return i
+        return None
+
+    @app.post("/classify")
+    def classify4():
+        rid = _rid()
+        err = _require_classifier4(rid)
+        if err is not None:
+            return err
+        file = request.files.get("image")
+        if file is None:
+            return _error("invalid_image", "缺少 multipart 字段 image", 400, rid)
+        data = file.read(max_bytes + 1)
+        if not data:
+            return _error("invalid_image", "上传内容为空", 400, rid)
+        if len(data) > max_bytes:
+            return _error("payload_too_large", f"图片超过 {max_bytes} 字节", 413, rid)
+        try:
+            body = service4.classify(data)
+        except ImageError as exc:
+            logger.log("classify_failed", level="warning", request_id=rid, code="invalid_image",
+                       msg=str(exc))
+            return _error("invalid_image", str(exc), 400, rid)
+        except Classifier4NotLoaded as exc:
+            return _error("classifier_not_loaded", str(exc), 422, rid)
+        out = {"request_id": rid, **body}
+        logger.log("classify", request_id=rid, sha1=body["sha1"],
+                   state=body["decision"]["state"],
+                   category_zh=body["prediction"]["category_zh"],
+                   conf=body["prediction"]["confidence"],
+                   total_ms=body["timing"]["total_ms"])
+        return jsonify(out)
+
+    @app.post("/review")
+    def review():
+        rid = _rid()
+        if store4 is None:
+            return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            payload = request.form.to_dict()
+        sha1 = str(payload.get("sha1") or "").strip()
+        if not sha1:
+            return _error("invalid_review", "缺少 sha1", 400, rid)
+        cat = _parse_category4(payload.get("category_id", payload.get("category")))
+        if cat is None:
+            return _error("invalid_review",
+                          "category 必须是 0..3 / recyclable|hazardous|kitchen|residual / 中文类名",
+                          400, rid)
+        try:
+            res = store4.submit_review(sha1, cat, human_fine=payload.get("fine"),
+                                       note=payload.get("note"),
+                                       reviewer=payload.get("reviewer"))
+        except ReviewStoreError as exc:
+            return _error("invalid_review", str(exc), 400, rid)
+        res.update({"schema_version": SCHEMA4_VERSION, "request_id": rid,
+                    "stats": store4.stats()})
+        logger.log("review", request_id=rid, sha1=sha1, category=cat, action=res["action"])
+        return jsonify(res)
+
+    @app.get("/review/queue")
+    def review_queue():
+        rid = _rid()
+        if store4 is None:
+            return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
+        status = (request.args.get("status") or "").strip() or None
+        if status not in (None, "pending", "reviewed"):
+            return _error("invalid_request", "status 必须是 pending|reviewed", 400, rid)
+        try:
+            limit = int(request.args.get("limit", 50))
+        except ValueError:
+            return _error("invalid_request", "limit 必须是整数", 400, rid)
+        limit = max(1, min(limit, 200))
+        rows = store4.queue(status=status, limit=limit)
+        items = []
+        from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH
+        for r in rows:
+            item = dict(r)
+            item.pop("topk", None)
+            try:
+                item["topk"] = json.loads(r["topk"]) if r.get("topk") else None
+            except Exception:                                   # noqa: BLE001
+                item["topk"] = None
+            item["image_url"] = f"/review/image/{r['sha1']}"
+            for field, idx_key in (("predicted_category", "predicted_category_zh"),
+                                   ("human_category", "human_category_zh")):
+                v = r.get(field)
+                item[idx_key] = CATEGORY_ZH[CATEGORY_KEYS[v]] if v is not None else None
+            items.append(item)
+        return jsonify({"schema_version": SCHEMA4_VERSION, "request_id": rid,
+                        "count": len(items), "items": items})
+
+    @app.get("/review/image/<sha1>")
+    def review_image(sha1: str):
+        if store4 is None:
+            return _error("classifier_not_loaded", "审核库未启用", 422, _rid())
+        if not all(c in "0123456789abcdef" for c in sha1.lower()) or len(sha1) > 64:
+            return _error("invalid_request", "sha1 非法", 400, _rid())
+        path = store4.image_path(sha1)
+        if path is None:
+            return _error("not_found", f"无此图片：{sha1}", 404, _rid())
+        return send_file(path, mimetype="image/jpeg")
+
+    @app.get("/review/stats")
+    def review_stats():
+        rid = _rid()
+        if store4 is None:
+            return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
+        return jsonify({"schema_version": SCHEMA4_VERSION, "request_id": rid,
+                        "stats": store4.stats()})
+
+    @app.get("/classifier_card")
+    def classifier_card():
+        rid = _rid()
+        if service4 is None:
+            return _error("classifier_not_loaded", service4_error or "四分类服务未启用", 422, rid)
+        return jsonify(service4.card())
+
     @app.errorhandler(HTTPException)
     def _http_error(exc: HTTPException):
         rid = _rid()
@@ -521,9 +733,14 @@ def main(argv: list[str] | None = None) -> int:
         return 4
 
     app, service = create_app(cfg)
+    service4 = app.extensions.get("wood_service4")
+    service4_error = app.extensions.get("wood_service4_error")
     if args.check:
         status = {"model_loaded": service.loaded, "run_id": cfg["model"]["run_id"],
-                  "T": service.T, "load_error": service.load_error}
+                  "T": service.T, "load_error": service.load_error,
+                  "classifier4_loaded": bool(service4 and service4.loaded),
+                  "classifier4_run_id": (cfg.get("classifier4") or {}).get("run_id"),
+                  "classifier4_error": service4_error}
         print(json.dumps(status, indent=2, ensure_ascii=False))
         return 0 if service.loaded else 2
 

@@ -57,7 +57,7 @@
 | `docs\09_测试与验收方案.md` | v1.0 | W1 前产出：单元/契约/端到端清单与证据形式；覆盖 C1–C12（含 C5、C12）与 Gate 1 判据 |
 | `docs\05_数据与类别对齐说明.md` | v1.0 | W1 前产出：统一类别体系/映射规则/K1 语义论证（Miscellaneous Trash→trash 的局限）/OOD 三类/划分与 `samples.csv` 硬规则/`mapping_report.md` 模板/论文禁区 |
 | `docs\06_实验设计说明书.md` | v1.0 | W1 前产出：E1–E7 逐条（目的/输入/命令/输出/判据/降级）+ 共同口径 + 失败决策表 + 执行顺序 |
-| 决策清单 | 19/19 | D1–D13 与 O1–O6 全部已决 |
+| 决策清单 | 28/28 | D1–D13、O1–O6 与 D-1…D-9 全部已决（D-7…D-9 = 四分类落地 / 模型对比实验 / 人工审核闭环） |
 
 ## 四、变更记录区（冻结后启用）
 
@@ -89,3 +89,6 @@
 | 2026-10-05 | **裁定 D-4：温度饱和（RW-01）按「如实报告」处理，不为好看调 T** | mcd 实测 `T_src=93.261` / `T_tgt_oracle=78.453`，且 NLL≈ln6 → 该**玩具权重**在目标域几乎无信号，是"短训真实表现"而非拟合缺陷。处置：① 论文报 T 数值本身并解释机制（`softmax(z/T)` 趋均匀 → 排序分数近似常数 → ΔAURC≈0）；② E3 按 RW-01 §3.1 改写为「过度平滑的代价」+ ECE/AURC 权衡曲线；③ 满训（1769/379、15 epochs）后复评，目标为个位数 T；④ **禁止** 用 T=1.0 顶替或挑 T | `docs\13` RW-01/RW-09、`docs\23`、`docs\22 §3.5` | Codex（DeepSeek 提议） |
 | 2026-10-05 | **裁定 D-5：演示采用 oracle T 对比配置，但必须在三处显式标注「oracle 上界、不可部署」**，① 服务运行时：前端新增 `#tswarn`——当 `/predict` 回显的 `model.ts_setting != "none"`（即 T≠1）时自动显示红色告警条；② 配置注释：`configs\app_demo_ts_oracle.yaml` 顶部注明；③ 文档：`docs\25` §6 R1。**部署口径仍为 `configs\app.yaml`（`ts_setting: none`、T=1）** | `ts_setting: none` 使 `conf_raw ≡ conf_cal`，"过度自信"在演示中不可见；但 oracle T 由目标域验证集拟合、是上界，不标注会被误读为可交付配置 | `app\web\index.html`、`configs\app_demo_ts_oracle.yaml`、`docs\25`、`docs\23` | Codex（DeepSeek 提议标注） |
 | 2026-10-05 | **裁定 D-6：`docs\15` A9「Web 演示模板」由「⚠️ 待逐仓核实」回填为「✅ 自研」** | 实测 `app\web\index.html` 为单文件自包含：1 个内联 `<style>` + 1 个内联 `<script>`；`<script src>` = 0、`<link>` = 0、`http(s)://` URL = 0 → **零第三方代码**（`docs\25 §3.2` 与本次复核双证）。服务端 `app\serve.py` 自研，仅依赖 Flask（BSD-3-Clause，属**框架**而非模板）。⇒ A9 **无许可证风险，不需要"改造"**；后续若引入第三方 UI 库须重新登记 | `docs\15` A9、`app\web\index.html`、`app\serve.py` | Codex（DeepSeek 提议） |
+| 2026-10-05 | **裁定 D-7：引入 12 细类第三数据集，四分类作为与六类主线并行的第二产品面（不替代主线）** | 六类材质口径无法对应 GB/T 19095-2019 四大类（无有害/厨余），直接用六类宣称"投放引导"属过度声明；故新增 `data4/raw/garbage12`（不入 git）+ 冻结映射 `clf4/mapping.py`，交付 `/classify` 四分类 + 投放引导 | `clf4/`、`data4/`、`app/classify4.py`、`configs/app.yaml`（新增 classifier4 段）、`docs\28`；主线 `/predict` 与 45 产物**一字未改** | 学生（Codex 执行） |
+| 2026-10-05 | **裁定 D-8：模型对比实验定为独立实验 E8（GCNet-EB3 主 + 4 基线，5 模型 × 3 seeds，固定 split seed=0）** | 四分类是独立任务，不进 `.npz` 产物矩阵、不进聚合表、不报 OOD/校准（避免与主线口径混淆）；两阶段协议（冻结骨干 5 ep → 全解冻差分 lr 20 ep，cosine+early-stop 5，AMP，类权重，macro-F1 选模型）对所有模型统一 | `clf4/`、`tools/clf4_run_all.py`、`artifacts/clf4/`（T8–T10 / F8.x）、`docs\29` | 学生（Codex 执行） |
+| 2026-10-05 | **裁定 D-9：人工审核 v1 = 落库 + 原型记忆（实例级最近邻），不做在线再训练** | 在线再训练会破坏"权重与 run_id 可追溯"的论文前提；原型记忆可在不改变模型的前提下让人工结论**立即生效**（画像 float16 → cos ≥ 0.90 采信、≥ 0.95 提示），并有热加载与幂等写 | `app/review_store.py`、`app/classify4.py`、`artifacts/review/`（gitignore）、`docs\30`、`tools/eval_review_sim.py` | 学生（Codex 执行） |

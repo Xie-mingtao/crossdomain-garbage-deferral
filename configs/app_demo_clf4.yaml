@@ -1,0 +1,45 @@
+# M12 演示配置：四分类分支指向**冒烟权重**导出的 ONNX（非真实训练结果）。
+#
+# 用途：在拿到 Kaggle 数据并完成真正训练之前，让 /classify → /review → 原型记忆闭环
+# 可以端到端演示与走查。该权重的预测**没有语义意义**（合成图 + 1 个 batch 训练），
+# 论文与答辩中禁止引用其精度，只用于验证工程链路。
+#   生成方式：python -m clf4.synth --root .clf4_smoke/raw --per-class 14 --size 48
+#             python -m clf4.prepare --raw .clf4_smoke/raw --out .clf4_smoke/splits
+#             python -m clf4.train --model gcnet_eb3 --samples .clf4_smoke/splits/samples4.csv \
+#                 --raw .clf4_smoke/raw --out .clf4_smoke/art --smoke --no-pretrained \
+#                 --image-size 96 --device cpu
+#             python -m clf4.export_onnx --model gcnet_eb3 \
+#                 --weights .clf4_smoke/art/runs/gcnet_eb3-s0/best.pt \
+#                 --out artifacts/clf4/models/gcnet_eb3_demo.onnx --image-size 224
+#   启动：python -m app.serve --config configs/app_demo_clf4.yaml --port 5071
+model:
+  method: msp
+  run_id: "25d7e8fa2e30-s0"
+  onnx_path: artifacts/models/25d7e8fa2e30-s0.onnx
+  backbone: efficientnet_b0
+  image_size: 224
+  preprocess: resize224_centercrop_imagenet_norm
+temperature:
+  file: null
+  ts_setting: none
+deferral:
+  threshold: 0.5029
+  entropy_threshold: 1.6084
+  estimated_review_rate_pct: 10.04
+  work_point_note: "演示配置：六类面板沿用主线工作点"
+server:
+  host: 127.0.0.1
+  port: 5071
+  max_content_mb: 10
+classifier4:
+  enabled: true
+  onnx_path: artifacts/clf4/models/gcnet_eb3_demo.onnx
+  run_id: "gcnet_eb3-s0-DEMO-未训练"
+  backbone: gcnet_eb3
+  image_size: 224
+  tau_conf: 0.60
+  tau_entropy: 1.20
+  memory_accept_cos: 0.90
+  memory_hint_cos: 0.95
+  calibrated: false
+  review_dir: artifacts/review

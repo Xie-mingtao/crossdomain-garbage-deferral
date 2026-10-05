@@ -1,0 +1,32 @@
+{
+  "_readme": "人工维护的来源/许可/引用声明，`python -m clf4.prepare` 只读不写（改这里，重跑 prepare 即生效）。未核实项一律保留『待核实』，禁止臆造。",
+  "dataset": "garbage12",
+  "dataset_zh": "Kaggle Garbage Classification（12 细类垃圾图片集）",
+  "url": "待核实：Kaggle 数据集确切 URL 与版本号（下载前必须回填）",
+  "license_zh": "待核实：以 Kaggle 数据集页声明为准（若为 ODbL/CC-BY 等需在此写明并遵守署名条款）",
+  "license_spdx": "待核实",
+  "citation": "待核实：按数据集页给出的引用格式（作者/年份/标题/来源）回填，禁止凭印象书写",
+  "download_date": "待核实：实际下载日期（YYYY-MM-DD）",
+  "counts_official": "待核实：与数据集页/论文给出的官方计数逐类核对后回填",
+  "n_classes_fine": 12,
+  "n_classes_category": 4,
+  "gb_standard": "GB/T 19095-2019《生活垃圾分类标志》",
+  "data_quality": [
+    {
+      "id": "DQ4-1",
+      "issue": "12 细类 -> 4 大类后样本量极不均衡（可回收物 8 子类 vs 有害/厨余各 1 子类）",
+      "handling": "训练用逆频率类权重；主指标用 macro-F1；论文如实披露不均衡程度"
+    },
+    {
+      "id": "DQ4-2",
+      "issue": "数据集中可能存在跨类重复图片（内容相同但目录不同）",
+      "handling": "clf4.prepare 用 sha1 检出并在 mapping_report4.md §6 列出；不做删除（保留可追溯）"
+    },
+    {
+      "id": "DQ4-3",
+      "issue": "shoes 归『其他垃圾』存在地区争议；普通无汞干电池各地口径不一",
+      "handling": "在模型卡 coverage.uncovered_notes 与论文中明确标注争议，不扩大声明"
+    }
+  ],
+  "reference": "GB/T 19095-2019；EfficientNet (Tan & Le, ICML 2019)；GCNet (Cao et al., ICCV 2019)"
+}
