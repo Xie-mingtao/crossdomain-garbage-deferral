@@ -2,7 +2,7 @@
 
 覆盖任务硬约束：
   1. 零 CDN —— 无任何 http(s) 外链、无 script/link/@import/@font-face、SVG 不带 xmlns；
-  2. 玻璃拟态 token、白/橙/蓝底色与两枚光斑；
+  2. 深色玻璃拟态 token、深石墨底色与两枚极光光斑（Obsidian Lab 主题，见 docs\31 §14）；
   3. 四类语义色冻结（可回收物 #2563EB / 有害垃圾 #DC2626 / 厨余垃圾 #16A34A / 其他垃圾 #6E7A93）；
   4. 字号层级 12/13/15/17/22/34、tabular-nums、圆角与间距尺度；
   5. 12 列栅格 + 1120 / 760 断点；五面板与关键元素 id；
@@ -78,17 +78,17 @@ def test_single_self_contained_style_and_script(html: str) -> None:
 
 # --------------------------------------------------------------- 设计 token
 def test_glassmorphism_tokens(html: str) -> None:
-    assert "rgba(255,255,255,.62)" in html, "玻璃卡底色 token 缺失"
+    assert "rgba(255,255,255,.045)" in html, "玻璃卡底色 token 缺失"
     assert "backdrop-filter:blur(18px) saturate(140%)" in html, "玻璃模糊 token 缺失"
-    assert "rgba(255,255,255,.85)" in html, "玻璃 1px 亮边 token 缺失"
+    assert "rgba(255,255,255,.10)" in html, "玻璃 1px 亮边 token 缺失"
     assert "-webkit-backdrop-filter:blur(18px) saturate(140%)" in html
-    assert "--glass:rgba(255,255,255,.62)" in html
+    assert "--glass:rgba(255,255,255,.045)" in html
 
 
 def test_background_and_glow_spots(html: str) -> None:
-    assert "--bg:#F7F8FA" in html
-    assert "#FFE7D1" in html, "橙色低饱和光斑缺失"
-    assert "#E8F0FF" in html, "蓝色低饱和光斑缺失"
+    assert "--bg:#06080D" in html
+    assert "#12E0F0" in html, "橙色低饱和光斑缺失"
+    assert "#6D5EF8" in html, "蓝色低饱和光斑缺失"
     assert "radial-gradient" in html
 
 
@@ -113,10 +113,10 @@ def test_coarse_labels_are_exact(html: str) -> None:
         assert en in html
 
 
-def test_orange_scale_and_info_blue(html: str) -> None:
-    for color in ("#FFEDD5", "#FDBA74", "#F97316", "#EA580C", "#C2410C"):
-        assert color in html, "橙阶缺失 " + color
-    assert "--info:#2563EB" in html, "信息蓝 token 缺失"
+def test_accent_scales_and_info_blue(html: str) -> None:
+    for color in ("#2E1D06", "#B45309", "#F59E0B", "#FBBF24", "#FCD34D"):
+        assert color in html, "琥珀阶缺失 " + color
+    assert "--info:#3B82F6" in html, "信息蓝 token 缺失"
     assert "--info:" in html
 
 
@@ -193,6 +193,29 @@ def test_four_coarse_category_buttons(html: str) -> None:
     for code in SEMANTIC_COLORS:
         assert ("data-c=" + q(code)) in html, "审核台缺少四类按钮 " + code
     assert html.count("class=" + q("cat")) >= 4
+
+
+def test_tech_cyan_scale_present(html: str) -> None:
+    """科技青阶：主强调色（按钮 / 聚焦环 / 校准条 / 热力图）。"""
+    for color in ("#0E7490", "#06B6D4", "#22D3EE", "#A5F3FC", "--a4:#22D3EE"):
+        assert color in html, "科技青阶缺失 " + color
+
+
+def test_panel3_three_state_bars_are_side_by_side(html: str) -> None:
+    """面板③ 三态条必须逐类横向并列（三根并排），不再上下堆叠。"""
+    assert ".c6-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" in html, \
+        "三态条需三列并排栅格"
+    assert 'class="c6"' in html and "c6-v" in html, "缺少逐类三态行结构"
+    assert ".dual-row{" not in html, "旧的上下堆叠双条结构应已移除"
+    assert "bar-fill--raw" in html and "bar-fill--src" in html and "bar-fill--oracle" in html
+
+
+def test_no_redundant_prose_blocks(html: str) -> None:
+    """删冗余说明：口径长段 / 逐指标长解释 / 读法段不得回归。"""
+    assert "scope-tag" not in html, "冗余口径长段不得回归"
+    assert "tech-hint" not in html, "冗余「读法」段不得回归"
+    assert "metric-h" in html, "温度拟合值行仍需保留（metric-h）"
+    assert "三步搬到可交互界面" not in html
 
 
 # --------------------------------------------------------------- 关键交互

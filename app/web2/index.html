@@ -3,39 +3,46 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light" />
+<meta name="color-scheme" content="dark" />
 <title>垃圾投放引导与不确定性研究台 · Dashboard v2</title>
 <!--
   M12 Dashboard v2 · 单文件自包含前端（app/web2/index.html）
   硬约束：零 CDN —— 无外链 script / link / font，无任何 http(s) 资源；
   所有图表为内联 SVG 或纯 CSS，断网可完整演示（docs/25 §1.4、docs/31）。
-  设计语言：approachable sophistication（亲和精致感）· 白/橙/蓝 · 玻璃拟态为核心纹理。
+  设计语言：Obsidian Lab · 深石墨底 + 极光青/紫双强调 · 深色玻璃拟态为核心纹理，零外部资源。
 -->
 <style>
 /* ==========================================================================
    1. DESIGN TOKENS（唯一真源；改这里就换肤）
+   主题：Obsidian Lab —— 深石墨底 + 极光青 / 琥珀双强调 + 深色玻璃拟态
    ========================================================================== */
 :root{
-  /* 底色 + 两枚低饱和光斑：玻璃需要可模糊的底 */
-  --bg:#F7F8FA;
-  --glow-o:#FFE7D1; --glow-b:#E8F0FF;
-  /* 玻璃拟态（核心纹理） */
-  --glass:rgba(255,255,255,.62);
-  --glass-line:rgba(255,255,255,.85);
-  --surface:rgba(255,255,255,.55);
-  --surface-2:rgba(255,255,255,.74);
-  /* 橙阶（monochromatic 主色体系） */
-  --o1:#FFEDD5; --o2:#FDBA74; --o3:#F97316; --o4:#EA580C; --o5:#C2410C;
+  /* 底色（近黑石墨）+ 两枚极低饱和极光光斑：玻璃需要可模糊的底 */
+  --bg:#06080D;
+  --glow-a:#12E0F0; --glow-b:#6D5EF8;
+  /* 玻璃拟态（核心纹理）：深色玻璃 */
+  --glass:rgba(255,255,255,.045);
+  --glass-line:rgba(255,255,255,.10);
+  --surface:rgba(255,255,255,.035);
+  --surface-2:rgba(255,255,255,.06);
+  /* 琥珀阶（注意力 / 待人工 / 告警） */
+  --o1:#2E1D06; --o2:#B45309; --o3:#F59E0B; --o4:#FBBF24; --o5:#FCD34D;
+  /* 主强调色阶（科技青，monochromatic 主色体系） */
+  --a1:#082A33; --a2:#0E7490; --a3:#06B6D4; --a4:#22D3EE; --a5:#A5F3FC;
+  /* 原型记忆 / 人工回流通道（紫罗兰） */
+  --mem2:#8B7CF6; --mem3:#C4B5FD;
   /* 信息蓝：只用于可追溯 / 次要信息 */
-  --info:#2563EB;
-  /* 四类语义色（冻结，不得改动） */
+  --info:#3B82F6;
+  /* 四类语义色（冻结，不得改动）：GB/T 19095-2019 类别标识色 */
   --c-recyclable:#2563EB; --c-hazardous:#DC2626; --c-kitchen:#16A34A; --c-residual:#6E7A93;
-  /* 语义色的文字级深色变体（保证正文对比度 >= 4.5:1） */
-  --c-recyclable-ink:#1D4ED8; --c-hazardous-ink:#B91C1C;
-  --c-kitchen-ink:#15803D; --c-residual-ink:#4B5565;
-  /* 中性墨色 */
-  --ink:#1B2233; --ink-2:#4A5568; --ink-3:#5E6A7D; --ink-4:#8B95A6;
-  --line:#E6EBF3;
+  /* 语义色在深底上的可读变体（深色表面上的文字 / 描边 / 小色块） */
+  --c-recyclable-br:#5B93FF; --c-hazardous-br:#FF6363;
+  --c-kitchen-br:#34D96F; --c-residual-br:#A9B7C9;
+  --c-recyclable-ink:#9DC0FF; --c-hazardous-ink:#FFA8A8;
+  --c-kitchen-ink:#86E9AC; --c-residual-ink:#C6D1E0;
+  /* 中性墨色（深底反相） */
+  --ink:#E9EFF9; --ink-2:#A8B6CB; --ink-3:#7C8BA1; --ink-4:#5A6779;
+  --line:rgba(255,255,255,.09);
   /* 字号层级 12 / 13 / 15 / 17 / 22 / 34；权重 400 / 500 / 600 / 700 */
   --fs-12:12px; --fs-13:13px; --fs-15:15px; --fs-17:17px; --fs-22:22px; --fs-34:34px;
   --fw-4:400; --fw-5:500; --fw-6:600; --fw-7:700;
@@ -43,13 +50,13 @@
   --s4:4px; --s8:8px; --s12:12px; --s16:16px; --s24:24px; --s32:32px;
   /* 圆角：卡片 20 / chip 999 / 按钮 14 */
   --r-card:20px; --r-chip:999px; --r-btn:14px; --r-inner:16px;
-  /* 阴影 */
-  --sh-soft:0 10px 30px rgba(27,34,51,.08), 0 2px 6px rgba(27,34,51,.04);
-  --sh-lift:0 18px 44px rgba(27,34,51,.11), 0 3px 10px rgba(27,34,51,.05);
-  --sh-edge:inset 0 1px 0 rgba(255,255,255,.9);
+  /* 阴影：深底用黑色投影 + 顶部发丝高光 */
+  --sh-soft:0 14px 36px rgba(0,0,0,.46), 0 2px 8px rgba(0,0,0,.32);
+  --sh-lift:0 24px 56px rgba(0,0,0,.58), 0 4px 14px rgba(0,0,0,.36);
+  --sh-edge:inset 0 1px 0 rgba(255,255,255,.06);
   /* 新拟态：只用于按钮 / 进度环底座 / 开关，绝不单独承载语义 */
-  --neu:inset 1px 1px 3px rgba(255,255,255,.95), inset -2px -2px 5px rgba(27,34,51,.075);
-  --neu-press:inset 2px 2px 5px rgba(27,34,51,.11), inset -1px -1px 3px rgba(255,255,255,.9);
+  --neu:inset 1px 1px 2px rgba(255,255,255,.07), inset -2px -2px 6px rgba(0,0,0,.55);
+  --neu-press:inset 2px 2px 6px rgba(0,0,0,.62), inset -1px -1px 2px rgba(255,255,255,.05);
   /* 动效曲线：无 linear / ease-in-out */
   --ease:cubic-bezier(0.16,1,0.3,1);
   --ease-spring:cubic-bezier(0.32,0.72,0,1);
@@ -57,8 +64,8 @@
   --font:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
   /* 数据层字体：纯数字/百分比用等宽，保证小数点对齐（不下载 webfont） */
   --font-mono:"Cascadia Mono","SFMono-Regular","Consolas","Liberation Mono",ui-monospace,monospace;
-  /* 中性石墨阶：raw（未校准）条专用，避免与四类语义色 / 主橙撞色 */
-  --graphite-1:rgba(27,34,51,.24); --graphite-2:rgba(27,34,51,.44);
+  /* 中性石墨阶：raw（未校准）条专用，避免与四类语义色 / 主强调色撞色 */
+  --graphite-1:rgba(255,255,255,.20); --graphite-2:rgba(255,255,255,.46);
 }
 
 /* ==========================================================================
@@ -73,14 +80,14 @@ body{
 }
 body::before,body::after{
   content:""; position:fixed; border-radius:50%; pointer-events:none; z-index:0;
-  filter:blur(70px);
+  filter:blur(80px); opacity:.30;
 }
-body::before{width:54vw;height:54vw;left:-12vw;top:-16vw;
-  background:radial-gradient(circle at 50% 50%,var(--glow-o) 0%,rgba(255,231,209,0) 68%)}
-body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
-  background:radial-gradient(circle at 50% 50%,var(--glow-b) 0%,rgba(232,240,255,0) 68%)}
-::selection{background:var(--o1);color:var(--o5)}
-:focus-visible{outline:2px solid var(--o3);outline-offset:2px;border-radius:8px}
+body::before{width:56vw;height:56vw;left:-14vw;top:-18vw;
+  background:radial-gradient(circle at 50% 50%,var(--glow-a) 0%,rgba(18,224,240,0) 68%)}
+body::after{width:48vw;height:48vw;right:-12vw;top:2vh;
+  background:radial-gradient(circle at 50% 50%,var(--glow-b) 0%,rgba(109,94,248,0) 68%)}
+::selection{background:rgba(34,211,238,.28);color:#EAFDFF}
+:focus-visible{outline:2px solid var(--a4);outline-offset:2px;border-radius:8px}
 .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 .sub{margin:0;font-size:var(--fs-12);color:var(--ink-3);line-height:1.6}
 .hidden{display:none !important}
@@ -110,32 +117,32 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
    ========================================================================== */
 .topbar{display:flex;align-items:center;gap:var(--s24);flex-wrap:wrap;
   padding:var(--s16) var(--s24);margin-bottom:var(--s16);position:relative;overflow:hidden}
-.topbar::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;
-  background:linear-gradient(90deg,var(--o2),var(--o4) 42%,var(--info));opacity:.75}
+.topbar::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,rgba(18,224,240,0),var(--a4) 28%,var(--mem2) 72%,rgba(139,124,246,0))}
 .brand{display:flex;flex-direction:column;gap:2px;min-width:280px}
 .eyebrow{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
   font-size:var(--fs-12);font-weight:var(--fw-6);letter-spacing:.16em;text-transform:uppercase;
-  color:var(--o5);background:var(--o1);border-radius:var(--r-chip);padding:3px 10px}
-.brand h1{margin:var(--s8) 0 0;font-size:var(--fs-22);font-weight:var(--fw-7);letter-spacing:.2px}
+  color:var(--a5);background:var(--a1);border-radius:var(--r-chip);padding:3px 10px;
+  border:1px solid rgba(34,211,238,.22)}
+.brand h1{margin:var(--s8) 0 0;font-size:var(--fs-22);font-weight:var(--fw-7);letter-spacing:.3px}
 .brand-sub{margin:0;font-size:var(--fs-12);color:var(--ink-3)}
 .topbar-side{display:flex;flex-direction:column;gap:var(--s8);align-items:flex-end;flex:1;min-width:260px}
 .status-row{display:flex;align-items:center;gap:var(--s16);flex-wrap:wrap;justify-content:flex-end}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:var(--r-chip);
   font-size:var(--fs-12);font-weight:var(--fw-6);color:var(--ink-2);
-  background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
-.dot{width:8px;height:8px;border-radius:50%;background:#16A34A;flex:none;
-  box-shadow:0 0 0 3px rgba(22,163,74,.15);animation:breathe 2.6s var(--ease) infinite}
-.dot.is-warn{background:var(--o3);box-shadow:0 0 0 3px rgba(249,115,22,.18)}
-.dot.is-bad{background:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.16)}
-.dot.is-demo{background:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+  background:rgba(255,255,255,.05);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
+.dot{width:8px;height:8px;border-radius:50%;background:#2FD96B;flex:none;
+  box-shadow:0 0 0 3px rgba(47,217,107,.15),0 0 10px rgba(47,217,107,.7);animation:breathe 2.6s var(--ease) infinite}
+.dot.is-warn{background:var(--o3);box-shadow:0 0 0 3px rgba(245,158,11,.18),0 0 10px rgba(245,158,11,.7)}
+.dot.is-bad{background:#FF5C5C;box-shadow:0 0 0 3px rgba(255,92,92,.16),0 0 10px rgba(255,92,92,.7)}
+.dot.is-demo{background:var(--a4);box-shadow:0 0 0 3px rgba(34,211,238,.16),0 0 10px rgba(34,211,238,.7)}
 .chips{display:flex;gap:var(--s8);flex-wrap:wrap;justify-content:flex-end}
 .chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:var(--r-chip);
   font-size:var(--fs-12);font-weight:var(--fw-5);color:var(--ink-3);
-  background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
+  background:rgba(255,255,255,.05);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
 .chip b{font-weight:var(--fw-7);color:var(--ink);font-variant-numeric:tabular-nums}
-.chip.is-info{color:var(--c-recyclable-ink);border-color:rgba(37,99,235,.22);background:rgba(232,240,255,.7)}
-.chip.is-warn{color:var(--o5);border-color:rgba(249,115,22,.3);background:var(--o1)}
-
+.chip.is-info{color:var(--c-recyclable-ink);border-color:rgba(91,147,255,.28);background:rgba(37,99,235,.14)}
+.chip.is-warn{color:var(--o5);border-color:rgba(245,158,11,.32);background:rgba(245,158,11,.12)}
 /* ==========================================================================
    5. 开关（新拟态）
    ========================================================================== */
@@ -143,15 +150,15 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
   font-size:var(--fs-12);font-weight:var(--fw-5);color:var(--ink-2)}
 .toggle input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .toggle-track{position:relative;width:42px;height:23px;border-radius:var(--r-chip);flex:none;
-  background:rgba(255,255,255,.65);box-shadow:var(--neu);
+  background:rgba(255,255,255,.06);box-shadow:var(--neu);
   transition:background .34s var(--ease)}
 .toggle-knob{position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;border-radius:50%;
-  background:#fff;box-shadow:0 1px 3px rgba(27,34,51,.22),var(--sh-edge);
+  background:#DCE6F5;box-shadow:0 1px 3px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6);
   transition:transform .38s var(--ease-spring)}
-.toggle input:checked + .toggle-track{background:linear-gradient(180deg,var(--o4),var(--o5))}
+.toggle input:checked + .toggle-track{background:linear-gradient(180deg,var(--a4),var(--a2))}
 .toggle input:checked + .toggle-track .toggle-knob{transform:translateX(19px)}
-.toggle input:focus-visible + .toggle-track{outline:2px solid var(--o3);outline-offset:2px}
-.toggle input:checked ~ .toggle-label{color:var(--o5);font-weight:var(--fw-6)}
+.toggle input:focus-visible + .toggle-track{outline:2px solid var(--a4);outline-offset:2px}
+.toggle input:checked ~ .toggle-label{color:var(--a5);font-weight:var(--fw-6)}
 
 /* ==========================================================================
    6. 演示模式条
@@ -159,16 +166,17 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .banner{display:flex;align-items:center;gap:var(--s12);flex-wrap:wrap;
   padding:var(--s8) var(--s16);margin-bottom:var(--s16);
   border-radius:var(--r-inner);font-size:var(--fs-12);color:var(--ink-2)}
-.banner-mark{width:6px;height:6px;border-radius:50%;background:var(--info);flex:none}
+.banner-mark{width:6px;height:6px;border-radius:50%;background:var(--a4);flex:none;
+  box-shadow:0 0 8px rgba(34,211,238,.8)}
 .banner-text{font-weight:var(--fw-6);color:var(--ink)}
 .banner-hint{color:var(--ink-3);min-width:0}
 .case-bar{display:flex;gap:var(--s4);flex-wrap:wrap;margin-left:auto}
 .case-btn{font-family:inherit;font-size:var(--fs-12);font-weight:var(--fw-5);cursor:pointer;
   border-radius:var(--r-chip);padding:5px 12px;color:var(--ink-2);
-  background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--neu);
+  background:rgba(255,255,255,.05);border:1px solid var(--glass-line);box-shadow:var(--neu);
   transition:transform .22s var(--ease),background .22s var(--ease),color .22s var(--ease)}
 .case-btn:hover{transform:translateY(-1px)}
-.case-btn.is-on{background:linear-gradient(180deg,var(--o4),var(--o5));color:#fff;border-color:transparent}
+.case-btn.is-on{background:linear-gradient(180deg,var(--a4),var(--a2));color:#04202A;border-color:transparent}
 
 /* ==========================================================================
    7. 通用卡片头 / 结构件
@@ -176,15 +184,15 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .card{display:flex;flex-direction:column;gap:var(--s12);padding:var(--s16);min-width:0;
   position:relative;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
 .card-head{display:flex;align-items:center;gap:var(--s8);min-height:26px}
-.card-head h2{margin:0;font-size:var(--fs-17);font-weight:var(--fw-6);letter-spacing:.2px}
+.card-head h2{margin:0;font-size:var(--fs-17);font-weight:var(--fw-6);letter-spacing:.3px}
 .idx{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
-  font-size:var(--fs-12);font-weight:var(--fw-7);color:var(--o5);background:var(--o1);
-  border:1px solid rgba(249,115,22,.28);box-shadow:var(--sh-edge)}
+  font-size:var(--fs-12);font-weight:var(--fw-7);color:var(--a5);background:var(--a1);
+  border:1px solid rgba(34,211,238,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .head-note{margin-left:auto;font-size:var(--fs-12);font-weight:var(--fw-5);color:var(--ink-3);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52%}
-.head-note.is-on{color:var(--o5)}
+.head-note.is-on{color:var(--a5)}
 .row{display:flex;gap:var(--s8);flex-wrap:wrap;align-items:center}
-.divider{height:1px;background:linear-gradient(90deg,rgba(27,34,51,.10),rgba(27,34,51,0));border:0;margin:0}
+.divider{height:1px;background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,0));border:0;margin:0}
 
 /* ==========================================================================
    8. 按钮（新拟态）
@@ -196,15 +204,15 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
     background .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease);
   box-shadow:var(--neu)}
 .btn:active:not(:disabled){transform:translateY(1px) scale(.985);box-shadow:var(--neu-press)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn-primary{background:linear-gradient(180deg,#C2410C,#9A3412);color:#fff;
-  border-color:rgba(154,52,18,.55);
-  box-shadow:var(--neu),0 8px 18px rgba(194,65,12,.22)}
-.btn-primary:hover:not(:disabled){box-shadow:var(--neu),0 12px 26px rgba(194,65,12,.3)}
-.btn-ghost{background:rgba(255,255,255,.82);color:var(--o5);border-color:rgba(253,186,116,.7)}
-.btn-ghost:hover:not(:disabled){background:#fff;border-color:var(--o3)}
-.btn-blue{background:rgba(232,240,255,.85);color:var(--c-recyclable-ink);border-color:rgba(37,99,235,.24)}
-.btn-blue:hover:not(:disabled){background:#fff;border-color:var(--info)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn-primary{background:linear-gradient(180deg,var(--a4),var(--a2));color:#04202A;
+  border-color:rgba(34,211,238,.5);
+  box-shadow:var(--neu),0 10px 24px rgba(34,211,238,.22)}
+.btn-primary:hover:not(:disabled){box-shadow:var(--neu),0 14px 32px rgba(34,211,238,.32)}
+.btn-ghost{background:rgba(255,255,255,.05);color:var(--ink-2);border-color:var(--glass-line)}
+.btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.09);color:var(--ink);border-color:rgba(255,255,255,.2)}
+.btn-blue{background:rgba(59,130,246,.16);color:#A9C8FF;border-color:rgba(91,147,255,.28)}
+.btn-blue:hover:not(:disabled){background:rgba(59,130,246,.24);border-color:var(--info)}
 .btn-sm{padding:8px 13px;font-size:var(--fs-13);border-radius:11px}
 .btn-block{width:100%}
 
@@ -213,16 +221,16 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
    ========================================================================== */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s4);
   padding:var(--s16);text-align:center;cursor:pointer;border-radius:var(--r-inner);
-  border:2px dashed rgba(249,115,22,.38);background:rgba(255,255,255,.5);
+  border:2px dashed rgba(34,211,238,.30);background:rgba(255,255,255,.02);
   transition:transform .22s var(--ease),border-color .22s var(--ease),background .22s var(--ease)}
-.drop:hover,.drop.is-on{border-color:var(--o3);background:var(--o1);transform:translateY(-1px)}
+.drop:hover,.drop.is-on{border-color:var(--a3);background:rgba(34,211,238,.07);transform:translateY(-1px)}
 .drop strong{font-size:var(--fs-13);font-weight:var(--fw-6);color:var(--ink)}
 .drop span{font-size:var(--fs-12);color:var(--ink-3)}
 .drop-icon{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
-  background:var(--o1);color:var(--o5);margin-bottom:2px}
+  background:var(--a1);color:var(--a5);margin-bottom:2px;border:1px solid rgba(34,211,238,.22)}
 .stage{position:relative;width:100%;aspect-ratio:4 / 3;border-radius:var(--r-inner);
-  overflow:hidden;background:#EDF1F7;border:1px solid rgba(255,255,255,.9);
-  box-shadow:inset 0 0 0 1px rgba(27,34,51,.04)}
+  overflow:hidden;background:#0A0F18;border:1px solid rgba(255,255,255,.07);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04)}
 .stage-img{width:100%;height:100%;object-fit:cover;display:block}
 .demo-art{width:100%;height:100%;display:block}
 .demo-art[data-scene="single"] #artCell,.demo-art[data-scene="single"] #artLeaf{display:none}
@@ -232,48 +240,58 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .demo-art[data-scene="unknown"] #artBottle,.demo-art[data-scene="unknown"] #artCell,
 .demo-art[data-scene="unknown"] #artLeaf{display:none}
 #artBlob{display:none}
-.demo-art[data-scene="unknown"] #artBlob{display:block;filter:blur(7px)}
+.demo-art[data-scene="unknown"] #artBlob{display:block;opacity:.5;filter:blur(10px)}
 .box-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.box-layer .box{fill:rgba(255,255,255,.06);stroke-width:2;vector-effect:non-scaling-stroke;rx:3}
+.box-layer .box{fill:rgba(34,211,238,.10);stroke-width:2;vector-effect:non-scaling-stroke;rx:3}
 .box-tags{position:absolute;inset:0;pointer-events:none}
 .box-tag{position:absolute;transform:translateY(calc(-100% - 4px));
   display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:var(--r-chip);
   font-size:var(--fs-12);font-weight:var(--fw-6);color:#fff;white-space:nowrap;
-  box-shadow:0 2px 8px rgba(27,34,51,.28)}
+  box-shadow:0 3px 10px rgba(0,0,0,.5)}
 .stage-empty{position:absolute;inset:0;display:grid;place-items:center;
-  font-size:var(--fs-13);color:var(--ink-3);background:rgba(237,241,247,.9)}
+  font-size:var(--fs-13);color:var(--ink-3);background:rgba(6,8,13,.78)}
 .stage.is-loading::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.72) 50%,rgba(255,255,255,0) 80%);
+  background:linear-gradient(100deg,rgba(255,255,255,0) 20%,rgba(34,211,238,.16) 50%,rgba(255,255,255,0) 80%);
   animation:shimmer 1.25s var(--ease) infinite}
 .notice{margin:0;padding:9px 12px;border-radius:12px;font-size:var(--fs-12);line-height:1.5;
-  background:var(--o1);color:var(--o5);border:1px solid rgba(249,115,22,.22)}
-.notice.is-error{background:rgba(220,38,38,.09);color:var(--c-hazardous-ink);border-color:rgba(220,38,38,.22)}
-.notice.is-info{background:rgba(232,240,255,.85);color:var(--c-recyclable-ink);border-color:rgba(37,99,235,.2)}
-
+  background:rgba(245,158,11,.10);color:var(--o5);border:1px solid rgba(245,158,11,.24)}
+.notice.is-error{background:rgba(220,38,38,.14);color:var(--c-hazardous-ink);border-color:rgba(255,99,99,.3)}
+.notice.is-info{background:rgba(34,211,238,.09);color:var(--a5);border-color:rgba(34,211,238,.22)}
 /* ==========================================================================
    10. 面板② 识别结果与投放指引
    ========================================================================== */
 .verdict{display:flex;align-items:stretch;gap:var(--s12)}
-.badge{position:relative;flex:1;min-width:0;border-radius:var(--r-inner);padding:13px 15px;
-  color:#fff;display:flex;flex-direction:column;justify-content:center;gap:2px;
-  background:linear-gradient(150deg,#8B95A6,#6E7A93);
-  box-shadow:0 10px 22px rgba(27,34,51,.16),inset 0 1px 0 rgba(255,255,255,.34);
+.badge{position:relative;flex:1;min-width:0;border-radius:var(--r-inner);padding:14px 16px;
+  color:#EEF3FB;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(150deg,rgba(110,122,147,.55),rgba(78,90,110,.22));
+  box-shadow:0 16px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
   transition:background .45s var(--ease),box-shadow .45s var(--ease)}
-.badge-label{font-size:var(--fs-12);font-weight:var(--fw-5);letter-spacing:.12em;opacity:.92}
+.badge-label{font-size:var(--fs-12);font-weight:var(--fw-5);letter-spacing:.12em;opacity:.86}
 .badge-value{font-size:var(--fs-34);font-weight:var(--fw-7);line-height:1.15;letter-spacing:.5px;
   word-break:break-word}
 .badge-value.is-long{font-size:var(--fs-22);letter-spacing:0}
-.badge-en{font-size:var(--fs-12);font-weight:var(--fw-5);opacity:.88}
-.badge--recyclable{background:linear-gradient(150deg,#2563EB,#1D4ED8)}
-.badge--hazardous{background:linear-gradient(150deg,#DC2626,#B91C1C)}
-.badge--kitchen{background:linear-gradient(150deg,#16A34A,#15803D)}
-.badge--residual{background:linear-gradient(150deg,#6E7A93,#4E5A6E)}
-.badge--unknown{background:linear-gradient(150deg,#8B95A6,#5E6A7D)}
-.ring-wrap{width:96px;height:96px;flex:none;filter:drop-shadow(0 2px 5px rgba(27,34,51,.07))}
+.badge-en{font-size:var(--fs-12);font-weight:var(--fw-5);opacity:.78}
+.badge--recyclable{background:linear-gradient(150deg,rgba(37,99,235,.55),rgba(29,78,216,.20));
+  border-color:rgba(91,147,255,.45);color:#E6EEFF;
+  box-shadow:0 16px 34px rgba(37,99,235,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.badge--hazardous{background:linear-gradient(150deg,rgba(220,38,38,.55),rgba(185,28,28,.20));
+  border-color:rgba(255,99,99,.45);color:#FFEBEB;
+  box-shadow:0 16px 34px rgba(220,38,38,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.badge--kitchen{background:linear-gradient(150deg,rgba(22,163,74,.55),rgba(21,128,61,.20));
+  border-color:rgba(52,217,111,.42);color:#E8FFF0;
+  box-shadow:0 16px 34px rgba(22,163,74,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.badge--residual{background:linear-gradient(150deg,rgba(110,122,147,.55),rgba(78,90,110,.20));
+  border-color:rgba(169,183,201,.38);color:#EEF3FB;
+  box-shadow:0 16px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.badge--unknown{background:linear-gradient(150deg,rgba(110,122,147,.42),rgba(46,29,6,.30));
+  border-color:rgba(245,158,11,.4);color:#FFF3D6;
+  box-shadow:0 16px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.ring-wrap{width:96px;height:96px;flex:none;filter:drop-shadow(0 0 12px rgba(34,211,238,.14))}
 .ring{width:96px;height:96px;display:block}
-.ring-base{fill:none;stroke:#DFE5EF;stroke-width:11}
-.ring-base-hl{fill:none;stroke:rgba(255,255,255,.94);stroke-width:9}
-.ring-track{fill:none;stroke:rgba(27,34,51,.05);stroke-width:11}
+.ring-base{fill:none;stroke:rgba(255,255,255,.08);stroke-width:11}
+.ring-base-hl{fill:none;stroke:rgba(255,255,255,.045);stroke-width:9}
+.ring-track{fill:none;stroke:rgba(255,255,255,.06);stroke-width:11}
 .ring-value{fill:none;stroke:var(--c-residual);stroke-width:11;stroke-linecap:round;
   stroke-dasharray:301.6;stroke-dashoffset:301.6;transform:rotate(-90deg);transform-origin:60px 60px;
   transition:stroke-dashoffset .8s var(--ease),stroke .45s var(--ease)}
@@ -287,19 +305,19 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .fine-name{font-size:var(--fs-17);font-weight:var(--fw-7);color:var(--ink)}
 .fine-conf{font-size:var(--fs-12);color:var(--ink-3);margin-left:auto}
 .chips-tight{gap:var(--s4)}
-.chips-tight .chip{padding:3px 9px;font-size:var(--fs-12);background:rgba(255,255,255,.85)}
-.chip.is-top{color:var(--o5);border-color:rgba(249,115,22,.34);background:var(--o1);font-weight:var(--fw-6)}
+.chips-tight .chip{padding:3px 9px;font-size:var(--fs-12);background:rgba(255,255,255,.05)}
+.chip.is-top{color:var(--a5);border-color:rgba(34,211,238,.34);background:rgba(34,211,238,.12);font-weight:var(--fw-6)}
 .guess-row{display:flex;gap:var(--s8);flex-wrap:wrap}
 .reason{margin:0;font-size:var(--fs-12);color:var(--ink-3);line-height:1.6;
-  padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.6);
-  border-left:3px solid var(--o2)}
+  padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04);
+  border-left:3px solid var(--a3)}
 .guide{border-radius:var(--r-inner);padding:var(--s12);background:var(--surface);
   border:1px solid var(--glass-line);box-shadow:var(--sh-edge);display:flex;flex-direction:column;gap:var(--s8)}
 .guide-head{display:flex;align-items:center;gap:var(--s8)}
 .guide-title{font-size:var(--fs-13);font-weight:var(--fw-6);color:var(--ink)}
 .guide-bin{margin-left:auto;display:inline-flex;align-items:center;gap:6px;
   font-size:var(--fs-12);font-weight:var(--fw-5);color:var(--ink-3)}
-.bin-swatch{width:12px;height:12px;border-radius:4px;border:1px solid rgba(27,34,51,.15);flex:none}
+.bin-swatch{width:12px;height:12px;border-radius:4px;border:1px solid rgba(255,255,255,.22);flex:none}
 .guide-steps{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .guide-steps li{font-size:var(--fs-13);color:var(--ink-2);line-height:1.55}
 .detect{display:flex;flex-direction:column;gap:var(--s8)}
@@ -313,69 +331,72 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .detect-name{font-weight:var(--fw-6);color:var(--ink)}
 .detect-en{color:var(--ink-3)}
 .detect-score{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:var(--fw-6)}
-
 /* ==========================================================================
    11. 面板③ 研究面板
    ========================================================================== */
 .research-top{display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
-/* 口径标签：把"这是另一个模型"钉在标题下，而不是埋在页脚小字 */
-.scope-tag{margin:0;padding:9px 11px;border-radius:12px;font-size:var(--fs-12);line-height:1.65;
-  color:var(--ink-2);background:rgba(232,240,255,.55);border:1px solid rgba(37,99,235,.16)}
-.scope-tag b{color:var(--ink)}
-.tech-hint{line-height:1.6}
-.tech-hint b{color:var(--ink-2)}
+.r6-scope{margin:0;font-size:var(--fs-12);color:var(--ink-4);line-height:1.5}
+.r6-scope b{color:var(--ink-3);font-weight:var(--fw-6)}
 .state{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-chip);
-  font-size:var(--fs-13);font-weight:var(--fw-6);background:rgba(110,122,147,.14);color:var(--c-residual-ink)}
-.state.is-accept{background:var(--o1);color:var(--o5)}
-.state.is-memory{background:rgba(232,240,255,.9);color:var(--c-recyclable-ink)}
-.state.is-unknown{background:rgba(249,115,22,.14);color:var(--o5)}
+  font-size:var(--fs-13);font-weight:var(--fw-6);color:var(--ink-2);
+  background:rgba(255,255,255,.07);border:1px solid var(--glass-line)}
+.state.is-accept{background:rgba(34,211,238,.13);color:var(--a5);border-color:rgba(34,211,238,.3)}
+.state.is-memory{background:rgba(139,124,246,.16);color:var(--mem3);border-color:rgba(139,124,246,.32)}
+.state.is-unknown{background:rgba(245,158,11,.14);color:var(--o5);border-color:rgba(245,158,11,.3)}
 .dual-head{display:flex;gap:var(--s12);font-size:var(--fs-12);color:var(--ink-3);flex-wrap:wrap}
 .lg{display:inline-flex;align-items:center;gap:6px}
-.lg i{width:14px;height:7px;border-radius:var(--r-chip);display:inline-block}
+.lg i{width:16px;height:6px;border-radius:var(--r-chip);display:inline-block}
 .lg-raw i{background:linear-gradient(90deg,var(--graphite-1),var(--graphite-2))}
-.lg-cal i{background:linear-gradient(90deg,var(--o2),var(--o3))}
-.dual-bars{display:flex;flex-direction:column;gap:var(--s8)}
-.dual-row{display:flex;flex-direction:column;gap:4px}
-.dual-row-head{display:flex;align-items:baseline;gap:var(--s8)}
-.dual-name{font-size:var(--fs-12);color:var(--ink-2);font-weight:var(--fw-5)}
-.dual-name.is-top{color:var(--ink);font-weight:var(--fw-7)}
-.dual-vals{margin-left:auto;font-size:var(--fs-12);color:var(--ink-3);
-  font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
-.bar-track{position:relative;height:7px;border-radius:var(--r-chip);overflow:hidden;
-  background:rgba(27,34,51,.065);box-shadow:inset 0 1px 2px rgba(27,34,51,.07)}
+.lg-cal i{background:linear-gradient(90deg,var(--a2),var(--a4))}
+.lg-src i{background:linear-gradient(90deg,var(--a2),var(--a4))}
+.lg-oracle i{background:repeating-linear-gradient(135deg,var(--a4) 0 4px,rgba(34,211,238,.25) 4px 8px)}
+/* 六类逐类一行：左＝类别名，右＝三态概率值 + 三根并排横条（宽屏一屏看全六类，纵向高度减半） */
+.r6{display:flex;flex-direction:column;gap:6px}
+.c6{display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:var(--s8);align-items:center}
+.c6-name{font-size:var(--fs-12);color:var(--ink-2);font-weight:var(--fw-5);min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c6-name.is-top{color:var(--a5);font-weight:var(--fw-7)}
+.c6-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:5px;row-gap:3px;
+  align-items:center}
+.c6-v{font-size:var(--fs-12);line-height:1.1;color:var(--ink-3);font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums;text-align:left}
+.c6-v.is-na{color:var(--ink-4)}
+.bar-track{position:relative;display:block;height:6px;border-radius:var(--r-chip);overflow:hidden;
+  background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
 .bar-fill{display:block;height:100%;width:0;border-radius:var(--r-chip);
   transition:width .75s var(--ease)}
 .bar-fill--raw{background:linear-gradient(90deg,var(--graphite-1),var(--graphite-2))}
-.bar-fill--cal{background:linear-gradient(90deg,var(--o2),var(--o3))}
+.bar-fill--cal{background:linear-gradient(90deg,var(--a2),var(--a4))}
+.bar-fill--src{background:linear-gradient(90deg,var(--a2),var(--a4))}
+.bar-fill--oracle{background:repeating-linear-gradient(135deg,var(--a4) 0 4px,rgba(34,211,238,.22) 4px 8px)}
 .bar-fill--na{width:100%;background:repeating-linear-gradient(135deg,
-  rgba(27,34,51,.10) 0 5px,rgba(27,34,51,.025) 5px 10px)}
-/* 三态校准对比：raw（石墨）/ T_src（橙，可部署口径）/ T_tgt_oracle（橙斜纹=仅上限参考） */
-.lg-src i{background:linear-gradient(90deg,var(--o2),var(--o3))}
-.lg-oracle i{background:repeating-linear-gradient(135deg,var(--o3) 0 4px,rgba(253,186,116,.30) 4px 8px)}
-.bar-fill--src{background:linear-gradient(90deg,var(--o2),var(--o3))}
-.bar-fill--oracle{background:repeating-linear-gradient(135deg,var(--o3) 0 5px,rgba(253,186,116,.30) 5px 10px)}
+  rgba(255,255,255,.14) 0 4px,rgba(255,255,255,.04) 4px 8px)}
 .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s8)}
-.metric{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:12px;
+.metric{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;
   background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
-.metric-k{font-size:var(--fs-12);color:var(--ink-3)}
-.metric-v{font-size:var(--fs-15);font-weight:var(--fw-7);color:var(--ink)}
-.metric-h{font-size:var(--fs-12);color:var(--ink-3);line-height:1.5}
-.timing{display:flex;flex-direction:column;gap:2px}
-.timing-row{display:flex;align-items:center;gap:var(--s8);font-size:var(--fs-12);color:var(--ink-3)}
-.timing-row b{margin-left:auto;color:var(--ink);font-weight:var(--fw-6);font-variant-numeric:tabular-nums}
+.metric-k{font-size:var(--fs-12);color:var(--ink-3);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.metric-v{font-size:var(--fs-17);font-weight:var(--fw-7);color:var(--ink);line-height:1.25}
+.metric-h{font-size:var(--fs-12);color:var(--ink-4);line-height:1.4}
+.timing{display:flex;align-items:center;gap:var(--s16);flex-wrap:wrap;
+  font-size:var(--fs-12);color:var(--ink-3);padding-top:2px}
+.timing-row{display:inline-flex;align-items:baseline;gap:5px}
+.timing-row b{color:var(--ink);font-weight:var(--fw-6);font-variant-numeric:tabular-nums;
+  font-family:var(--font-mono)}
 
 /* ==========================================================================
    12. 面板④ 人工审核台
    ========================================================================== */
-.card.is-armed{border-color:rgba(249,115,22,.5);
-  box-shadow:0 14px 36px rgba(234,88,12,.13),var(--sh-edge),0 0 0 3px rgba(249,115,22,.1)}
+.card.is-armed{border-color:rgba(245,158,11,.45);
+  box-shadow:0 22px 50px rgba(245,158,11,.14),var(--sh-edge),0 0 0 3px rgba(245,158,11,.1)}
 .note-strip{margin:0;padding:9px 12px;border-radius:12px;font-size:var(--fs-12);line-height:1.55;
   color:var(--ink-2);background:var(--surface-2);border:1px solid var(--glass-line)}
-.note-strip.is-armed{background:var(--o1);border-color:rgba(249,115,22,.3);color:var(--o5);font-weight:var(--fw-5)}
+.note-strip.is-armed{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3);
+  color:var(--o5);font-weight:var(--fw-5)}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s8)}
 .cat{appearance:none;font-family:inherit;cursor:pointer;text-align:left;
   display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:var(--r-btn);
-  background:rgba(255,255,255,.8);border:1px solid var(--glass-line);box-shadow:var(--neu);
+  background:rgba(255,255,255,.05);border:1px solid var(--glass-line);box-shadow:var(--neu);
   transition:transform .22s var(--ease),box-shadow .22s var(--ease),background .22s var(--ease)}
 .cat:hover{transform:translateY(-1px)}
 .cat:active{box-shadow:var(--neu-press)}
@@ -386,7 +407,7 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .cat[data-c="hazardous"] .cat-dot{background:#DC2626}
 .cat[data-c="kitchen"] .cat-dot{background:#16A34A}
 .cat[data-c="residual"] .cat-dot{background:#6E7A93}
-.cat.is-on{color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(27,34,51,.18),var(--sh-edge)}
+.cat.is-on{color:#fff;border-color:transparent;box-shadow:0 12px 26px rgba(0,0,0,.5)}
 .cat.is-on .cat-zh,.cat.is-on .cat-en{color:#fff}
 .cat.is-on .cat-dot{background:rgba(255,255,255,.92)}
 .cat[data-c="recyclable"].is-on{background:linear-gradient(160deg,#2563EB,#1D4ED8)}
@@ -398,11 +419,12 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .field-label{font-size:var(--fs-12);font-weight:var(--fw-5);color:var(--ink-3)}
 .field-help{font-size:var(--fs-12);color:var(--ink-4)}
 select,input[type="text"]{width:100%;font-family:inherit;font-size:var(--fs-13);color:var(--ink);
-  padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.92);
+  padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);
   box-shadow:var(--sh-edge);transition:border-color .22s var(--ease),box-shadow .22s var(--ease)}
-select:hover,input[type="text"]:hover{border-color:var(--o2)}
-select:focus,input[type="text"]:focus{outline:none;border-color:var(--o3);
-  box-shadow:0 0 0 3px rgba(249,115,22,.14)}
+select:hover,input[type="text"]:hover{border-color:rgba(34,211,238,.5)}
+select:focus,input[type="text"]:focus{outline:none;border-color:var(--a3);
+  box-shadow:0 0 0 3px rgba(34,211,238,.16)}
+select option{background:#0B1220;color:var(--ink)}
 .queue-block{display:flex;flex-direction:column;gap:var(--s8);margin-top:var(--s4)}
 .queue-head{display:flex;align-items:center;gap:var(--s8);font-size:var(--fs-12);
   font-weight:var(--fw-6);color:var(--ink-2)}
@@ -410,21 +432,21 @@ select:focus,input[type="text"]:focus{outline:none;border-color:var(--o3);
 .queue{display:flex;flex-direction:column;gap:var(--s8);max-height:268px;overflow:auto;
   padding-right:2px;scrollbar-width:thin}
 .queue::-webkit-scrollbar{width:8px}
-.queue::-webkit-scrollbar-thumb{background:rgba(27,34,51,.14);border-radius:var(--r-chip)}
+.queue::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:var(--r-chip)}
 .qitem{display:flex;align-items:center;gap:var(--s12);padding:var(--s8);border-radius:var(--r-btn);
   background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
 .qthumb{width:54px;height:54px;border-radius:11px;flex:none;object-fit:cover;
-  background:#EDF1F7;border:1px solid rgba(255,255,255,.9)}
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
 .qthumb-ph{width:54px;height:54px;border-radius:11px;flex:none;display:grid;place-items:center;
   font-size:var(--fs-12);font-weight:var(--fw-7);color:#fff;letter-spacing:.4px}
 .qmeta{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .qmeta b{font-size:var(--fs-13);font-weight:var(--fw-6);color:var(--ink);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qmeta span{font-size:var(--fs-12);color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qmeta span{font-size:var(--fs-12);color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
 .qacts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .empty{padding:var(--s24) var(--s16);text-align:center;font-size:var(--fs-12);color:var(--ink-3);
-  border-radius:var(--r-inner);border:1px dashed rgba(27,34,51,.14);background:rgba(255,255,255,.45)}
-
+  border-radius:var(--r-inner);border:1px dashed rgba(255,255,255,.12);background:rgba(255,255,255,.02)}
 /* ==========================================================================
    13. 面板⑤ 统计与混淆矩阵
    ========================================================================== */
@@ -433,14 +455,13 @@ select:focus,input[type="text"]:focus{outline:none;border-color:var(--o3);
   background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge);text-align:center}
 .stat-n{font-size:var(--fs-22);font-weight:var(--fw-7);line-height:1.15;color:var(--ink);
   letter-spacing:-.01em;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
-.stat.is-blue{background:var(--surface-2);border-color:rgba(27,34,51,.10)}
+.stat.is-blue{background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.24)}
 .stat-k{font-size:var(--fs-12);color:var(--ink-3);line-height:1.35}
-.stat-h{font-size:var(--fs-12);color:var(--ink-3);line-height:1.5}
 .confirmed{display:flex;align-items:center;gap:var(--s8);padding:9px 12px;border-radius:12px;
-  background:rgba(232,240,255,.6);border:1px solid rgba(37,99,235,.16);font-size:var(--fs-12)}
+  background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.2);font-size:var(--fs-12)}
 .confirmed-k{color:var(--ink-3)}
 .confirmed-v{margin-left:auto;font-size:var(--fs-17);font-weight:var(--fw-7);
-  color:var(--c-recyclable-ink);font-variant-numeric:tabular-nums}
+  color:var(--a5);font-variant-numeric:tabular-nums}
 .matrix{width:100%;height:auto;display:block;max-height:290px}
 .legend{display:flex;gap:var(--s8);flex-wrap:wrap;font-size:var(--fs-12);color:var(--ink-3)}
 .legend span{display:inline-flex;align-items:center;gap:5px}
@@ -450,7 +471,7 @@ select:focus,input[type="text"]:focus{outline:none;border-color:var(--o3);
    14. 页脚与动效
    ========================================================================== */
 .foot{margin:var(--s24) 0 0;text-align:center;font-size:var(--fs-12);color:var(--ink-3)}
-.foot code{font-family:var(--font);color:var(--ink-2);background:rgba(255,255,255,.7);
+.foot code{font-family:var(--font);color:var(--ink-2);background:rgba(255,255,255,.05);
   padding:1px 6px;border-radius:7px;border:1px solid var(--glass-line)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.82)}}
@@ -493,6 +514,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
   .form-grid{grid-template-columns:1fr}
   .stat-row{grid-template-columns:1fr 1fr}
   .metric-grid{grid-template-columns:1fr}
+  .c6{grid-template-columns:78px minmax(0,1fr)}
   .head-note{max-width:42%}
   .case-bar{margin-left:0;width:100%}
   .qitem{flex-wrap:wrap}
@@ -509,7 +531,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
     <div class="brand">
       <span class="eyebrow">GB/T 19095-2019 · 研究原型</span>
       <h1 id="appTitle">垃圾投放引导与不确定性研究台</h1>
-      <p class="brand-sub">四分类识别 + 六类弃权研究 + 人工审核回流 · 概率不落盘，置信度由单一 softmax 出口计算</p>
+      <p class="brand-sub">四分类识别 · 六类弃权研究 · 人工审核回流 · 置信度由单一 softmax 出口计算</p>
     </div>
     <div class="topbar-side">
       <div class="status-row">
@@ -523,7 +545,6 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         </label>
       </div>
       <div class="chips" id="chips" aria-label="模型卡"></div>
-      <p class="sub tech-hint">状态条读法：<b>run_id</b>＝本次所用模型版本；<b>backbone</b>＝骨干网络；<b>T</b>＝温度校准强度；<b>tau_conf</b>＝弃权阈值；<b>calibrated</b>＝阈值是否已在验证集上标定。</p>
     </div>
   </header>
 
@@ -559,10 +580,10 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <svg class="demo-art" id="demoArt" data-scene="single" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
             <linearGradient id="artSky" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#FFF4E8" /><stop offset=".55" stop-color="#F5F7FB" /><stop offset="1" stop-color="#E8F0FF" />
+              <stop offset="0" stop-color="#0C1622" /><stop offset=".55" stop-color="#0A1017" /><stop offset="1" stop-color="#101B2C" />
             </linearGradient>
             <linearGradient id="artTable" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#E8EDF5" /><stop offset="1" stop-color="#D6DEEC" />
+              <stop offset="0" stop-color="#16212F" /><stop offset="1" stop-color="#0C141E" />
             </linearGradient>
             <linearGradient id="artGlass" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stop-color="#8A5A2B" /><stop offset=".45" stop-color="#BE7C3E" /><stop offset="1" stop-color="#7A4E24" />
@@ -571,7 +592,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
               <stop offset="0" stop-color="#3E4C63" /><stop offset="1" stop-color="#22303F" />
             </linearGradient>
             <radialGradient id="artShadow" cx=".5" cy=".5" r=".5">
-              <stop offset="0" stop-color="rgba(27,34,51,.24)" /><stop offset="1" stop-color="rgba(27,34,51,0)" />
+              <stop offset="0" stop-color="rgba(0,0,0,.55)" /><stop offset="1" stop-color="rgba(0,0,0,0)" />
             </radialGradient>
           </defs>
           <rect width="400" height="300" fill="url(#artSky)" />
@@ -598,9 +619,9 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
             <path d="M288 231 c10 -18 22 -30 34 -41" stroke="#15803D" stroke-width="3" fill="none" stroke-linecap="round" />
           </g>
           <g id="artBlob">
-            <ellipse cx="200" cy="168" rx="92" ry="74" fill="#8B95A6" opacity=".42" />
-            <ellipse cx="174" cy="146" rx="48" ry="42" fill="#6E7A93" opacity=".4" />
-            <ellipse cx="228" cy="192" rx="54" ry="36" fill="#A7B0BF" opacity=".4" />
+            <ellipse cx="200" cy="168" rx="92" ry="74" fill="#7C8BA1" opacity=".34" />
+            <ellipse cx="174" cy="146" rx="48" ry="42" fill="#6E7A93" opacity=".3" />
+            <ellipse cx="228" cy="192" rx="54" ry="36" fill="#93A3B8" opacity=".3" />
           </g>
         </svg>
         <svg class="box-layer" id="boxLayer" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-label="多目标检测框"></svg>
@@ -612,7 +633,6 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <button class="btn btn-ghost" id="clearBtn">清除</button>
       </div>
       <p class="notice" id="uploadNotice" role="status" hidden></p>
-      <p class="sub">识别调用 <code>POST /classify</code>（四分类 + 细类 + 多目标 + 六类研究指标）。若响应缺少研究字段，界面会尝试 <code>POST /predict</code> 补齐；两者互不影响。</p>
     </section>
 
     <!-- ============ ② 识别结果 ============ -->
@@ -647,7 +667,6 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         </div>
         <div class="chips chips-tight" id="fineTopk"></div>
       </div>
-      <p class="sub tech-hint">读法：环内数字＝模型对四大类结论的把握；<b>细类</b>＝具体是什么东西；<b>top-3</b>＝最可能的三个细类及其把握（0–1）。判定依据里的阈值含义见右侧 03 面板。</p>
       <div class="guess-row" id="guessRow" hidden>
         <span class="chip is-warn">模型猜测（已降级，仅供参考）<b id="guessText">–</b></span>
       </div>
@@ -684,37 +703,35 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <h2 id="hResearch">研究面板 · 六类弃权</h2>
         <span class="head-note" id="researchHead">等待识别</span>
       </div>
-      <p class="scope-tag"><b>论文研究线 · TrashNet 六类独立模型</b>（EfficientNet-B0）。它和左侧的 GCNet-EB3 四分类是<b>两个不同的模型</b>：各自独立出结论、互不覆盖，所以会出现「细类说金属、这里说玻璃」——那不是错误，而是两个模型的分歧，正是本面板要观测的信号。 用途：把离线实验里的「过度自信 → 温度校准 → 阈值弃权」三步搬到可交互界面，用来验证同一套方法在真实请求下可复现。</p>
       <div class="research-top">
         <span class="state" id="decisionBadge">等待识别</span>
         <span class="chip" id="rawTop1Chip">raw_top1 <b>–</b></span>
       </div>
-      <p class="sub tech-hint">徽章读法：这里显示<b>六类研究线自己的弃权判定</b>——接受＝置信度达标；弃权＝模型不敢表态、转人工。人工审核闭环与原型记忆属于左侧四分类线，不参与本面板的判定。</p>
-      <div class="dual-head">
-        <span class="lg lg-raw"><i aria-hidden="true"></i>未校准 raw</span>
-        <span class="lg lg-src"><i aria-hidden="true"></i>T_src 校准</span>
-        <span class="lg lg-oracle"><i aria-hidden="true"></i>T_tgt_oracle † 校准</span>
+      <p class="r6-scope" title="本面板是论文研究线（TrashNet 六类 · EfficientNet-B0），与左侧 GCNet-EB3 四分类是两个独立模型：各自出结论、互不覆盖。出现「细类说金属、这里说玻璃」属两模型分歧，不是错误，正是本面板要观测的信号。">论文研究线 · TrashNet 六类独立模型，与左侧四分类互为对照</p>
+      <div class="dual-head" title="三种概率口径并列对照：未校准 raw（T=1，模型原样输出）／T_src 校准（在源域验证集上拟合，可部署口径）／T_tgt_oracle † 校准（借目标域标签拟合，仅作上限参考，不作部署口径）。温度 >1 会把过度自信的概率压回来。">
+        <span class="lg lg-raw"><i aria-hidden="true"></i>raw 未校准</span>
+        <span class="lg lg-src"><i aria-hidden="true"></i>T_src</span>
+        <span class="lg lg-oracle"><i aria-hidden="true"></i>T_oracle †</span>
       </div>
-      <p class="sub tech-hint">三态对比：<b>上＝未校准 raw</b>（T=1，模型原样输出）；<b>中＝T_src 校准</b>（在源域验证集上拟合，本 run 为 1.335，可部署口径）；<b>下＝T_tgt_oracle † 校准</b>（2.717，借目标域标签拟合，仅作上限参考，不作部署口径）。温度大于 1 会把过度自信的概率压回来，所以越靠下的条越平——这正是校准在做的事。阈值也是六类线自己的（见下方 τ 两项）。</p>
-      <div class="dual-bars" id="dualBars"></div>
+      <div class="r6" id="dualBars"></div>
       <div class="metric-grid">
-        <div class="metric"><span class="metric-k">预测熵</span><span class="metric-v mono" id="entropyValue">–</span>
-          <span class="metric-h">概率分布有多「散」。越接近 0 越笃定；高于熵阈值就说明模型自己也没底。</span></div>
-        <div class="metric"><span class="metric-k">温度 T</span><span class="metric-v mono" id="tValue">–</span>
-          <span class="metric-h" id="tHint">校准强度。大于 1 会把过度自信的概率压平；等于 1 表示没有施加校准。</span></div>
-        <div class="metric"><span class="metric-k">τ_conf 弃权阈值</span><span class="metric-v mono" id="tauConf">–</span>
-          <span class="metric-h">六类线自己的置信度下限：低于它就不下结论、转人工。它与左侧四分类线的阈值各自独立。</span></div>
-        <div class="metric"><span class="metric-k">τ_ent 熵阈值</span><span class="metric-v mono" id="tauEnt">–</span>
-          <span class="metric-h">六类线自己的熵上限：高于它说明分布太散（多为 OOD），同样转人工。</span></div>
+        <div class="metric" title="概率分布的离散程度。越接近 0 越笃定；高于 τ_ent 说明模型自己也没底。">
+          <span class="metric-k">预测熵 entropy</span><span class="metric-v mono" id="entropyValue">–</span></div>
+        <div class="metric" title="温度校准强度。服务口径 T=1 表示未施加校准，>1 表示把过度自信的概率压平；下方为其离线拟合值。">
+          <span class="metric-k">温度 T</span><span class="metric-v mono" id="tValue">–</span>
+          <span class="metric-h mono" id="tHint"></span></div>
+        <div class="metric" title="六类线自己的置信度下限：低于它就不下结论、转人工。与左侧四分类线的阈值各自独立。">
+          <span class="metric-k">τ_conf 弃权阈值</span><span class="metric-v mono" id="tauConf">–</span></div>
+        <div class="metric" title="六类线自己的熵上限：高于它说明分布太散（多为 OOD），同样转人工。">
+          <span class="metric-k">τ_ent 熵阈值</span><span class="metric-v mono" id="tauEnt">–</span></div>
       </div>
-      <div class="timing">
-        <div class="timing-row"><span>预处理 preprocess</span><b id="tPre">–</b></div>
-        <div class="timing-row"><span>前向 forward</span><b id="tFwd">–</b></div>
-        <div class="timing-row"><span>端到端 total</span><b id="tTotal">–</b></div>
+      <div class="timing" title="端到端耗时分解：预处理＝解码 + 缩放 + 归一化；前向＝ONNX 推理；端到端＝两段相加再加网络收发。">
+        <span class="timing-row"><span>预处理</span><b id="tPre">–</b></span>
+        <span class="timing-row"><span>前向</span><b id="tFwd">–</b></span>
+        <span class="timing-row"><span>端到端</span><b id="tTotal">–</b></span>
       </div>
-      <p class="sub tech-hint">耗时分解：预处理＝解码 + 缩放 + 归一化；前向＝ONNX 推理；端到端＝两段相加再加网络收发。</p>
-      <p class="sub" id="researchNote">六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash），与上方 GB/T 四分类不同口径；本面板只呈现校准前后概率与弃权决策。</p>
-    </section>
+      <p class="sub" id="researchNote">六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash），与四分类不同口径。</p>
+</section>
 
     <!-- ============ ④ 人工审核台 ============ -->
     <section class="glass card span7" id="cardReview" style="--i:3" aria-labelledby="hReview">
@@ -762,12 +779,9 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <span class="head-note" id="statsHead">–</span>
       </div>
       <div class="stat-row">
-        <div class="stat"><span class="stat-n mono" id="statDefer">–</span><span class="stat-k">弃权率 defer_rate</span>
-          <span class="stat-h">模型主动送人工的比例，越高越保守。</span></div>
-        <div class="stat"><span class="stat-n mono" id="statMem">–</span><span class="stat-k">记忆命中率 memory_hit</span>
-          <span class="stat-h">弃权样本里，被原型记忆自动答对的比例。</span></div>
-        <div class="stat is-blue"><span class="stat-n mono" id="statRecovered">–</span><span class="stat-k">追回准确率 recovered</span>
-          <span class="stat-h">人工确认后，记忆自动恢复且判对的比例。</span></div>
+        <div class="stat" title="模型主动转人工的比例，越高越保守。"><span class="stat-n mono" id="statDefer">–</span><span class="stat-k">弃权率 defer_rate</span></div>
+        <div class="stat" title="弃权样本里，被原型记忆自动答对的比例。"><span class="stat-n mono" id="statMem">–</span><span class="stat-k">记忆命中率 memory_hit</span></div>
+        <div class="stat is-blue" title="人工确认后，记忆自动恢复且判对的比例。"><span class="stat-n mono" id="statRecovered">–</span><span class="stat-k">追回准确率 recovered</span></div>
       </div>
       <div class="confirmed">
         <span class="confirmed-k">人工确认样本 n_confirmed</span>
@@ -775,7 +789,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
       </div>
       <svg class="matrix" id="confusionSvg" viewBox="0 0 300 268" role="img" aria-label="混淆矩阵：行 = 模型预测，列 = 人工确认"></svg>
       <div class="legend" id="coarseLegend"></div>
-      <p class="sub">行 = 模型预测，列 = 人工确认（仅统计已确认记录）。每个单元格同时标注数字，不依赖颜色深浅单独表意。</p>
+      <p class="sub">行 = 模型预测，列 = 人工确认（仅已确认记录）；单元格同时标注数字，不依赖颜色深浅单独表意。</p>
     </section>
 
   </main>
@@ -790,10 +804,10 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
       厨余垃圾 #16A34A / 其他垃圾 #6E7A93）
    ========================================================================== */
 const COARSE = [
-  { code: "recyclable", zh: "可回收物", en: "Recyclable", color: "#2563EB", ink: "#1D4ED8" },
-  { code: "hazardous",  zh: "有害垃圾", en: "Hazardous",  color: "#DC2626", ink: "#B91C1C" },
-  { code: "kitchen",    zh: "厨余垃圾", en: "Kitchen",    color: "#16A34A", ink: "#15803D" },
-  { code: "residual",   zh: "其他垃圾", en: "Residual",   color: "#6E7A93", ink: "#4B5565" }
+  { code: "recyclable", zh: "可回收物", en: "Recyclable", color: "#2563EB", ink: "#9DC0FF", br: "#5B93FF" },
+  { code: "hazardous",  zh: "有害垃圾", en: "Hazardous",  color: "#DC2626", ink: "#FFA8A8", br: "#FF6363" },
+  { code: "kitchen",    zh: "厨余垃圾", en: "Kitchen",    color: "#16A34A", ink: "#86E9AC", br: "#34D96F" },
+  { code: "residual",   zh: "其他垃圾", en: "Residual",   color: "#6E7A93", ink: "#C6D1E0", br: "#A9B7C9" }
 ];
 const COARSE_BY = {};
 COARSE.forEach((c) => { COARSE_BY[c.code] = c; });
@@ -1010,19 +1024,18 @@ function pickResearch6(raw, p6) {
     entropy: entropy, T: T, top1: top1, calTop: calTop, note: note, tFit: tFit, variants: variants, decision: r6Decision, tauConf: r6TauConf, tauEnt: r6TauEnt, present: !!(cal && Object.keys(cal).length)
   };
 }
-/* 温度 T 说明 = 静态口径 + 该 run 的离线拟合值；服务口径与论文口径分开陈述 */
+/* 温度 T 的离线拟合值（该 run 的温度文件；src = 源域口径，tgt_oracle = 仅上限参考） */
 function setTHint(r6) {
   const el = $("tHint");
   if (!el) { return; }
-  if (el.dataset.base === undefined) { el.dataset.base = el.textContent; }
-  const base = el.dataset.base;
   const fit = (r6 && r6.tFit) || null;
-  if (!fit || typeof fit.T !== "number") { el.textContent = base; return; }
+  if (!fit || typeof fit.T !== "number") { el.textContent = ""; return; }
   const all = fit.settings || {};
-  const parts = Object.keys(all).map((k) => "T_" + k + "=" + fmt(all[k], 3));
-  el.textContent = base + " 本 run 实测拟合值：" + parts.join(" / ")
-    + "（" + (fit.primary || "src") + " 为源域口径；tgt_oracle 借目标域标签，仅作上限分析）。";
+  const parts = ["src", "tgt_oracle"].filter((k) => typeof all[k] === "number")
+    .map((k) => "T_" + (k === "tgt_oracle" ? "oracle†" : k) + " " + fmt(all[k], 3));
+  el.textContent = parts.length ? ("拟合 " + parts.join(" · ")) : "";
 }
+
 /* 三态校准序列：未校准 → 该 run 温度文件里的各拟合 T；无文件时退回 raw + 服务口径双态 */
 function calStates(r6) {
   const out = [];
@@ -1141,7 +1154,7 @@ function adaptQueue(q) {
 /* ==========================================================================
    4. 离线演示数据（?demo=1 或后端不可达时使用；四个样例覆盖全部状态）
    ========================================================================== */
-const BASE_RESEARCH_NOTE = "六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash）；本面板只为对照与弃权分析，不参与四分类决策。";
+const BASE_RESEARCH_NOTE = "六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash）· 与四分类不同口径。";
 const DEMO_CARD = {
   schema_version: 2, run_id: "gcnet_eb3-s0", backbone: "efficientnet_b3+gcnet", calibrated: true,
   fine_space: ["battery", "biological", "brown-glass", "cardboard", "clothes", "green-glass", "metal", "paper", "plastic", "shoes", "trash", "white-glass"],
@@ -1320,7 +1333,7 @@ function renderResult(res) {
     $("badgeEn").textContent = "–";
     $("decisionTag").textContent = "待识别";
     $("decisionTag").className = "head-note";
-    setRing(null, "#6E7A93");
+    setRing(null, "#A9B7C9");
     $("fineName").textContent = "–"; $("fineConf").textContent = ""; $("fineTopk").innerHTML = "";
     hide($("guessRow")); hide($("decisionReason"));
     $("guideTitle").textContent = "投放指引"; $("guideBin").innerHTML = "";
@@ -1333,7 +1346,7 @@ function renderResult(res) {
     return;
   }
   const unknown = res.coarse.code === "unknown";
-  const color = unknown ? "#6E7A93" : COARSE_BY[res.coarse.code].color;
+  const color = unknown ? "#A9B7C9" : (COARSE_BY[res.coarse.code].br || COARSE_BY[res.coarse.code].color);
   badge.className = "badge badge--" + (unknown ? "unknown" : res.coarse.code);
   val.className = "badge-value" + (unknown ? " is-long" : "");
   val.textContent = unknown ? UNKNOWN_VALUE : res.coarse.zh;
@@ -1437,7 +1450,7 @@ function renderResearch(res) {
   if (!res) {
     badge.className = "state"; badge.textContent = "等待识别";
     rawChip.innerHTML = `raw_top1 <b>–</b>`;
-    $("dualBars").innerHTML = `<p class="sub">识别后显示六类「校准前 / 校准后」双条对比。</p>`;
+    $("dualBars").innerHTML = `<p class="sub">识别后显示六类三态概率并列对比。</p>`;
     $("entropyValue").textContent = "–"; $("tValue").textContent = "–"; setTHint(null);
     $("tauConf").textContent = "–"; $("tauEnt").textContent = "–";
     $("tPre").textContent = "–"; $("tFwd").textContent = "–"; $("tTotal").textContent = "–";
@@ -1460,25 +1473,30 @@ function renderResearch(res) {
   if (!r6.names.length || !states.length) {
     $("dualBars").innerHTML = `<p class="sub">接口未返回六类概率分布。</p>`;
   } else {
+    /* 逐类一行：左＝类别名，右＝三态概率值 + 三根并排横条（顺序与上方图例一致） */
     $("dualBars").innerHTML = r6.names.map((n) => {
-      const zh = SIX_ZH[n] ? `${n} \u00b7 ${SIX_ZH[n]}` : n;
+      const zh = SIX_ZH[n] ? (n + " · " + SIX_ZH[n]) : n;
       const isTop = (n === r6.calTop) || (n === r6.top1);
       const cells = states.map((s) => {
         const p = numOrNull(s.probs[n]);
-        const bar = (p === null)
-          ? `<span class="bar-fill bar-fill--na"></span>`
-          : `<span class="bar-fill bar-fill--${s.cls}" style="width:${(clamp01(p) * 100).toFixed(1)}%"></span>`;
-        return { text: (p === null ? s.short + " \u672a\u63d0\u4f9b" : s.short + " " + pct(p)), bar: bar };
+        return {
+          txt: p === null ? "–" : (100 * clamp01(p)).toFixed(1),
+          w: p === null ? 100 : (clamp01(p) * 100).toFixed(1),
+          cls: p === null ? "na" : s.cls,
+          full: s.full, na: p === null
+        };
       });
-      return `<div class="dual-row">`
-        + `<div class="dual-row-head"><span class="dual-name${isTop ? " is-top" : ""}">${esc(zh)}</span>`
-        + `<span class="dual-vals mono">${cells.map((c) => c.text).join(" \u00b7 ")}</span></div>`
-        + cells.map((c) => `<div class="bar-track">${c.bar}</div>`).join("")
-        + `</div>`;
+      const tip = cells.map((c) => c.full + " " + (c.na ? "未提供" : c.txt + "%")).join(" · ");
+      return `<div class="c6" title="${esc(tip)}">`
+        + `<span class="c6-name${isTop ? " is-top" : ""}">${esc(zh)}</span>`
+        + `<div class="c6-grid">`
+        + cells.map((c) => `<span class="c6-v${c.na ? " is-na" : ""}">${esc(c.txt)}</span>`).join("")
+        + cells.map((c) => `<span class="bar-track"><span class="bar-fill bar-fill--${c.cls}" style="width:${c.w}%"></span></span>`).join("")
+        + `</div></div>`;
     }).join("");
   }
   $("entropyValue").textContent = r6.entropy === null ? "–" : fmt(r6.entropy, 3);
-  $("tValue").textContent = r6.T === null ? "\u2013" : fmt(r6.T, 3);
+  $("tValue").textContent = r6.T === null ? "–" : fmt(r6.T, 3);
   setTHint(r6);
   const tauC = (r6.tauConf === null) ? res.model.tau_conf : r6.tauConf;
   const tauE = (r6.tauEnt === null) ? res.model.tau_ent : r6.tauEnt;
@@ -1585,7 +1603,7 @@ function renderQueue(q) {
    9. 渲染：⑤ 统计与混淆矩阵（内联 SVG）
    ========================================================================== */
 function renderLegend() {
-  $("coarseLegend").innerHTML = COARSE.map((c) => `<span><i style="background:${c.color}"></i>${c.zh}</span>`).join("");
+  $("coarseLegend").innerHTML = COARSE.map((c) => `<span><i style="background:${c.br || c.color}"></i>${c.zh}</span>`).join("");
 }
 function drawMatrix(m) {
   const svg = $("confusionSvg");
@@ -1598,26 +1616,26 @@ function drawMatrix(m) {
   const cx = (j) => x0 + j * cell + w / 2;
   const cy = (i) => y0 + i * cell + w / 2;
   const out = [];
-  out.push(`<text x="${x0 + 4 * cell}" y="14" font-size="11" text-anchor="end" fill="#5E6A7D">人工确认 →</text>`);
-  out.push(`<text x="16" y="${y0 + 2 * cell}" font-size="12" text-anchor="middle" fill="#5E6A7D" transform="rotate(-90 16 ${y0 + 2 * cell})">模型预测 →</text>`);
+  out.push(`<text x="${x0 + 4 * cell}" y="14" font-size="11" text-anchor="end" fill="#7C8BA1">人工确认 →</text>`);
+  out.push(`<text x="16" y="${y0 + 2 * cell}" font-size="12" text-anchor="middle" fill="#7C8BA1" transform="rotate(-90 16 ${y0 + 2 * cell})">模型预测 →</text>`);
   COARSE.forEach((c, j) => {
-    out.push(`<text x="${cx(j)}" y="${y0 - 12}" font-size="11" font-weight="600" text-anchor="middle" fill="${c.color}">${esc(c.zh)}</text>`);
+    out.push(`<text x="${cx(j)}" y="${y0 - 12}" font-size="11" font-weight="600" text-anchor="middle" fill="${c.br || c.color}">${esc(c.zh)}</text>`);
   });
   COARSE.forEach((c, i) => {
-    out.push(`<text x="${x0 - 10}" y="${cy(i) + 4}" font-size="11" font-weight="600" text-anchor="end" fill="${c.color}">${esc(c.zh)}</text>`);
+    out.push(`<text x="${x0 - 10}" y="${cy(i) + 4}" font-size="11" font-weight="600" text-anchor="end" fill="${c.br || c.color}">${esc(c.zh)}</text>`);
   });
   grid.forEach((row, i) => {
     row.forEach((v, j) => {
       const t = total > 0 ? v / max : 0;
-      const fill = v === 0 ? "#F2F5FA" : `rgba(249,115,22,${(0.10 + 0.72 * t).toFixed(2)})`;
+      const fill = v === 0 ? "rgba(255,255,255,.05)" : `rgba(34,211,238,${(0.12 + 0.42 * t).toFixed(2)})`;
       const diag = (i === j);
-      const stroke = diag ? ` stroke="#2563EB" stroke-width="1.6"` : "";
-      const txt = t > 0.55 ? "#FFFFFF" : "#4A5568";
+      const stroke = diag ? ` stroke="#22D3EE" stroke-width="1.6"` : "";
+      const txt = v === 0 ? "#5A6779" : "#EAF9FF";
       out.push(`<rect x="${x0 + j * cell}" y="${y0 + i * cell}" width="${w}" height="${w}" rx="9" fill="${fill}"${stroke}/>`);
       out.push(`<text x="${cx(j)}" y="${cy(i) + 4}" font-size="13" font-weight="600" text-anchor="middle" fill="${txt}" style="font-variant-numeric:tabular-nums">${v}</text>`);
     });
   });
-  out.push(`<text x="${x0 + 2 * cell - 6}" y="${y0 + 4 * cell + 26}" font-size="11" text-anchor="middle" fill="#5E6A7D">对角线 = 预测与人工一致 · 已确认 n = ${total}</text>`);
+  out.push(`<text x="${x0 + 2 * cell - 6}" y="${y0 + 4 * cell + 26}" font-size="11" text-anchor="middle" fill="#7C8BA1">对角线 = 预测与人工一致 · 已确认 n = ${total}</text>`);
   svg.innerHTML = out.join("");
 }
 function renderStats(st) {

@@ -1,7 +1,7 @@
 # docs\31 Dashboard 设计规格（v2 · M12 前端重做）
 
-> 状态：**v2.0**（2026-10-05）。实现：`app\web2\index.html`（**单文件自包含**，约 1800 行）。
-> 验收测试：`tests\app4\test_web2_dashboard.py`（25 项静态验收）。
+> 状态：**v3.0**（2026-10-05，主题「Obsidian Lab」深色科技重做，见 §14）。实现：`app\web2\index.html`（**单文件自包含**，约 1990 行）。
+> 验收测试：`tests\app4\test_web2_dashboard.py`（26 项静态验收，含 4 项四类语义色参数化子用例）。
 > 变更：v1 为 M12 初版；v2 按用户指定设计语言整体重做，并升级到 API 契约 v2（细类 / 多目标 / 研究面板 / 审核回流 / 离线演示）。
 
 ---
@@ -264,3 +264,126 @@ powershell -NoProfile -File D:\wood\tools\shot_dashboard.ps1 -Url "file:///D:/wo
 **测试**：`tests/app/test_serve.py` +2（三态概率与 `to_probs` 逐位对齐、无温度文件返回 None）、
 `tests/app4/test_classify4_v2.py` +4 断言；全量 **607 passed / 47 文件**。
 `/predict` 行为与字段一字未改。
+
+---
+
+## 14. v3.0「Obsidian Lab」深色科技重做（2026-10-05）
+
+用户要求四条：① 面板③ 三态条改**逐类横向并列**（宽屏一屏看全六类、纵向高度减半）；
+② **删掉冗余文字介绍**；③ 换**高级配色**；④ 整体重画为**科技高端风格**。
+本轮**重写全部 CSS（§1–§15 全量替换）**，并同步更新
+`tests\app4\test_web2_dashboard.py` 中锁定旧浅色 token 的 4 处断言（这是必要的规格变更，
+不是「改测试凑过」：测试原本就把 v2 浅色主题钉死，见 §14.5）。
+
+### 14.1 主题与 token（唯一真源仍是 `:root`）
+
+| 类别 | 旧（v2.x 浅色） | 新（v3.0 Obsidian Lab） |
+| --- | --- | --- |
+| 底色 | `#F7F8FA` | `#06080D`（近黑石墨） |
+| 极光光斑 | 橙 `#FFE7D1` / 蓝 `#E8F0FF` | 青 `#12E0F0` / 紫 `#6D5EF8`（`opacity:.30` + `blur(80px)`，`radial-gradient` 收敛到 68%） |
+| 玻璃（核心纹理） | `rgba(255,255,255,.62)` + 亮边 `.85` | `rgba(255,255,255,.045)` + 发丝边 `.10`（**深色玻璃**） |
+| 主强调 | 橙阶 `#FFEDD5 / #FDBA74 / #F97316 / #EA580C / #C2410C` | 科技青阶 `--a1..--a5`：`#082A33 / #0E7490 / #06B6D4 / #22D3EE / #A5F3FC` |
+| 次要强调（注意力 / 待人工 / 告警） | — | 琥珀阶 `--o1..--o5`：`#2E1D06 / #B45309 / #F59E0B / #FBBF24 / #FCD34D` |
+| 记忆 / 人工回流通道 | — | 紫罗兰 `--mem2:#8B7CF6` / `--mem3:#C4B5FD` |
+| 信息蓝 | `#2563EB` | `#3B82F6` |
+| 墨色 | 深色文字（`#1B2233`…） | 反相：`--ink:#E9EFF9` / `--ink-2:#A8B6CB` / `--ink-3:#7C8BA1` / `--ink-4:#5A6779` |
+| 阴影 | 半透明黑 + 白色亮边 | 纯黑投影 + `--sh-edge:inset 0 1px 0 rgba(255,255,255,.06)` 发丝高光 |
+| 新拟态 | 亮底内阴影（白高光 + 深投影） | 深底内阴影：`inset 1px 1px 2px rgba(255,255,255,.07), inset -2px -2px 6px rgba(0,0,0,.55)` |
+
+**四类语义色仍冻结**：`--c-recyclable:#2563EB` / `--c-hazardous:#DC2626` /
+`--c-kitchen:#16A34A` / `--c-residual:#6E7A93`，`test_four_semantic_colors_are_frozen` **未改**。
+为解决近黑底上的对比度，新增两族**深底可读变体**（不替换原 token）：
+
+| 变量族 | 用途 | 取值 |
+| --- | --- | --- |
+| `--c-*-br` | 小色块 / 描边 / 置信度环 / 图例点 / 矩阵轴标签 | `#5B93FF` / `#FF6363` / `#34D96F` / `#A9B7C9` |
+| `--c-*-ink` | 深色表面上的**文字** | `#9DC0FF` / `#FFA8A8` / `#86E9AC` / `#C6D1E0` |
+
+`COARSE` 数组新增 `br` 字段（`color` 保留，仍用于审核队列缩略图的实心占位底 + 白字）。
+`.cat[data-c=...]` 的四个 dot 与 `.is-on` 渐变**仍直接写冻结字面量**，
+保证 `#2563EB / #DC2626 / #16A34A / #6E7A93` 在文件中始终可被断言到。
+
+### 14.2 面板③ 三态条：上下堆叠 → 逐类横向并列（本次核心）
+
+| 项 | v2.3 | v3.0 |
+| --- | --- | --- |
+| 结构 | `.dual-row`：类别名 + 一行数值 + **3 根上下堆叠**的 `.bar-track` | `.c6`：左 92px 类别名 ｜ 右 `.c6-grid`（**3 列并排**：数值行在上、3 根横条在下） |
+| 单类高度 | ≈ 49 px | ≈ 22 px |
+| 六类总高 | ≈ 300 px | ≈ 165 px（**减少约 45%**） |
+| 数值与条的关系 | 三类挤在一行、以「·」分隔，需对照图例猜 | 每列独立、`text-align:left`，**数值正对各自横条起点** |
+| 旧结构 | `dual-row` / `dual-name` / `dual-vals` | 已从 CSS 与 JS 中**移除**（断言 `test_panel3_three_state_bars_are_side_by_side` 反向校验 `.dual-row{` 不存在） |
+
+- 新增 CSS：`.c6`（`grid-template-columns:92px minmax(0,1fr)`）、`.c6-name`（`.is-top` 青色高亮）、
+  `.c6-grid`（`repeat(3,minmax(0,1fr))`，`column-gap:5px`、`row-gap:3px`）、`.c6-v`（`.is-na` 灰化）；`.bar-track` 高度 7→6px。
+- 三态顺序与图例一致：`raw 未校准`（石墨渐变）/ `T_src`（实心青，**可部署口径**）/ `T_oracle †`（斜纹青，**仅上限参考**）。
+- 每行 `title` 保留完整读法（例：`未校准 raw 62.0% · T_src 校准 50.3% · T_tgt_oracle † 校准 31.5%`），
+  鼠标悬停可查，正文不再占位。
+- `<760px` 断点类别列收窄到 78px，三列横条仍可读（已在 820px 实测）。
+
+### 14.3 删冗余文字（只删**叙述**，不删**信息**）
+
+| 位置 | 处理 |
+| --- | --- |
+| 顶栏「状态条读法：`run_id`＝… `tau_conf`＝… `calibrated`＝…」整段 | **删**（chip 自身即标签，无需逐项解释） |
+| 面板① 底部 `POST /classify` / `POST /predict` 说明段 | **删**（契约字段仍在 JS 中引用，`test_api_v2_contract_surface` 仍通过） |
+| 面板②「读法：环内数字＝… top-3＝…」段 | **删**（环中心自带「置信度」caption，细类块自带标签） |
+| 面板③ `.scope-tag` 口径长段（约 4 行） | **删** → 压缩为单行 `.r6-scope`：「论文研究线 · TrashNet 六类独立模型，与左侧四分类互为对照」；完整解释（含「细类说金属、这里说玻璃不是错误」）移入 `title` |
+| 面板③「徽章读法」+「三态对比」+「耗时分解」三段 `.tech-hint` | **删** → 说明分别移入 `.dual-head` / `.timing` 的 `title` |
+| 面板③ 4 个 `.metric-h` 长解释 | **删** → 移入各 `.metric` 的 `title` |
+| 面板③ 温度卡 `.metric-h` | **保留 `#tHint`**：显示该 run 的**拟合 T**（`拟合 T_src 1.335 · T_oracle† 2.717`）。这是**数据**不是叙述，且 `KEY_IDS` 要求该 id 存在 |
+| 面板⑤ 3 个 `.stat-h` 长解释 | **删** → 移入各 `.stat` 的 `title` |
+| 面板③ 耗时块 | 3 行竖排 → **单行横排**（`预处理 12 ms · 前向 88 ms · 端到端 110 ms`） |
+
+新增静态断言 `test_no_redundant_prose_blocks`：`scope-tag` / `tech-hint` 类名不得回归，
+同时要求 `metric-h`（拟合 T 行）仍在，防止「净化过头」把数据行一起删掉。
+
+### 14.4 视觉细节（科技高端）
+
+- 顶栏顶部 1px 渐变发丝线（青 → 紫），替代原先 2px 橙蓝渐变条；状态点加外发光 `0 0 10px`。
+- **四分类大徽章**：由满饱和实心块改为**深色半透明渐变 + 同色描边 + 同色投影**
+  （例：`linear-gradient(150deg,rgba(37,99,235,.55),rgba(29,78,216,.20))` + `border-color:rgba(91,147,255,.45)` + `0 16px 34px rgba(37,99,235,.22)`），
+  大字号亮色文字——深底上更"贵"，且不刺眼。
+- 置信度环底座改 `rgba(255,255,255,.08)` + 12px 青色 `drop-shadow` 外发光。
+- **三态语义色分工**：`.state.is-accept`＝青、`.is-memory`＝紫罗兰、`.is-unknown`（含 defer）＝琥珀、默认（等待）＝中性。
+- **混淆矩阵**改为青色热力图：`rgba(34,211,238, 0.12 + 0.42·t)`，数字统一亮色 `#EAF9FF`，
+  对角线额外加 `#22D3EE` 1.6px 描边；**零值格 `rgba(255,255,255,.05)` + 灰字**，仍坚持「数字始终标注、不依赖颜色深浅单独表意」。
+- 离线演示插画（内联 SVG 静物）整体改为**暗室棚拍**色调：天空 `#0C1622→#0A1017→#101B2C`、
+  台面 `#16212F→#0C141E`、阴影 `rgba(0,0,0,.55)`；未识别态模糊团压到 `opacity:.5` + `blur(10px)`。
+- `input[type=text]` / `select` 深色化，并**显式给 `select option` 深底**（否则 Windows 下下拉列表会是白底白字）。
+- 字体栈、字号层级、圆角、间距、动效曲线、`motion=0` / `prefers-reduced-motion` 全部**未改**（仍受原断言约束）。
+
+### 14.5 规格变更登记（为什么动了测试）
+
+`tests\app4\test_web2_dashboard.py` 原本**把 v2 浅色主题写成硬约束**，故本轮必须同步 4 处：
+
+| 断言 | 旧期望 | 新期望 |
+| --- | --- | --- |
+| `test_glassmorphism_tokens` | `rgba(255,255,255,.62)` / `.85` | `rgba(255,255,255,.045)` / `.10` |
+| `test_background_and_glow_spots` | `--bg:#F7F8FA` / `#FFE7D1` / `#E8F0FF` | `--bg:#06080D` / `#12E0F0` / `#6D5EF8` |
+| `test_orange_scale_and_info_blue` → `test_accent_scales_and_info_blue` | 橙阶 5 色 + `--info:#2563EB` | 琥珀阶 5 色 + 科技青阶 4 色 + `--info:#3B82F6` |
+| 新增 3 项 | — | `test_tech_cyan_scale_present` / `test_panel3_three_state_bars_are_side_by_side` / `test_no_redundant_prose_blocks` |
+
+**未改的硬约束**：零 CDN、单 `<style>`/`<script>`、四类语义色冻结、字号层级、`tabular-nums`、
+圆角与间距尺度、新拟态仅限按钮/环/开关（`.glass` 与 `.card` 不得含 `var(--neu)`）、
+12 列栅格 + 1120/760 断点、`KEY_IDS` 全量、未知态主标签、演示模式四样例、结构闭合、内联 JS 过 `node --check`。
+
+### 14.6 验收证据
+
+| 项 | 结果 |
+| --- | --- |
+| `pytest tests -q` | **610 passed**（基线 607 + 新增 3；`--basetemp` 见 §8） |
+| 真机端到端（真实权重 `POST /classify`） | `paper→可回收物`、`battery→有害垃圾`、`biological→厨余垃圾`、`trash→其他垃圾`、`metal→可回收物`、`brown-glass→可回收物`——**六张全对** |
+| 细类输出 | 纸张 / 废电池 / 生物质（剩饭菜叶果皮等）/ 其他杂物 / 金属 / 棕色玻璃瓶——**是具体物体，不再是「全是 paper」** |
+| 真实请求的 `research6` | 含 `raw_probs` + `calibration_variants{src,tgt_oracle}` + `temperature_fit`；例 metal：raw 99.26% → T_src 1.335 → T_oracle 2.717，三态条在真实链路成立 |
+| 端到端耗时（真实） | `preprocess 0.6 ms` / `forward 177.8 ms` / `total 337.7 ms`（含细类头 150 ms） |
+| 零 CDN 复检 | `http://`、`https://`、`<link`、`@import`、`@font-face`、`xmlns`、`url(...//` 全部 0 处 |
+| 内联 JS 语法 | `node --check` 退出码 0（60099 chars） |
+| 截图 | `.tmp\shots\v11_multi.png`（1560×1240 宽屏）/ `.tmp\shots\v11_w820.png`（820px 断点） |
+
+### 14.7 未做 / 已知取舍
+
+- **未用 Figma**：本会话无 Figma MCP 通道，设计稿以「可运行的高保真实现 + 本规格 §14」承担；
+  `?demo=1&motion=0` 的四组样例即为可截图复现的视觉基线。
+- **未引入任何外部字体**：零 CDN 是硬约束（§1），「科技感」由字重层级 + 等宽数字 + 字距 + 玻璃质感承担，
+  而非换字体。若后续允许自托管字体，应作为 **v4 独立议题**另外评估（会破坏「断网可用」）。
+- **未做深色/浅色双主题切换**：全站统一为深色（用户明确「整套界面风格保持统一，不要混搭冲突效果」）。
