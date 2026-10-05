@@ -162,6 +162,8 @@ def load_app_config(path: str | Path) -> dict:
         "tau_entropy": float(c4.get("tau_entropy", 1.20)),
         "memory_accept_cos": float(c4.get("memory_accept_cos", 0.90)),
         "memory_hint_cos": float(c4.get("memory_hint_cos", 0.95)),
+        # D-17 二级守卫：最近邻与次近邻的最小间距（退化画像保护）
+        "memory_margin": float(c4.get("memory_margin", 0.02)),
         "calibrated": bool(c4.get("calibrated", False)),
         "review_dir": str(c4.get("review_dir") or "artifacts/review"),
         # ---- 契约 v2（细类附录头 / 多目标检测，缺省即降级，全部可选） ----
@@ -193,8 +195,8 @@ def load_app_config(path: str | Path) -> dict:
         # 不一致时原型记忆会静默为空（reviewed_embeddings 会按维度过滤），故显式配置。
         "embed_dim": int(c4.get("embed_dim") or 1536),
     }
-    for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "detector_conf",
-                "detector_iou"):
+    for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "memory_margin",
+                "detector_conf", "detector_iou"):
         if not (0.0 <= classifier4[key] <= 1.0):
             raise ConfigError(f"classifier4.{key} 必须在 [0,1]，得到 {classifier4[key]!r}")
     if classifier4["tau_entropy"] <= 0.0:
@@ -832,6 +834,17 @@ def create_app(cfg: dict, log_name: str = "serve"):
         out["confusion"] = st.get("confusion") or [[0] * 4 for _ in range(4)]
         out["confusion_labels"] = st.get("confusion_labels") or [
             "recyclable", "hazardous", "kitchen", "residual"]
+        # D-17：原型记忆阈值必须可见（判定 accept_memory 的三个门槛）
+        c4cfg = cfg.get("classifier4") or {}
+        out["memory_thresholds"] = {
+            "memory_accept_cos": float(c4cfg.get("memory_accept_cos", 0.90)),
+            "memory_margin": float(c4cfg.get("memory_margin", 0.02)),
+            "memory_hint_cos": float(c4cfg.get("memory_hint_cos", 0.95)),
+            "rule": "accept_memory 需 cos1 >= memory_accept_cos 且 (cos1 - cos2) >= memory_margin",
+            "single_prototype": "原型库只有 1 条时 margin=null，沿用 cos1 >= memory_accept_cos",
+        }
+        out["memory_accept_cos"] = out["memory_thresholds"]["memory_accept_cos"]
+        out["memory_margin"] = out["memory_thresholds"]["memory_margin"]
         return jsonify(out)
 
     @app.get("/review/export")

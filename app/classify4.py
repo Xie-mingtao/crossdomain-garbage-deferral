@@ -39,6 +39,7 @@ DEFAULT_TAU_CONF = 0.60
 DEFAULT_TAU_ENTROPY = 1.20
 DEFAULT_MEMORY_ACCEPT = 0.90
 DEFAULT_MEMORY_HINT = 0.95
+DEFAULT_MEMORY_MARGIN = 0.02        # D-17：cos1 - cos2 的最小间距（退化画像保护）
 
 
 class Classifier4NotLoaded(RuntimeError):
@@ -66,12 +67,23 @@ def guidance_for(cid: int | None) -> dict | None:
     return payload
 
 
-def decision_reason_zh(state: str, conf: float, memory: dict | None, tau_conf: float) -> str:
+def decision_reason_zh(state: str, conf: float, memory: dict | None, tau_conf: float,
+                       assert_note: str | None = None,
+                       margin_threshold: float | None = None) -> str:
     if state == "accept":
         return "置信度 %.2f 不低于阈值 %.2f 且不确定性正常，可直接投放。" % (conf, tau_conf)
     if state == "accept_memory":
         cos = float((memory or {}).get("cos") or 0.0)
         return "模型置信度不足，但原型记忆命中人工确认样本（cos=%.3f），采用人工结论。" % cos
+    if assert_note == "memory_margin_too_small":
+        cos1 = float((memory or {}).get("cos") or 0.0)
+        cos2 = (memory or {}).get("cos2")
+        delta = (None if cos2 is None else cos1 - float(cos2))
+        return ("模型置信度不足；原型记忆虽命中，但与次近邻过近"
+                "（cos1=%.3f，cos2=%.3f，间距=%.3f < margin=%.3f），"
+                "不足以确认，已转人工复核。" % (cos1, float(cos2 or 0.0),
+                                              float(delta or 0.0),
+                                              float(margin_threshold or 0.0)))
     return "模型置信度不足且原型记忆未命中，已转人工复核（待人工补充类别）。"
 
 
@@ -88,6 +100,8 @@ class Classifier4Service:
             "tau_entropy": float(cfg.get("tau_entropy", DEFAULT_TAU_ENTROPY)),
             "memory_accept_cos": float(cfg.get("memory_accept_cos", DEFAULT_MEMORY_ACCEPT)),
             "memory_hint_cos": float(cfg.get("memory_hint_cos", DEFAULT_MEMORY_HINT)),
+            # D-17 二级守卫：最近邻与次近邻的最小间距（configs/app.yaml classifier4.memory_margin）
+            "memory_margin": float(cfg.get("memory_margin", DEFAULT_MEMORY_MARGIN)),
             "calibrated": bool(cfg.get("calibrated", False)),
             # ---- 契约 v2：细类头与检测器（缺失即降级，绝不阻断主链路） ----
             "fine_enabled": bool(cfg.get("fine_enabled", True)),
@@ -190,13 +204,24 @@ class Classifier4Service:
             memory = self.store.memory_query(emb[0])
         state, category_id, assert_note = "accept", pred, None
         memory_hit = False
+        margin_value = None
+        margin_ok = None
         if needs_review:
-            if memory is not None and memory["cos"] >= self.cfg["memory_accept_cos"]:
+            cos1 = float(memory["cos"]) if memory is not None else None
+            cos2 = memory.get("cos2") if isinstance(memory, dict) else None
+            margin_value = (None if (cos1 is None or cos2 is None)
+                            else float(cos1) - float(cos2))
+            # D-17 二级守卫：只有 1 条原型时无法算 margin -> 维持旧口径（margin=null）
+            margin_ok = (None if margin_value is None
+                         else bool(margin_value >= self.cfg["memory_margin"]))
+            cos_ok = bool(memory is not None and cos1 >= self.cfg["memory_accept_cos"])
+            if cos_ok and margin_ok is not False:
                 state, category_id, memory_hit = "accept_memory", int(memory["category"]), True
                 assert_note = "memory_prototype_match"
             else:
                 state, category_id = "unknown", None
-                assert_note = "deferred_to_human"
+                assert_note = ("memory_margin_too_small" if (cos_ok and margin_ok is False)
+                               else "deferred_to_human")
         hint = None
         if state == "accept":
             m = self.store.memory_query(emb[0])
@@ -301,12 +326,25 @@ class Classifier4Service:
                          "label": (CATEGORY_ZH[CATEGORY_KEYS[category_id]]
                                    if category_id is not None else UNKNOWN_LABEL)},
             "decision_reason_zh": decision_reason_zh(state, conf, memory,
-                                                     self.cfg["tau_conf"]),
+                                                     self.cfg["tau_conf"], assert_note,
+                                                     self.cfg["memory_margin"]),
             "memory": {"hit": memory_hit,
                        "cos": (round(float(memory["cos"]), 6) if memory is not None else None),
+                       "cos1": (round(float(memory["cos"]), 6) if memory is not None else None),
+                       "cos2": (None if (memory or {}).get("cos2") is None
+                                else round(float(memory["cos2"]), 6)),
+                       # D-17：margin=null 表示原型库只有 1 条（无法守卫，沿用旧口径）
+                       "margin": (None if margin_value is None else round(margin_value, 6)),
+                       "margin_ok": margin_ok,
+                       "margin_threshold": self.cfg["memory_margin"],
+                       "accept_cos": self.cfg["memory_accept_cos"],
                        "label_zh": mem_label,
                        "source": (memory or {}).get("sha1"),
                        "fine": (memory or {}).get("fine"),
+                       "second_label_zh": (
+                           taxonomy4.coarse4_info(taxonomy4.coarse4_code(
+                               int((memory or {})["second_category"])))["label_zh"]
+                           if (memory or {}).get("second_category") is not None else None),
                        "n_prototypes": int((memory or {}).get("n_prototypes", 0)),
                        "source_sha1": (memory or {}).get("sha1")},
             "guidance": guidance_for(category_id),
@@ -363,6 +401,19 @@ class Classifier4Service:
         except Exception as exc:                                    # noqa: BLE001
             card["review_stats"] = {"error": f"{type(exc).__name__}: {exc}"}
 
+        # ---- D-17 二级守卫：阈值必须在模型卡中可见（不静默） ----
+        card.setdefault("decision_policy", {})["memory_margin"] = self.cfg["memory_margin"]
+        card["memory_guard"] = {
+            "enabled": True,
+            "memory_accept_cos": self.cfg["memory_accept_cos"],
+            "memory_margin": self.cfg["memory_margin"],
+            "memory_hint_cos": self.cfg["memory_hint_cos"],
+            "rule": "accept_memory 需 cos1 >= memory_accept_cos 且 (cos1 - cos2) >= memory_margin",
+            "cos2": "全部原型中的次近邻余弦（不区分是否同类别）",
+            "single_prototype": "原型库只有 1 条时无法计算 margin，沿用旧口径并在响应中回显 margin=null",
+            "fallback_reason": "memory_margin_too_small -> decision=unknown（与次近邻过近，转人工）",
+        }
+
         # ---- 契约 v2 顶层字段（additive；历史字段全部保留） ----
         card["contract_schema_version"] = SCHEMA4_CONTRACT_VERSION
         card["calibrated"] = bool(self.cfg["calibrated"])
@@ -399,6 +450,8 @@ class Classifier4Service:
             "不构成真实的多目标检测能力（见 detector 字段与 fallback_detail）。",
             "细类（12 类）为附录实验；权重缺失时 fine=null，接口不报错、页面自动隐藏细类。",
             "第 4 类 canonical key 为 residual（其他垃圾）；other 仅为输入别名。",
+            "原型记忆为近邻检索 + 二级 margin 守卫（D-17）；退化画像下 cos1≈cos2 会转人工，"
+            "不再给出『错误且自信』的 accept_memory。",
             "recovered_accuracy 口径见 /review/stats 的 definitions（记忆自动恢复准确率）。",
         ]
         return card

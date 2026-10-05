@@ -409,9 +409,15 @@ class ReviewStore:
         return self._proto
 
     def memory_query(self, embedding) -> dict | None:
-        """画像最近邻：返回 {category, cos, sha1, fine} 或 None（无原型时）。"""
+        """画像最近邻：返回 cos1/cos2（次近邻）等，供 D-17 margin 守卫；无原型返回 None。
+
+        - cos 与 cos1 同值（历史字段保持兼容）；
+        - cos2 = 次近邻余弦（一律参与，不区分是否同类别），原型库只有 1 条时为 None；
+        - margin = cos1 - cos2（只有 1 条原型时为 None，调用方按旧口径处理）。
+        """
         proto = self._load_prototypes()
-        if proto["emb"].shape[0] == 0:
+        n_proto = int(proto["emb"].shape[0])
+        if n_proto == 0:
             return None
         v = np.asarray(embedding, dtype=np.float32).reshape(-1)
         if v.shape[0] != proto["emb"].shape[1]:
@@ -420,10 +426,18 @@ class ReviewStore:
         if not np.isfinite(n) or n <= 0:
             return None
         sims = proto["emb"] @ (v / n)
-        j = int(np.argmax(sims))
-        return {"category": int(proto["labels"][j]), "cos": float(sims[j]),
+        order = np.argsort(sims)[::-1]
+        j = int(order[0])
+        k = int(order[1]) if order.shape[0] > 1 else None
+        cos1 = float(sims[j])
+        cos2 = float(sims[k]) if k is not None else None
+        return {"category": int(proto["labels"][j]), "cos": cos1, "cos1": cos1,
+                "cos2": cos2, "margin": (None if cos2 is None else cos1 - cos2),
                 "sha1": proto["sha1"][j], "fine": proto["fine"][j],
-                "n_prototypes": int(proto["emb"].shape[0])}
+                "second_sha1": (proto["sha1"][k] if k is not None else None),
+                "second_category": (int(proto["labels"][k]) if k is not None else None),
+                "second_fine": (proto["fine"][k] if k is not None else None),
+                "n_prototypes": n_proto}
 
     # ---------------- 统计 ----------------
     def stats(self) -> dict:
