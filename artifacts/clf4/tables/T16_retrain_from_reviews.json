@@ -1,0 +1,65 @@
+{
+  "rounds": [
+    {
+      "run_id": "ft-20261005T090131Z-gcnet_eb3-s0",
+      "base_run": "gcnet_eb3-s0",
+      "model": "gcnet_eb3",
+      "n_reviewed": 5,
+      "n_ft": 4,
+      "n_holdout": 1,
+      "n_rehearsal": 217,
+      "skipped": [],
+      "before": {
+        "holdout_acc": 1.0,
+        "review_all_acc": 1.0,
+        "test_acc": 0.9892703862660944
+      },
+      "after": {
+        "holdout_acc": 1.0,
+        "review_all_acc": 1.0,
+        "test_acc": 0.9892703862660944
+      },
+      "delta": {
+        "holdout_acc": 0.0,
+        "review_all_acc": 0.0,
+        "test_acc": 0.0
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.407429,
+          "train_acc": 1.0,
+          "holdout_acc": 1.0,
+          "review_all_acc": 1.0
+        }
+      ],
+      "exported_onnx": {
+        "path": "artifacts\\clf4\\models\\ft-20261005T090131Z-gcnet_eb3-s0.onnx",
+        "report": {
+          "delta_logits": 7.149577140808105e-05,
+          "delta_embedding": 5.969405174255371e-05,
+          "tol": 0.0001,
+          "dynamic_batch": "ok",
+          "feature_dim": 1536,
+          "onnx_size_mb": 41.897,
+          "outputs": [
+            "logits",
+            "embedding"
+          ],
+          "status": "ok",
+          "model": "gcnet_eb3",
+          "weights": "artifacts\\clf4\\runs\\ft-20261005T090131Z-gcnet_eb3-s0\\best.pt",
+          "onnx": "artifacts\\clf4\\models\\ft-20261005T090131Z-gcnet_eb3-s0.onnx",
+          "n_classes": 4,
+          "opset": 17,
+          "train_meta": {
+            "run_id": "ft-20261005T090131Z-gcnet_eb3-s0",
+            "seed": 0,
+            "best_val_macro_f1": null,
+            "code_commit": null
+          }
+        }
+      }
+    }
+  ]
+}

@@ -85,37 +85,56 @@ def read_records(db, images_dir):
         cols = [r[1] for r in con.execute("PRAGMA table_info(review_records)")]
         if "sha1" not in cols:
             raise RuntimeError("review_records 缺 sha1 列：" + str(cols))
-        cat_col = "human_category" if "human_category" in cols else "human_coarse4"
-        if cat_col not in cols:
-            raise RuntimeError("review_records 缺人工四类列（human_category/human_coarse4）")
+        # 库里 human_category 存的是**整数 category_id**（0..3）；部分版本另有 human_coarse4
+        # 存字符串 key；human_fine 存 12 细类名。三者任一可用即可，按可靠性排序。
+        cand = [c for c in ("human_coarse4", "human_category", "human_fine") if c in cols]
+        if not cand:
+            raise RuntimeError("review_records 缺人工标注列（human_category/human_coarse4/human_fine）")
         status_col = "status" if "status" in cols else None
-        sel = "sha1, " + cat_col + ((", " + status_col) if status_col else "")
+        sel = "sha1, " + ", ".join(cand) + ((", " + status_col) if status_col else "")
         rows = con.execute("SELECT " + sel + " FROM review_records").fetchall()
     finally:
         con.close()
 
+    def _label_of(vals):
+        for v in vals:
+            if v is None or str(v) == "":
+                continue
+            if isinstance(v, int) or (isinstance(v, str) and v.strip().isdigit()):
+                i = int(v)
+                if 0 <= i < len(CATEGORY_KEYS):
+                    return i
+                continue
+            key = str(v).strip().lower()
+            if key == "other":
+                key = "residual"
+            if key in CATEGORY_KEYS:
+                return CATEGORY_KEYS.index(key)
+            try:
+                from clf4.mapping import category_of
+                return int(category_of(key))
+            except Exception:                                   # noqa: BLE001
+                continue
+        return None
+
     images_dir = Path(images_dir)
     items, skipped = [], []
     for row in rows:
-        sha1, cat = row[0], row[1]
-        status = row[2] if len(row) > 2 else "reviewed"
+        sha1 = row[0]
+        vals = list(row[1:1 + len(cand)])
+        status = row[1 + len(cand)] if len(row) > 1 + len(cand) else "reviewed"
         if status is not None and str(status).lower() not in REVIEWED:
             skipped.append({"sha1": sha1, "why": "status=" + str(status)})
             continue
-        if cat is None or str(cat) == "":
-            skipped.append({"sha1": sha1, "why": "无人工标签"})
-            continue
-        cat = str(cat).strip().lower()
-        if cat == "other":
-            cat = "residual"
-        if cat not in CATEGORY_KEYS:
-            skipped.append({"sha1": sha1, "why": "标签非法：" + cat})
+        label = _label_of(vals)
+        if label is None:
+            skipped.append({"sha1": sha1, "why": "无可用人工标签：" + repr(vals)})
             continue
         img = _find_image(images_dir, sha1)
         if img is None:
             skipped.append({"sha1": sha1, "why": "图片缺失"})
             continue
-        items.append((img, CATEGORY_KEYS.index(cat)))
+        items.append((img, label))
     return items, skipped, cols
 
 
