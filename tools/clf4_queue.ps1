@@ -24,10 +24,11 @@ Set-Location $Root
 $first = $Models.Split(",")[0].Trim()
 Say "queue start models=$Models seeds=$Seeds fine=$FineMain pid=$PID"
 $abort = $false
+$stopped = $false
 foreach ($m0 in $Models.Split(",")) {
   $m = $m0.Trim()
   if (-not $m) { continue }
-  if (Test-Path $stopFlag) { Say "stop flag -> abort loop"; break }
+  if (Test-Path $stopFlag) { Say "stop flag -> pause loop"; $stopped = $true; break }
   $extra = @()
   if ($FineMain -and $m -eq $first) { $extra += "--fine-main" }
   $attempt = 0
@@ -43,8 +44,10 @@ foreach ($m0 in $Models.Split(",")) {
     Start-Sleep -Seconds 60
   }
   if ($abort) { break }
-  if (Test-Path $stopFlag) { Say "stop flag -> abort loop"; break }
+  if (Test-Path $stopFlag) { Say "stop flag -> pause loop"; $stopped = $true; break }
   & $py -m clf4.evaluate 2>&1 | ForEach-Object { Add-Content -Path $log -Value $_ -Encoding utf8 }
   Say "evaluate rc=$LASTEXITCODE"
 }
-if ($abort) { Say "queue ABORTED (see log)" } else { Say "queue done"; Set-Content -Path $doneFlag -Value (Get-Date -Format "o") -Encoding ASCII }
+if ($abort) { Say "queue ABORTED (see log)" }
+elseif ($stopped) { Say "queue PAUSED by stop flag (no done flag; watchdog will resume after the flag is removed)" }
+else { Say "queue done"; Set-Content -Path $doneFlag -Value (Get-Date -Format "o") -Encoding ASCII }
