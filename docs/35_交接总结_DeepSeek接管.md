@@ -169,7 +169,7 @@ docs\29 §8 已记录。**`in_acc / cross_acc` 不得直接相减当结论。**
 
 新增 `tools/clf4_finalize.py`（幂等、可 dry-run）：逐 seed 标定（`--no-config` 只更 T15）
 → 按 test macro-F1 选优并回填 `configs/app.yaml` → 有 12 类附录 run 时按 val macro-F1 选优
-导出 `gcnet_eb3-fine.onnx` 并**仅在字段为空时**回填 `fine_run_id` → `clf4.evaluate`
+导出 `gcnet_eb3-fine.onnx` 并回填 `fine_run_id`（**仅在字段为空时**填；若本次**真的重新导出了 ONNX**，则同步成实际导出的 run，避免「配置写 s0-fine、权重实际来自 s1-fine」的溯源错位，见 D-19 补充） → `clf4.evaluate`
 → `eval_clf4_cross --selective` → 可选 `--detect`（TACO 检测头）→ 落 `T19_finalize_report.json`。
 
 配套新增计划任务 **`wood_clf4_finalize`**（每 5 分钟检查一次；只有 `queue_done.flag`
@@ -190,7 +190,7 @@ New-Item artifacts\clf4\logs\finalize_skip_detect.flag   # 只收口、不训 TA
 `<sha>+dirty`，等于污染已入库产物的溯源）。已改为写 `tmp_path`，断言语义不变；
 验证：连跑两次全量测试后 `git status artifacts/metrics` 为空。
 
-### 8.4 当前状态
+### 8.4 当前状态（截至 2026-10-05 下午；第二轮更新见 §8.5）
 
 - 测试：**595 passed / 46 文件**（新增 `tests/clf4/test_cross_metrics.py` 10 例、
   `tests/clf4/test_finalize.py` 10 例）；
@@ -198,3 +198,43 @@ New-Item artifacts\clf4\logs\finalize_skip_detect.flag   # 只收口、不训 TA
 - `T8` 已含 2 seeds（acc 0.9867 ± 0.0036、macro-F1 0.9797 ± 0.0075）；
 - **仍未完成**：基线对比表、12 细类 ONNX（等 `-fine` run）、TACO 检测权重（等队列结束由
   `wood_clf4_finalize` 自动触发）、Figma 源文件（需能访问 Figma 的环境）。
+
+### 8.5 二轮接手：残留工作清零（Codex，2026-10-05 晚）
+
+> §8.4 是当时的快照，不改写；本节记录在这个基线之上又做了什么。
+
+**提交 `5f60607`**（已 push，工作区干净），改动四处：
+
+| 编号 | 改动 | 为什么 |
+| --- | --- | --- |
+| **D-20** | `app/fine4.py` 兜底候选必须带 `-fine` 后缀 | `fine_run_id` 为空时会回退到四类 `run_id`，拿 4 类 head 去 load 12 类权重，报 `size mismatch head.3.weight [4,1536] vs [12,1536]` |
+| D-19 补 | `tools/clf4_finalize.py` 新增 `current_fine_run_id()`；真重导出时同步 `fine_run_id` | 否则会出现「配置写 s0-fine、ONNX 实际来自 s1-fine」的溯源错位 |
+| 卫生 | `tools/wire_clf4_config.py` 的 banner 写入改为幂等 | 收口流水线会反复调用，原来会把 banner 叠成多份 |
+| 产物 | T8 补齐 3 seeds；新增 **T19** 收口报告；F8_1..F8_4 / F10(s2) / F11 刷新 | 与实测一致 |
+
+**第一项待办已完成（docs\35 §5 第 1 条）**：`gcnet_eb3-s0-fine` 训练完成（early stop @ep16），
+导出 `artifacts/clf4/models/gcnet_eb3-fine.onnx`（Δlogits 6.9e-05），`configs/app.yaml` 回填
+`run_id: gcnet_eb3-s0` / `fine_run_id: "gcnet_eb3-s0-fine"` / `calibrated: true` / `tau_conf: 0.559178`，
+服务已重启。**界面上「具体是什么东西」的细类不再是 `null`。**
+
+**端到端实测（本轮重做：真实权重 + `http://127.0.0.1:5080/classify`）**：
+
+| 图片 | 四类结果 | conf4 | 细类 |
+| --- | --- | --- | --- |
+| `battery1.jpg` | 有害垃圾 | 0.962 | 废电池 0.773 |
+| `paper1.jpg` | 可回收物 | 0.569 | 纸张 |
+| `biological1.jpg` | 厨余垃圾 | 0.962 | 生物质 |
+| `trash1.jpg` | 其他垃圾 | 0.858 | 其他杂物 |
+| `shoes1.jpg` | 其他垃圾 | 0.857 | 旧鞋 |
+| `metal1.jpg` | 可回收物 | 0.585 | 金属 |
+
+六张图片**四类全对**；`/classifier_card` 回报 `model_loaded=true`、`fine_head.loaded=true`、
+`code_commit=5f60607`（与 HEAD 一致）。检测头仍为 `backend=full_image_fallback`
+（`detect4_taco.pt` 尚未生成，等队列结束自动训练）。
+
+**测试：603 passed / 47 文件**（新增 `tests/app4/test_fine4_fallback.py` 5 例、
+`tests/clf4/test_finalize.py` +3 例）；连跑两次全量后 `git status artifacts/metrics` 仍为空。
+
+**仍未完成**（均由后台队列绑定，无需人盯）：基线 4 模型 × 3 seeds；剩余 `-fine` run；
+`queue_done.flag` 出现后 `wood_clf4_finalize` 自动跑标定/导出/T8–T19 + TACO 检测。
+此外，Figma 源文件仍无环境可做（本仓无 Figma MCP），只有规格 docs\31 + 可运行高保真实现。
