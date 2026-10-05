@@ -174,3 +174,19 @@ powershell -NoProfile -File D:\wood\tools\shot_dashboard.ps1 -Url "file:///D:/wo
 | 审核台 | 手动 | `unknown` **自动激活** + 激活态视觉 + 纠正入口 |
 | 离线 | 需后端 | **`?demo=1` + 后端不可达自动降级** |
 | 窄屏 | 单列 | **760–1119px 两栏**，<760px 单列；`minmax(0,1fr)` 防溢出 |
+
+## 11. v2.1 视觉精修（2026-10-05）
+
+只动表现层，**契约、id、token 名与数值一律未变**（`tests/app4/test_web2_dashboard.py` 全绿）。
+
+| 项 | 改前 | 改后 | 为什么 |
+| --- | --- | --- | --- |
+| 六类双条配色 | raw = 橙、calibrated = 蓝 | **raw = 中性石墨 `--graphite-1/2`、calibrated = 主橙** | 原方案里「蓝」既是可回收物语义色又是 calibrated，橙既是主强调又是 raw，同一页同一个颜色承担 3 种含义，读者无法建立稳定映射 |
+| 统计数字 | 三个数字分别是橙 / 蓝 / 蓝 | 统一 `--ink` + 等宽 `--font-mono` + `tabular-nums` | 指标读数属"仪器刻度"，不该与动作按钮抢强调色；等宽让小数点对齐 |
+| 数据字体 | 仅 `tabular-nums` | 新增 `--font-mono` 令牌，用于指标/双条读数 | 零 CDN 前提下用系统等宽栈（Cascadia Mono / Consolas / ui-monospace） |
+| 卡片交互 | 无悬停反馈 | `translateY(-2px)` + `--sh-lift`，**仅** `prefers-reduced-motion:no-preference` 下启用 | 微交互提升"可点"感知；低动效偏好下自动降级为静止 |
+| 模型卡 chip | `GB/T GB/T 19095-2019` | `标准 GB/T 19095-2019` | 原文案标签与值重复 |
+| 混淆矩阵 | 图注与下方图例重复；轴标题与列头重叠 | 图注压缩为「对角线 = 预测与人工一致 · n = N」；「人工确认 →」右对齐到末列 | 同一信息说三遍是噪声 |
+
+> 精修依据：`ui-ux-pro-max` 的 `color`/`chart` 规则（"不依赖颜色单独表意"、"一个页面一个强调色"）
+> 与 `frontend-design` 的内容纪律（标签必须承载真实信息）。

@@ -55,6 +55,10 @@
   --ease-spring:cubic-bezier(0.32,0.72,0,1);
   /* 单一字体栈：不混排、不下载 webfont */
   --font:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  /* 数据层字体：纯数字/百分比用等宽，保证小数点对齐（不下载 webfont） */
+  --font-mono:"Cascadia Mono","SFMono-Regular","Consolas","Liberation Mono",ui-monospace,monospace;
+  /* 中性石墨阶：raw（未校准）条专用，避免与四类语义色 / 主橙撞色 */
+  --graphite-1:rgba(27,34,51,.24); --graphite-2:rgba(27,34,51,.44);
 }
 
 /* ==========================================================================
@@ -322,20 +326,21 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .dual-head{display:flex;gap:var(--s12);font-size:var(--fs-12);color:var(--ink-3)}
 .lg{display:inline-flex;align-items:center;gap:6px}
 .lg i{width:14px;height:7px;border-radius:var(--r-chip);display:inline-block}
-.lg-raw i{background:linear-gradient(90deg,var(--o2),var(--o3))}
-.lg-cal i{background:linear-gradient(90deg,#93B4FB,var(--info))}
+.lg-raw i{background:linear-gradient(90deg,var(--graphite-1),var(--graphite-2))}
+.lg-cal i{background:linear-gradient(90deg,var(--o2),var(--o3))}
 .dual-bars{display:flex;flex-direction:column;gap:var(--s8)}
 .dual-row{display:flex;flex-direction:column;gap:4px}
 .dual-row-head{display:flex;align-items:baseline;gap:var(--s8)}
 .dual-name{font-size:var(--fs-12);color:var(--ink-2);font-weight:var(--fw-5)}
 .dual-name.is-top{color:var(--ink);font-weight:var(--fw-7)}
-.dual-vals{margin-left:auto;font-size:var(--fs-12);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.dual-vals{margin-left:auto;font-size:var(--fs-12);color:var(--ink-3);
+  font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
 .bar-track{position:relative;height:7px;border-radius:var(--r-chip);overflow:hidden;
   background:rgba(27,34,51,.065);box-shadow:inset 0 1px 2px rgba(27,34,51,.07)}
 .bar-fill{display:block;height:100%;width:0;border-radius:var(--r-chip);
   transition:width .75s var(--ease)}
-.bar-fill--raw{background:linear-gradient(90deg,var(--o2),var(--o3))}
-.bar-fill--cal{background:linear-gradient(90deg,#93B4FB,var(--info))}
+.bar-fill--raw{background:linear-gradient(90deg,var(--graphite-1),var(--graphite-2))}
+.bar-fill--cal{background:linear-gradient(90deg,var(--o2),var(--o3))}
 .bar-fill--na{width:100%;background:repeating-linear-gradient(135deg,
   rgba(27,34,51,.10) 0 5px,rgba(27,34,51,.025) 5px 10px)}
 .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s8)}
@@ -414,8 +419,9 @@ select:focus,input[type="text"]:focus{outline:none;border-color:var(--o3);
 .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s8)}
 .stat{display:flex;flex-direction:column;gap:2px;padding:11px 10px;border-radius:var(--r-inner);
   background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge);text-align:center}
-.stat-n{font-size:var(--fs-22);font-weight:var(--fw-7);line-height:1.2;color:var(--o5)}
-.stat.is-blue .stat-n{color:var(--info)}
+.stat-n{font-size:var(--fs-22);font-weight:var(--fw-7);line-height:1.15;color:var(--ink);
+  letter-spacing:-.01em;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+.stat.is-blue{background:var(--surface-2);border-color:rgba(27,34,51,.10)}
 .stat-k{font-size:var(--fs-12);color:var(--ink-3);line-height:1.35}
 .confirmed{display:flex;align-items:center;gap:var(--s8);padding:9px 12px;border-radius:12px;
   background:rgba(232,240,255,.6);border:1px solid rgba(37,99,235,.16);font-size:var(--fs-12)}
@@ -441,6 +447,14 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
     transition-duration:.001ms !important}
+}
+
+/* ==========================================================================
+   14b. 卡片悬停：只做 transform / box-shadow，且仅在允许动效时启用
+   ========================================================================== */
+@media (prefers-reduced-motion:no-preference){
+  .card{transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+  .card:hover{transform:translateY(-2px);box-shadow:var(--sh-lift),var(--sh-edge)}
 }
 
 /* ==========================================================================
@@ -1199,7 +1213,7 @@ function renderChips() {
   ];
   let html = items.map((kv) => `<span class="chip">${esc(kv[0])} <b>${esc(String(kv[1]))}</b></span>`).join("");
   if (S.demo) { html += `<span class="chip is-info">数据源 <b>demo</b></span>`; }
-  if (card.gbt) { html += `<span class="chip">GB/T <b>${esc(card.gbt)}</b></span>`; }
+  if (card.gbt) { html += `<span class="chip">标准 <b>${esc(card.gbt)}</b></span>`; }
   if (S.result && S.result.fallback) { html += `<span class="chip is-warn">fallback <b>true</b></span>`; }
   el.innerHTML = html;
 }
@@ -1486,7 +1500,7 @@ function drawMatrix(m) {
   const cx = (j) => x0 + j * cell + w / 2;
   const cy = (i) => y0 + i * cell + w / 2;
   const out = [];
-  out.push(`<text x="${x0 + 2 * cell - 6}" y="14" font-size="12" text-anchor="middle" fill="#5E6A7D">人工确认 →</text>`);
+  out.push(`<text x="${x0 + 4 * cell}" y="14" font-size="11" text-anchor="end" fill="#5E6A7D">人工确认 →</text>`);
   out.push(`<text x="16" y="${y0 + 2 * cell}" font-size="12" text-anchor="middle" fill="#5E6A7D" transform="rotate(-90 16 ${y0 + 2 * cell})">模型预测 →</text>`);
   COARSE.forEach((c, j) => {
     out.push(`<text x="${cx(j)}" y="${y0 - 12}" font-size="11" font-weight="600" text-anchor="middle" fill="${c.color}">${esc(c.zh)}</text>`);
@@ -1505,7 +1519,7 @@ function drawMatrix(m) {
       out.push(`<text x="${cx(j)}" y="${cy(i) + 4}" font-size="13" font-weight="600" text-anchor="middle" fill="${txt}" style="font-variant-numeric:tabular-nums">${v}</text>`);
     });
   });
-  out.push(`<text x="${x0 + 2 * cell - 6}" y="${y0 + 4 * cell + 26}" font-size="11" text-anchor="middle" fill="#5E6A7D">蓝框 = 对角线（预测与人工一致）· 已确认 n = ${total}</text>`);
+  out.push(`<text x="${x0 + 2 * cell - 6}" y="${y0 + 4 * cell + 26}" font-size="11" text-anchor="middle" fill="#5E6A7D">对角线 = 预测与人工一致 · 已确认 n = ${total}</text>`);
   svg.innerHTML = out.join("");
 }
 function renderStats(st) {
