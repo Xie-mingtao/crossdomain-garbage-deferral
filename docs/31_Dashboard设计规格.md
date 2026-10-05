@@ -216,3 +216,51 @@ powershell -NoProfile -File D:\wood\tools\shot_dashboard.ps1 -Url "file:///D:/wo
 **前端行为**：`setTHint()` 在静态口径文案后追加该 run 的实测拟合值；无 `temperature_fit`
 （离线 `?demo=1` 之外的降级场景）时回落到静态文案。离线演示数据已补 `temperature_fit`，
 使 `?demo=1` 同样覆盖该元素。
+
+## 13. v2.3 校准三态对比 + 面板③ 判定口径修正（2026-10-05）
+
+### 13.1 新增：三态校准对比条（替换原「校准前 / 校准后」双条）
+
+| 条 | 含义 | 口径 |
+| --- | --- | --- |
+| 未校准 raw | T=1，模型原样输出 | — |
+| T_src 校准 | 在源域验证集上拟合的温度（本 run 1.3354） | 可部署口径 |
+| T_tgt_oracle † 校准 | 用目标域**标签**拟合（2.7166） | **仅上限参考，不作部署口径** |
+
+- 斜纹填充 = oracle 参考态，与实色可部署态在视觉上区分；图例三项，`.dual-head` 允许换行。
+- 概率一律由 `analysis.lib.probs.to_probs(logits, T)` 计算（契约 P5）。新增只读字段
+  `research6.raw_probs`、`research6.calibration_variants{src, tgt_oracle}`。
+- 温度 > 1 会把过度自信的分布压平：图中 top-1 逐级变短、长尾变长，这正是校准在做的事。
+- 温度文件缺失时自动退回「raw + 服务口径 calibrated」双态，说明文字同步降级。
+
+### 13.2 修正：面板③ 的判定与阈值改用六类线自己的口径
+
+原实现中面板③ 的徽章与 τ 取自**四分类线**（`res.decision` 与 `res.model.tau_*`），
+与面板内展示的六类熵不是同一口径。现改为：
+
+| 项 | 修正前 | 修正后 |
+| --- | --- | --- |
+| 徽章 / head-note | 四分类决策（含 `accept_memory`） | 六类线自己的 `accept` / `defer` |
+| τ_conf / τ_ent | 四分类阈值 0.5592 / 1.1526 | 六类线阈值 0.5029 / 1.6084（`deferral` 段） |
+| 判定来源 | 无 | 服务端按 `/predict` 同一规则计算（先熵、后置信度） |
+
+- 新增只读字段：`research6.tau_conf`、`tau_ent`、`decision`、`decision_reason`。
+- 徽章读法明示「这里是六类线自己的弃权判定；人工审核闭环与原型记忆属于四分类线」。
+- 面板② 的四分类结论、审核台落库行为**未改**（`res.decision` 仍是四分类判定）。
+
+### 13.3 演示数据自洽化
+
+`?demo=1` 的四组样例原先数值不自洽（六类熵与 `raw_probs` 对不上；`calibrated_probs`
+在温度 > 1 时反而更尖锐）。现按 `H(softmax(a·z)) = 目标熵` 反解缩放系数 `a`，
+使 `raw_probs` / `entropy` / 三态 variants / 阈值判定互相自洽：
+
+| 样例 | 六类熵 | 判定 |
+| --- | --- | --- |
+| accept | 1.18 | accept（< τ_ent 1.61，且 top 0.62 ≥ τ_conf 0.50） |
+| memory | 1.64 | defer（> τ_ent）→ 四分类线命中原型记忆 |
+| multi | 1.29 | accept |
+| unknown | 1.74 | defer（> τ_ent） |
+
+**测试**：`tests/app/test_serve.py` +2（三态概率与 `to_probs` 逐位对齐、无温度文件返回 None）、
+`tests/app4/test_classify4_v2.py` +4 断言；全量 **607 passed / 47 文件**。
+`/predict` 行为与字段一字未改。

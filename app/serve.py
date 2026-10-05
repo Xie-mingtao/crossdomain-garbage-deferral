@@ -364,6 +364,32 @@ class ModelService:
         return {"source": str(path), "primary": primary, "T": fits[primary],
                 "settings": fits}
 
+    def _calibration_variants(self, logits: np.ndarray) -> dict | None:
+        """按离线拟合温度算出的校准概率，供研究面板做三态对比；无拟合文件返回 None。
+
+        与 ``calibrated_probs``（服务口径，由 ts_setting 决定）分列：本方法只反映论文
+        分析层拟合出的 T（契约 P2/P4：T 仅在分析层施加、不写回 npz）。概率一律走唯一
+        出口 ``to_probs``（契约 P5）；温度 > 1 会把分布压平，即削弱过度自信。
+        """
+        settings = (self.temperature_fit or {}).get("settings") or {}
+        if not settings:
+            return None
+        variants: dict[str, dict] = {}
+        for setting, value in settings.items():
+            try:
+                T = float(value)
+            except (TypeError, ValueError):
+                continue
+            if not np.isfinite(T) or T <= 0.0:
+                continue
+            probs = to_probs(logits, T)
+            variants[str(setting)] = {
+                "T": T,
+                "probs": {CLASS_NAMES[i]: round(float(probs[i]), 6)
+                          for i in range(len(CLASS_NAMES))},
+            }
+        return variants or None
+
     @property
     def loaded(self) -> bool:
         return self.session is not None
@@ -445,15 +471,31 @@ class ModelService:
         p_raw = to_probs(logits)
         p_cal = to_probs(logits, self.T)
         cls = int(np.argmax(p_raw))
+        defer_cfg = self.cfg["deferral"]
+        conf_cal = float(p_cal[cls])
+        entropy_value = float(predictive_entropy(p_cal[None, :])[0])
+        if entropy_value > defer_cfg["entropy_threshold"]:
+            decision, reason = "defer", "out_of_distribution"
+        elif conf_cal < defer_cfg["threshold"]:
+            decision, reason = "defer", "calibrated_confidence_below_threshold"
+        else:
+            decision, reason = "accept", None
         return {
             "run_id": model_cfg["run_id"], "method": model_cfg["method"],
             "raw_top1": {"class_id": cls, "class_name": CLASS_NAMES[cls],
                          "confidence_raw": round(float(p_raw[cls]), 6)},
             "classes": list(CLASS_NAMES),
+            "raw_probs": {CLASS_NAMES[i]: round(float(p_raw[i]), 6)
+                          for i in range(len(CLASS_NAMES))},
             "calibrated_probs": {CLASS_NAMES[i]: round(float(p_cal[i]), 6)
                                  for i in range(len(CLASS_NAMES))},
+            "calibration_variants": self._calibration_variants(logits),
             "confidence_calibrated": round(float(p_cal[cls]), 6),
-            "entropy": round(float(predictive_entropy(p_cal[None, :])[0]), 6),
+            "entropy": round(entropy_value, 6),
+            "tau_conf": float(defer_cfg["threshold"]),
+            "tau_ent": float(defer_cfg["entropy_threshold"]),
+            "decision": decision,
+            "decision_reason": reason,
             "T": self.T,
             "temperature_fit": dict(self.temperature_fit) if self.temperature_fit else None,
             "note": "六类研究线（TrashNet）结果，仅作研究面板对照，不参与四分类决策。",

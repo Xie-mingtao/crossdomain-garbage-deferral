@@ -198,6 +198,10 @@ def test_route_classify_v2_and_research6(client):
     assert sum(r6["calibrated_probs"].values()) == pytest.approx(1.0, abs=1e-4)
     assert r6["entropy"] > 0.0 and r6["T"] == 1.0
     assert "temperature_fit" in r6                  # 服务口径 T 与离线拟合 T 分开暴露
+    assert set(r6["raw_probs"]) == set(CLASS_NAMES)       # 未校准分布（三态条的第一根）
+    assert "calibration_variants" in r6                   # 无温度文件时为 None
+    assert r6["tau_conf"] > 0.0 and r6["tau_ent"] > 0.0     # 六类线自己的阈值
+    assert r6["decision"] in ("accept", "defer")
     assert body["timing_ms"]["total"] >= 0.0
 
 

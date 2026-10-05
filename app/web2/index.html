@@ -329,7 +329,7 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .state.is-accept{background:var(--o1);color:var(--o5)}
 .state.is-memory{background:rgba(232,240,255,.9);color:var(--c-recyclable-ink)}
 .state.is-unknown{background:rgba(249,115,22,.14);color:var(--o5)}
-.dual-head{display:flex;gap:var(--s12);font-size:var(--fs-12);color:var(--ink-3)}
+.dual-head{display:flex;gap:var(--s12);font-size:var(--fs-12);color:var(--ink-3);flex-wrap:wrap}
 .lg{display:inline-flex;align-items:center;gap:6px}
 .lg i{width:14px;height:7px;border-radius:var(--r-chip);display:inline-block}
 .lg-raw i{background:linear-gradient(90deg,var(--graphite-1),var(--graphite-2))}
@@ -349,6 +349,11 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
 .bar-fill--cal{background:linear-gradient(90deg,var(--o2),var(--o3))}
 .bar-fill--na{width:100%;background:repeating-linear-gradient(135deg,
   rgba(27,34,51,.10) 0 5px,rgba(27,34,51,.025) 5px 10px)}
+/* 三态校准对比：raw（石墨）/ T_src（橙，可部署口径）/ T_tgt_oracle（橙斜纹=仅上限参考） */
+.lg-src i{background:linear-gradient(90deg,var(--o2),var(--o3))}
+.lg-oracle i{background:repeating-linear-gradient(135deg,var(--o3) 0 4px,rgba(253,186,116,.30) 4px 8px)}
+.bar-fill--src{background:linear-gradient(90deg,var(--o2),var(--o3))}
+.bar-fill--oracle{background:repeating-linear-gradient(135deg,var(--o3) 0 5px,rgba(253,186,116,.30) 5px 10px)}
 .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s8)}
 .metric{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:12px;
   background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
@@ -684,12 +689,13 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <span class="state" id="decisionBadge">等待识别</span>
         <span class="chip" id="rawTop1Chip">raw_top1 <b>–</b></span>
       </div>
-      <p class="sub tech-hint">徽章三态：<b>接受</b>＝置信度达标，直接采纳；<b>记忆命中</b>＝人工确认过的原型记忆自动答对；<b>弃权</b>＝模型不敢表态，转人工补充。</p>
+      <p class="sub tech-hint">徽章读法：这里显示<b>六类研究线自己的弃权判定</b>——接受＝置信度达标；弃权＝模型不敢表态、转人工。人工审核闭环与原型记忆属于左侧四分类线，不参与本面板的判定。</p>
       <div class="dual-head">
-        <span class="lg lg-raw"><i aria-hidden="true"></i>校准前 raw</span>
-        <span class="lg lg-cal"><i aria-hidden="true"></i>校准后 calibrated</span>
+        <span class="lg lg-raw"><i aria-hidden="true"></i>未校准 raw</span>
+        <span class="lg lg-src"><i aria-hidden="true"></i>T_src 校准</span>
+        <span class="lg lg-oracle"><i aria-hidden="true"></i>T_tgt_oracle † 校准</span>
       </div>
-      <p class="sub tech-hint">每条分上下两根：上＝未校准概率 raw，下＝温度校准后的概率 calibrated。当温度 T=1（当前服务配置）时两根必然重合，说明没有施加温度校准——这是配置口径，不是故障。</p>
+      <p class="sub tech-hint">三态对比：<b>上＝未校准 raw</b>（T=1，模型原样输出）；<b>中＝T_src 校准</b>（在源域验证集上拟合，本 run 为 1.335，可部署口径）；<b>下＝T_tgt_oracle † 校准</b>（2.717，借目标域标签拟合，仅作上限参考，不作部署口径）。温度大于 1 会把过度自信的概率压回来，所以越靠下的条越平——这正是校准在做的事。阈值也是六类线自己的（见下方 τ 两项）。</p>
       <div class="dual-bars" id="dualBars"></div>
       <div class="metric-grid">
         <div class="metric"><span class="metric-k">预测熵</span><span class="metric-v mono" id="entropyValue">–</span>
@@ -697,9 +703,9 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <div class="metric"><span class="metric-k">温度 T</span><span class="metric-v mono" id="tValue">–</span>
           <span class="metric-h" id="tHint">校准强度。大于 1 会把过度自信的概率压平；等于 1 表示没有施加校准。</span></div>
         <div class="metric"><span class="metric-k">τ_conf 弃权阈值</span><span class="metric-v mono" id="tauConf">–</span>
-          <span class="metric-h">置信度的下限。低于它就不敢下结论，转人工。</span></div>
+          <span class="metric-h">六类线自己的置信度下限：低于它就不下结论、转人工。它与左侧四分类线的阈值各自独立。</span></div>
         <div class="metric"><span class="metric-k">τ_ent 熵阈值</span><span class="metric-v mono" id="tauEnt">–</span>
-          <span class="metric-h">熵的上限。高于它说明分布太散，同样转人工。</span></div>
+          <span class="metric-h">六类线自己的熵上限：高于它说明分布太散（多为 OOD），同样转人工。</span></div>
       </div>
       <div class="timing">
         <div class="timing-row"><span>预处理 preprocess</span><b id="tPre">–</b></div>
@@ -955,7 +961,7 @@ function pickGuidance(raw, coarse) {
 }
 function pickResearch6(raw, p6) {
   const r = (raw && raw.research6) || null;
-  let cal = null, rawP = null, entropy = null, T = null, top1 = null, note = "", tFit = null;
+  let cal = null, rawP = null, entropy = null, T = null, top1 = null, note = "", tFit = null, variants = null, r6Decision = null, r6TauConf = null, r6TauEnt = null;
   if (r && typeof r === "object") {
     cal = (r.calibrated_probs && typeof r.calibrated_probs === "object") ? r.calibrated_probs : null;
     rawP = (r.raw_probs && typeof r.raw_probs === "object") ? r.raw_probs : null;
@@ -963,6 +969,11 @@ function pickResearch6(raw, p6) {
     T = numOrNull(r.T);
     if (T === null) { T = numOrNull(r.temperature); }
     tFit = (r.temperature_fit && typeof r.temperature_fit === "object") ? r.temperature_fit : null;
+    variants = (r.calibration_variants && typeof r.calibration_variants === "object")
+      ? r.calibration_variants : null;
+    r6Decision = (typeof r.decision === "string") ? r.decision : null;
+    r6TauConf = numOrNull(r.tau_conf);
+    r6TauEnt = numOrNull(r.tau_ent);
     const rt = r.raw_top1;
     let rawTopConf = numOrNull(r.raw_top1_conf);
     if (rt && typeof rt === "object") {
@@ -996,7 +1007,7 @@ function pickResearch6(raw, p6) {
   const calTop = names.length ? names[0] : null;
   return {
     names: names.slice(0, 6), cal: cal || {}, raw: rawP || {}, rawAvailable: !!rawP,
-    entropy: entropy, T: T, top1: top1, calTop: calTop, note: note, tFit: tFit, present: !!(cal && Object.keys(cal).length)
+    entropy: entropy, T: T, top1: top1, calTop: calTop, note: note, tFit: tFit, variants: variants, decision: r6Decision, tauConf: r6TauConf, tauEnt: r6TauEnt, present: !!(cal && Object.keys(cal).length)
   };
 }
 /* 温度 T 说明 = 静态口径 + 该 run 的离线拟合值；服务口径与论文口径分开陈述 */
@@ -1011,6 +1022,29 @@ function setTHint(r6) {
   const parts = Object.keys(all).map((k) => "T_" + k + "=" + fmt(all[k], 3));
   el.textContent = base + " 本 run 实测拟合值：" + parts.join(" / ")
     + "（" + (fit.primary || "src") + " 为源域口径；tgt_oracle 借目标域标签，仅作上限分析）。";
+}
+/* 三态校准序列：未校准 → 该 run 温度文件里的各拟合 T；无文件时退回 raw + 服务口径双态 */
+function calStates(r6) {
+  const out = [];
+  if (r6 && r6.rawAvailable && r6.raw && Object.keys(r6.raw).length) {
+    out.push({ key: "raw", short: "raw", full: "未校准 raw", cls: "raw", probs: r6.raw });
+  }
+  const v = (r6 && r6.variants) || null;
+  if (v && Object.keys(v).length) {
+    const rest = Object.keys(v).filter((k) => k !== "src" && k !== "tgt_oracle");
+    ["src", "tgt_oracle"].filter((k) => v[k]).concat(rest).forEach((k) => {
+      const item = v[k] || {};
+      const oracle = (k === "tgt_oracle");
+      out.push({ key: k, short: oracle ? "T_oracle" : ("T_" + k),
+                 full: "T_" + k + (oracle ? " \u2020" : "") + " 校准",
+                 cls: oracle ? "oracle" : "src", probs: item.probs || {} });
+    });
+    return out;
+  }
+  if (r6 && r6.cal && Object.keys(r6.cal).length) {
+    out.push({ key: "svc", short: "cal", full: "校准后 calibrated", cls: "cal", probs: r6.cal });
+  }
+  return out;
 }
 function pickTiming(raw) {
   const t = raw.timing_ms || raw.timing || {};
@@ -1136,10 +1170,12 @@ const DEMO_CASES = {
         "瓶盖按材质拆分：金属盖并入可回收物，塑料盖投入其他垃圾",
         "瓶身投入可回收物桶（蓝色），破碎玻璃请包裹后投放" ], bin_color: "#2563EB" },
       research6: { raw_top1: "glass",
-        raw_probs: { cardboard: 0.028, glass: 0.412, metal: 0.061, paper: 0.083, plastic: 0.371, trash: 0.045 },
-        calibrated_probs: { cardboard: 0.019, glass: 0.573, metal: 0.052, paper: 0.061, plastic: 0.262, trash: 0.033 },
-        entropy: 0.71, T: 1.12,
-        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
+        raw_probs: {cardboard: 0.0350, glass: 0.6200, metal: 0.0550, paper: 0.0750, plastic: 0.1900, trash: 0.0250},
+        calibrated_probs: {cardboard: 0.0350, glass: 0.6200, metal: 0.0550, paper: 0.0750, plastic: 0.1900, trash: 0.0250},
+        entropy: 1.18, T: 1.0,
+        tau_conf: 0.5029, tau_ent: 1.6084, decision: "accept",
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } },
+        calibration_variants: { src: { T: 1.3354, probs: {cardboard: 0.0585, glass: 0.5031, metal: 0.0820, paper: 0.1035, plastic: 0.2075, trash: 0.0454} }, tgt_oracle: { T: 2.7166, probs: {cardboard: 0.1095, glass: 0.3154, metal: 0.1293, paper: 0.1450, plastic: 0.2041, trash: 0.0967} } } },
       timing_ms: { preprocess: 12, forward: 88, total: 110 }
     }
   },
@@ -1162,10 +1198,12 @@ const DEMO_CASES = {
         "投入有害垃圾桶（红色），与其他垃圾严格分开",
         "若无害垃圾桶，交社区指定收集点，勿长置家中" ], bin_color: "#DC2626" },
       research6: { raw_top1: "trash",
-        raw_probs: { cardboard: 0.088, glass: 0.112, metal: 0.196, paper: 0.074, plastic: 0.168, trash: 0.362 },
-        calibrated_probs: { cardboard: 0.061, glass: 0.083, metal: 0.204, paper: 0.052, plastic: 0.142, trash: 0.458 },
-        entropy: 1.05, T: 1.12,
-        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
+        raw_probs: {cardboard: 0.0880, glass: 0.1120, metal: 0.1960, paper: 0.0740, plastic: 0.1680, trash: 0.3620},
+        calibrated_probs: {cardboard: 0.0880, glass: 0.1120, metal: 0.1960, paper: 0.0740, plastic: 0.1680, trash: 0.3620},
+        entropy: 1.64, T: 1.0,
+        tau_conf: 0.5029, tau_ent: 1.6084, decision: "defer",
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } },
+        calibration_variants: { src: { T: 1.3354, probs: {cardboard: 0.1063, glass: 0.1274, metal: 0.1937, paper: 0.0934, plastic: 0.1726, trash: 0.3066} }, tgt_oracle: { T: 2.7166, probs: {cardboard: 0.1365, glass: 0.1492, metal: 0.1833, paper: 0.1281, plastic: 0.1732, trash: 0.2297} } } },
       timing_ms: { preprocess: 11, forward: 86, total: 107 }
     }
   },
@@ -1192,10 +1230,12 @@ const DEMO_CASES = {
         "棕色玻璃瓶属可回收物，请另行投入蓝色桶",
         "菜叶沥干后投入厨余垃圾桶（绿色）" ], bin_color: "#DC2626" },
       research6: { raw_top1: "metal",
-        raw_probs: { cardboard: 0.031, glass: 0.164, metal: 0.352, paper: 0.044, plastic: 0.121, trash: 0.288 },
-        calibrated_probs: { cardboard: 0.022, glass: 0.121, metal: 0.418, paper: 0.031, plastic: 0.092, trash: 0.316 },
-        entropy: 0.94, T: 1.12,
-        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
+        raw_probs: {cardboard: 0.0300, glass: 0.0750, metal: 0.5450, paper: 0.0450, plastic: 0.2400, trash: 0.0650},
+        calibrated_probs: {cardboard: 0.0300, glass: 0.0750, metal: 0.5450, paper: 0.0450, plastic: 0.2400, trash: 0.0650},
+        entropy: 1.29, T: 1.0,
+        tau_conf: 0.5029, tau_ent: 1.6084, decision: "accept",
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } },
+        calibration_variants: { src: { T: 1.3354, probs: {cardboard: 0.0509, glass: 0.1011, metal: 0.4465, paper: 0.0690, plastic: 0.2416, trash: 0.0908} }, tgt_oracle: { T: 2.7166, probs: {cardboard: 0.1005, glass: 0.1408, metal: 0.2923, paper: 0.1167, plastic: 0.2161, trash: 0.1336} } } },
       timing_ms: { preprocess: 14, forward: 96, total: 126 }
     }
   },
@@ -1212,10 +1252,12 @@ const DEMO_CASES = {
       model_guess: { category_zh: "其他垃圾", prob: 0.344 },
       detections: [], n_items: 1, guidance: null,
       research6: { raw_top1: "trash",
-        raw_probs: { cardboard: 0.141, glass: 0.132, metal: 0.118, paper: 0.153, plastic: 0.171, trash: 0.285 },
-        calibrated_probs: { cardboard: 0.152, glass: 0.141, metal: 0.128, paper: 0.166, plastic: 0.169, trash: 0.244 },
-        entropy: 1.42, T: 1.12,
-        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
+        raw_probs: {cardboard: 0.1410, glass: 0.1320, metal: 0.1180, paper: 0.1530, plastic: 0.1710, trash: 0.2850},
+        calibrated_probs: {cardboard: 0.1410, glass: 0.1320, metal: 0.1180, paper: 0.1530, plastic: 0.1710, trash: 0.2850},
+        entropy: 1.74, T: 1.0,
+        tau_conf: 0.5029, tau_ent: 1.6084, decision: "defer",
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } },
+        calibration_variants: { src: { T: 1.3354, probs: {cardboard: 0.1484, glass: 0.1412, metal: 0.1299, paper: 0.1577, plastic: 0.1714, trash: 0.2513} }, tgt_oracle: { T: 2.7166, probs: {cardboard: 0.1584, glass: 0.1546, metal: 0.1484, paper: 0.1633, plastic: 0.1701, trash: 0.2053} } } },
       timing_ms: { preprocess: 11, forward: 84, total: 104 }
     }
   }
@@ -1403,38 +1445,43 @@ function renderResearch(res) {
     $("researchNote").textContent = BASE_RESEARCH_NOTE;
     return;
   }
-  const st = res.decision.state;
-  badge.className = "state " + (st === "accept" ? "is-accept" : (st === "accept_memory" ? "is-memory" : "is-unknown"));
-  badge.textContent = st === "accept" ? "接受 accept" : (st === "accept_memory" ? "记忆命中 accept_memory" : "弃权 unknown");
-  $("researchHead").textContent = st === "unknown" ? "已弃权 · 转人工" : (st === "accept_memory" ? "记忆命中" : "接受");
+  /* 本面板徽章 = 六类研究线自己的弃权判定（accept / defer）；
+     四分类线另有判定，见左侧 02 面板与审核台。 */
+  const r6v = res.research6 || {};
+  const st = r6v.decision || (res.decision || {}).state;
+  const isAcc = st === "accept";
+  const isMem = st === "accept_memory";
+  badge.className = "state " + (isAcc ? "is-accept" : (isMem ? "is-memory" : "is-unknown"));
+  badge.textContent = isAcc ? "接受 accept" : (isMem ? "记忆命中 accept_memory" : "弃权 defer");
+  $("researchHead").textContent = isAcc ? "六类线：接受" : (isMem ? "六类线：记忆命中" : "六类线：已弃权 · 转人工");
   const r6 = res.research6;
   rawChip.innerHTML = `raw_top1 <b>${esc(r6.top1 || "–")}</b>`;
-  if (!r6.names.length) {
+  const states = calStates(r6);
+  if (!r6.names.length || !states.length) {
     $("dualBars").innerHTML = `<p class="sub">接口未返回六类概率分布。</p>`;
   } else {
     $("dualBars").innerHTML = r6.names.map((n) => {
-      const cal = numOrNull(r6.cal[n]) || 0;
-      const rv = r6.rawAvailable ? numOrNull(r6.raw[n]) : null;
-      const zh = SIX_ZH[n] ? `${n} · ${SIX_ZH[n]}` : n;
+      const zh = SIX_ZH[n] ? `${n} \u00b7 ${SIX_ZH[n]}` : n;
       const isTop = (n === r6.calTop) || (n === r6.top1);
-      /* 逐类判断：后端只给 raw_top1 时，其余类目如实标「raw 未提供」，不画空条充数 */
-      const rawBar = (rv === null)
-        ? `<span class="bar-fill bar-fill--na"></span>`
-        : `<span class="bar-fill bar-fill--raw" style="width:${(clamp01(rv) * 100).toFixed(1)}%"></span>`;
-      const vals = `${rv === null ? "raw 未提供" : "raw " + pct(rv)} · cal ${pct(cal)}`;
+      const cells = states.map((s) => {
+        const p = numOrNull(s.probs[n]);
+        const bar = (p === null)
+          ? `<span class="bar-fill bar-fill--na"></span>`
+          : `<span class="bar-fill bar-fill--${s.cls}" style="width:${(clamp01(p) * 100).toFixed(1)}%"></span>`;
+        return { text: (p === null ? s.short + " \u672a\u63d0\u4f9b" : s.short + " " + pct(p)), bar: bar };
+      });
       return `<div class="dual-row">`
         + `<div class="dual-row-head"><span class="dual-name${isTop ? " is-top" : ""}">${esc(zh)}</span>`
-        + `<span class="dual-vals mono">${vals}</span></div>`
-        + `<div class="bar-track">${rawBar}</div>`
-        + `<div class="bar-track"><span class="bar-fill bar-fill--cal" style="width:${(clamp01(cal) * 100).toFixed(1)}%"></span></div>`
+        + `<span class="dual-vals mono">${cells.map((c) => c.text).join(" \u00b7 ")}</span></div>`
+        + cells.map((c) => `<div class="bar-track">${c.bar}</div>`).join("")
         + `</div>`;
     }).join("");
   }
   $("entropyValue").textContent = r6.entropy === null ? "–" : fmt(r6.entropy, 3);
   $("tValue").textContent = r6.T === null ? "\u2013" : fmt(r6.T, 3);
   setTHint(r6);
-  const tauC = res.model.tau_conf;
-  const tauE = res.model.tau_ent;
+  const tauC = (r6.tauConf === null) ? res.model.tau_conf : r6.tauConf;
+  const tauE = (r6.tauEnt === null) ? res.model.tau_ent : r6.tauEnt;
   $("tauConf").textContent = tauC === null ? "–" : fmt(tauC, 2);
   $("tauEnt").textContent = tauE === null ? "–" : fmt(tauE, 2);
   $("tPre").textContent = ms(res.timing.pre);

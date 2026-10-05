@@ -350,3 +350,28 @@ def test_peek_fitted_temperature_missing_or_bad(tmp_path, monkeypatch):
     assert _bare_service("bad-s0")._peek_fitted_temperature() is None
     p.write_text(json.dumps({"members": [{"T_src": "nan"}]}), encoding="utf-8")
     assert _bare_service("bad-s0")._peek_fitted_temperature() is None
+
+
+def test_calibration_variants_from_logits():
+    """三态校准必须与 to_probs 同口径（契约 P5：概率唯一出口）。"""
+    svc = _bare_service("demo-run-s0")
+    svc.temperature_fit = {"settings": {"src": 1.5, "tgt_oracle": 3.0}, "primary": "src"}
+    logits = np.array([3.0, 1.0, 0.0, -1.0, -2.0, -3.0], dtype=np.float32)
+    out = svc._calibration_variants(logits)
+    assert set(out) == {"src", "tgt_oracle"}
+    p_raw = to_probs(logits)
+    top = CLASS_NAMES[0]
+    assert out["src"]["probs"][top] < float(p_raw[0])         # T>1 一定把分布压平
+    assert out["tgt_oracle"]["probs"][top] < out["src"]["probs"][top]
+    for name in ("src", "tgt_oracle"):
+        assert abs(sum(out[name]["probs"].values()) - 1.0) < 1e-4
+    direct = to_probs(logits, 3.0)
+    assert out["tgt_oracle"]["probs"][top] == pytest.approx(float(direct[0]), abs=1e-6)
+
+
+def test_calibration_variants_none_without_fit():
+    svc = _bare_service("x")
+    svc.temperature_fit = None
+    assert svc._calibration_variants(np.zeros(6, dtype=np.float32)) is None
+    svc.temperature_fit = {"settings": {}}
+    assert svc._calibration_variants(np.zeros(6, dtype=np.float32)) is None
