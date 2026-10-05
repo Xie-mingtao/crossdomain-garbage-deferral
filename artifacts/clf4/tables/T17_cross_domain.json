@@ -1,4 +1,5 @@
 {
+  "metrics_note": "cross_macro_f1_all4 = 4 类等权（absent 类计 0，与 T8 同口径）；cross_macro_f1_present = 仅含有支持样本的类（跨域主指标）。TrashNet 只覆盖 可回收物 与 其他垃圾 两类的图片，因此跨域 accuracy 必须与 cross_acc_majority_baseline 一起读，且 in_acc/cross_acc 不可直接相减当结论。",
   "runs": [
     {
       "run_id": "gcnet_eb3-s0",
@@ -8,27 +9,47 @@
         "n": 2330,
         "accuracy": 0.98927,
         "macro_f1": 0.985042,
+        "macro_f1_present": 0.985042,
+        "accuracy_majority_baseline": 0.703004,
+        "accuracy_lift_over_majority": 0.286266,
+        "classes_present": [
+          "recyclable",
+          "hazardous",
+          "kitchen",
+          "residual"
+        ],
+        "classes_absent": [],
+        "pred_counts": [
+          1623,
+          146,
+          151,
+          410
+        ],
         "per_class": {
           "recyclable": {
             "support": 1638,
+            "present": true,
             "precision": 0.997535,
             "recall": 0.9884,
             "f1": 0.992947
           },
           "hazardous": {
             "support": 142,
+            "present": true,
             "precision": 0.972603,
             "recall": 1.0,
             "f1": 0.986111
           },
           "kitchen": {
             "support": 148,
+            "present": true,
             "precision": 0.97351,
             "recall": 0.993243,
             "f1": 0.983278
           },
           "residual": {
             "support": 402,
+            "present": true,
             "precision": 0.968293,
             "recall": 0.987562,
             "f1": 0.977833
@@ -67,27 +88,48 @@
         "n": 379,
         "accuracy": 0.941953,
         "macro_f1": 0.242857,
+        "macro_f1_present": 0.485714,
+        "accuracy_majority_baseline": 0.94723,
+        "accuracy_lift_over_majority": -0.005277,
+        "classes_present": [
+          "recyclable",
+          "residual"
+        ],
+        "classes_absent": [
+          "hazardous",
+          "kitchen"
+        ],
+        "pred_counts": [
+          376,
+          1,
+          2,
+          0
+        ],
         "per_class": {
           "recyclable": {
             "support": 359,
+            "present": true,
             "precision": 0.949468,
             "recall": 0.994429,
             "f1": 0.971429
           },
           "hazardous": {
             "support": 0,
+            "present": false,
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0
           },
           "kitchen": {
             "support": 0,
+            "present": false,
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0
           },
           "residual": {
             "support": 20,
+            "present": true,
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0
@@ -118,9 +160,336 @@
             1,
             0
           ]
-        ]
+        ],
+        "selective": {
+          "in_domain": {
+            "tau_conf": 0.559178,
+            "n": 2330,
+            "defer_rate": 0.104292,
+            "n_deferred": 243,
+            "accuracy_on_kept": 0.991854,
+            "accuracy_on_deferred": 0.967078,
+            "errors_caught_rate": 0.32,
+            "n_errors": 25,
+            "mean_conf_correct": 0.668951,
+            "mean_conf_wrong": 0.655876,
+            "mean_entropy_correct": 0.906401,
+            "mean_entropy_wrong": 0.908134,
+            "per_class": {
+              "recyclable": {
+                "n": 1638,
+                "defer_rate": 0.144689,
+                "accuracy": 0.9884,
+                "mean_conf": 0.573496
+              },
+              "hazardous": {
+                "n": 142,
+                "defer_rate": 0.0,
+                "accuracy": 1.0,
+                "mean_conf": 0.954642
+              },
+              "kitchen": {
+                "n": 148,
+                "defer_rate": 0.0,
+                "accuracy": 0.993243,
+                "mean_conf": 0.956011
+              },
+              "residual": {
+                "n": 402,
+                "defer_rate": 0.014925,
+                "accuracy": 0.987562,
+                "mean_conf": 0.850483
+              }
+            }
+          },
+          "cross_domain": {
+            "tau_conf": 0.559178,
+            "n": 379,
+            "defer_rate": 0.147757,
+            "n_deferred": 56,
+            "accuracy_on_kept": 0.947368,
+            "accuracy_on_deferred": 0.910714,
+            "errors_caught_rate": 0.227273,
+            "n_errors": 22,
+            "mean_conf_correct": 0.57348,
+            "mean_conf_wrong": 0.59921,
+            "mean_entropy_correct": 1.118202,
+            "mean_entropy_wrong": 1.057202,
+            "per_class": {
+              "recyclable": {
+                "n": 359,
+                "defer_rate": 0.142061,
+                "accuracy": 0.994429,
+                "mean_conf": 0.574698
+              },
+              "hazardous": {
+                "n": 0,
+                "defer_rate": null,
+                "accuracy": null,
+                "mean_conf": null
+              },
+              "kitchen": {
+                "n": 0,
+                "defer_rate": null,
+                "accuracy": null,
+                "mean_conf": null
+              },
+              "residual": {
+                "n": 20,
+                "defer_rate": 0.25,
+                "accuracy": 0.0,
+                "mean_conf": 0.579907
+              }
+            }
+          }
+        }
       },
       "drop_accuracy": -0.047317
+    },
+    {
+      "run_id": "gcnet_eb3-s1",
+      "model": "gcnet_eb3",
+      "in_domain": {
+        "split": "garbage12/test",
+        "n": 2330,
+        "accuracy": 0.98412,
+        "macro_f1": 0.974418,
+        "macro_f1_present": 0.974418,
+        "accuracy_majority_baseline": 0.703004,
+        "accuracy_lift_over_majority": 0.281116,
+        "classes_present": [
+          "recyclable",
+          "hazardous",
+          "kitchen",
+          "residual"
+        ],
+        "classes_absent": [],
+        "pred_counts": [
+          1616,
+          153,
+          153,
+          408
+        ],
+        "per_class": {
+          "recyclable": {
+            "support": 1638,
+            "present": true,
+            "precision": 0.996287,
+            "recall": 0.982906,
+            "f1": 0.989551
+          },
+          "hazardous": {
+            "support": 142,
+            "present": true,
+            "precision": 0.928105,
+            "recall": 1.0,
+            "f1": 0.962712
+          },
+          "kitchen": {
+            "support": 148,
+            "present": true,
+            "precision": 0.954248,
+            "recall": 0.986486,
+            "f1": 0.9701
+          },
+          "residual": {
+            "support": 402,
+            "present": true,
+            "precision": 0.968137,
+            "recall": 0.982587,
+            "f1": 0.975309
+          }
+        },
+        "confusion_matrix": [
+          [
+            1610,
+            10,
+            7,
+            11
+          ],
+          [
+            0,
+            142,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            146,
+            2
+          ],
+          [
+            6,
+            1,
+            0,
+            395
+          ]
+        ]
+      },
+      "cross_domain": {
+        "dataset": "TrashNet",
+        "split": "test",
+        "n": 379,
+        "accuracy": 0.936675,
+        "macro_f1": 0.242156,
+        "macro_f1_present": 0.484311,
+        "accuracy_majority_baseline": 0.94723,
+        "accuracy_lift_over_majority": -0.010554,
+        "classes_present": [
+          "recyclable",
+          "residual"
+        ],
+        "classes_absent": [
+          "hazardous",
+          "kitchen"
+        ],
+        "pred_counts": [
+          374,
+          1,
+          3,
+          1
+        ],
+        "per_class": {
+          "recyclable": {
+            "support": 359,
+            "present": true,
+            "precision": 0.949198,
+            "recall": 0.988858,
+            "f1": 0.968622
+          },
+          "hazardous": {
+            "support": 0,
+            "present": false,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "kitchen": {
+            "support": 0,
+            "present": false,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "residual": {
+            "support": 20,
+            "present": true,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            355,
+            1,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            19,
+            0,
+            1,
+            0
+          ]
+        ],
+        "selective": {
+          "in_domain": {
+            "tau_conf": 0.555233,
+            "n": 2330,
+            "defer_rate": 0.091416,
+            "n_deferred": 213,
+            "accuracy_on_kept": 0.989136,
+            "accuracy_on_deferred": 0.934272,
+            "errors_caught_rate": 0.378378,
+            "n_errors": 37,
+            "mean_conf_correct": 0.668131,
+            "mean_conf_wrong": 0.623659,
+            "mean_entropy_correct": 0.906122,
+            "mean_entropy_wrong": 0.952183,
+            "per_class": {
+              "recyclable": {
+                "n": 1638,
+                "defer_rate": 0.126374,
+                "accuracy": 0.982906,
+                "mean_conf": 0.57303
+              },
+              "hazardous": {
+                "n": 142,
+                "defer_rate": 0.0,
+                "accuracy": 1.0,
+                "mean_conf": 0.953959
+              },
+              "kitchen": {
+                "n": 148,
+                "defer_rate": 0.0,
+                "accuracy": 0.986486,
+                "mean_conf": 0.942559
+              },
+              "residual": {
+                "n": 402,
+                "defer_rate": 0.014925,
+                "accuracy": 0.982587,
+                "mean_conf": 0.849541
+              }
+            }
+          },
+          "cross_domain": {
+            "tau_conf": 0.555233,
+            "n": 379,
+            "defer_rate": 0.124011,
+            "n_deferred": 47,
+            "accuracy_on_kept": 0.948795,
+            "accuracy_on_deferred": 0.851064,
+            "errors_caught_rate": 0.291667,
+            "n_errors": 24,
+            "mean_conf_correct": 0.575115,
+            "mean_conf_wrong": 0.576803,
+            "mean_entropy_correct": 1.112104,
+            "mean_entropy_wrong": 1.084292,
+            "per_class": {
+              "recyclable": {
+                "n": 359,
+                "defer_rate": 0.116992,
+                "accuracy": 0.988858,
+                "mean_conf": 0.575767
+              },
+              "hazardous": {
+                "n": 0,
+                "defer_rate": null,
+                "accuracy": null,
+                "mean_conf": null
+              },
+              "kitchen": {
+                "n": 0,
+                "defer_rate": null,
+                "accuracy": null,
+                "mean_conf": null
+              },
+              "residual": {
+                "n": 20,
+                "defer_rate": 0.25,
+                "accuracy": 0.0,
+                "mean_conf": 0.56544
+              }
+            }
+          }
+        }
+      },
+      "drop_accuracy": -0.047445
     }
   ]
 }

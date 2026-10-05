@@ -66,7 +66,7 @@ def _pick(split: str) -> str | None:
     return rows[0].get("run_id") if rows else None
 
 
-def test_src_split_has_no_ood_rows():
+def test_src_split_has_no_ood_rows(tmp_path):
     """**核心回归**：源域口径的指标产物不得含 ood_vs_in6 行。"""
     rid = _pick("src_val") or _pick("src_test")
     if rid is None:
@@ -74,7 +74,7 @@ def test_src_split_has_no_ood_rows():
     from analysis.metrics import compute_metrics
     code, out, msg = compute_metrics(rid, ts_setting="none",
                                      index_path=str(RUNS / "index.csv"),
-                                     out_dir=str(METRICS), temp_dir=str(REPO / "artifacts/temperatures"))
+                                     out_dir=str(tmp_path), temp_dir=str(REPO / "artifacts/temperatures"))
     assert code == 0, msg
     assert out is not None and Path(out).is_file()
     d = json.loads(Path(out).read_text(encoding="utf-8"))
@@ -84,7 +84,7 @@ def test_src_split_has_no_ood_rows():
     assert "ood_rows_skipped" in (d.get("meta") or {})
 
 
-def test_tgt_test_still_emits_ood_rows():
+def test_tgt_test_still_emits_ood_rows(tmp_path):
     """反向保证：`tgt_test` 口径必须照旧输出 3 行 OOD 指标（不能一刀切砍掉）。"""
     rid = _pick("tgt_test")
     if rid is None:
@@ -93,7 +93,7 @@ def test_tgt_test_still_emits_ood_rows():
     from analysis.metrics import compute_metrics
     code, out, msg = compute_metrics(
         rid, ts_setting="none", index_path=str(RUNS / "index.csv"),
-        out_dir=str(METRICS), temp_dir=str(REPO / "artifacts/temperatures"),
+        out_dir=str(tmp_path), temp_dir=str(REPO / "artifacts/temperatures"),
         ood_run_id=ood_rid)
     assert code == 0, msg
     d = json.loads(Path(out).read_text(encoding="utf-8"))

@@ -140,3 +140,61 @@ schtasks /End /TN wood_serve ; schtasks /Change /TN wood_serve /DISABLE
 2. 打开 http://127.0.0.1:5080/dashboard 看真实系统（服务不在就先 `schtasks /Run /TN wood_serve`）；
 3. `Get-Content (Get-Content D:\wood\artifacts\clf4\logs\queue_current.txt) -Tail 30` 看训练到哪了；
 4. 按上文 §5 的 1→3 顺序继续；每完成一项跑一次 `pytest tests -q` 再 commit+push。
+
+---
+
+## 8. 接手更新（Codex，2026-10-05 傍晚）
+
+> 本节由接手方追加，记录**在 DeepSeek 暂停点之后**发生的事；上文 §1–§7 保持原样。
+
+### 8.1 发现并修复一个会误导论文的缺陷（D-18）
+
+原 T17 只报 `cross_acc = 0.9420`，读起来像"跨域只掉 4.7 个点"。实测拆开看：
+
+| 事实 | 数值 |
+| --- | --- |
+| TrashNet test 覆盖的大类 | 只有 2 个（可回收物 359 / 其他垃圾 20） |
+| **多数类基线**（全 predict 可回收物） | **0.9472** |
+| s0 / s1 跨域 accuracy | 0.9420 / 0.9367 → **lift = −0.0053 / −0.0106（低于零成本基线）** |
+| macro-F1 双口径 | all4 = 0.2429 / 0.2422；present = 0.4857 / 0.4843 |
+| 域外弃权诊断（新增 **T18 / F11**） | 错误捕获率由域内 0.320/0.378 降到 **0.227/0.292**；域外 **mean_conf(错) > mean_conf(对)**（0.5992>0.5735、0.5768>0.5751）——两个 seed 同向的**符号翻转** |
+
+即：**域外不是"稍微变差"，而是塌到多数类、且错得更自信**。这正是本文"分布偏移下过度自信"
+最直接的四分类证据；若沿用旧口径会写成假结论。改动：`metrics_from_logits` 增出多数类基线 /
+lift / `macro_f1_present` / `classes_present|absent` / `pred_counts`，新增 T18 与 F11，
+`--selective` 按已标定 `tau_conf` 复算（softmax 只走 `analysis.lib.probs.to_probs`）。
+docs\29 §8 已记录。**`in_acc / cross_acc` 不得直接相减当结论。**
+
+### 8.2 收口流水线（D-19），解决 §5 的 1–3 项
+
+新增 `tools/clf4_finalize.py`（幂等、可 dry-run）：逐 seed 标定（`--no-config` 只更 T15）
+→ 按 test macro-F1 选优并回填 `configs/app.yaml` → 有 12 类附录 run 时按 val macro-F1 选优
+导出 `gcnet_eb3-fine.onnx` 并**仅在字段为空时**回填 `fine_run_id` → `clf4.evaluate`
+→ `eval_clf4_cross --selective` → 可选 `--detect`（TACO 检测头）→ 落 `T19_finalize_report.json`。
+
+配套新增计划任务 **`wood_clf4_finalize`**（每 5 分钟检查一次；只有 `queue_done.flag`
+出现后才动作，且只成功执行一次）：
+
+```powershell
+schtasks /Query  /TN wood_clf4_finalize
+schtasks /Change /TN wood_clf4_finalize /DISABLE      # 停用
+New-Item artifacts\clf4\logs\finalize_skip_detect.flag   # 只收口、不训 TACO
+```
+
+也就是说：**队列跑完后无需人盯**，12 细类头、对比表、跨域表、TACO 检测会依次自动完成。
+
+### 8.3 顺手修掉的测试卫生问题
+
+`tests/analysis/test_ood_scope.py` 原先把重算产物写进**已入库**的 `artifacts/metrics/`，
+每跑一次全量测试就把 `code_commit` / `created_at` 重打一遍（工作区脏时会写成
+`<sha>+dirty`，等于污染已入库产物的溯源）。已改为写 `tmp_path`，断言语义不变；
+验证：连跑两次全量测试后 `git status artifacts/metrics` 为空。
+
+### 8.4 当前状态
+
+- 测试：**595 passed / 46 文件**（新增 `tests/clf4/test_cross_metrics.py` 10 例、
+  `tests/clf4/test_finalize.py` 10 例）；
+- 训练队列仍在跑（`gcnet_eb3-s2`），基线与其后的 12 类附录未开始；
+- `T8` 已含 2 seeds（acc 0.9867 ± 0.0036、macro-F1 0.9797 ± 0.0075）；
+- **仍未完成**：基线对比表、12 细类 ONNX（等 `-fine` run）、TACO 检测权重（等队列结束由
+  `wood_clf4_finalize` 自动触发）、Figma 源文件（需能访问 Figma 的环境）。

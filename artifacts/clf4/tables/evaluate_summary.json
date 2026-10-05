@@ -1,6 +1,6 @@
 {
   "n_models": 1,
-  "n_runs": 2,
+  "n_runs": 4,
   "tables": [
     "T8_model_comparison.csv",
     "T9_per_class_metrics.csv"

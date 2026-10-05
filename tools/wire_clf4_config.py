@@ -152,6 +152,8 @@ def main(argv=None):
     ap.add_argument("--onnx", default="")
     ap.add_argument("--backbone", default="")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-config", action="store_true",
+                    help="只追加/更新 T15 标定表，不回填 configs/app.yaml（多 seed 标定用）")
     args = ap.parse_args(argv)
 
     run_dir = Path(args.run)
@@ -230,8 +232,11 @@ def main(argv=None):
         print("[dry-run] 不写盘。将回填：" + json.dumps(updates, ensure_ascii=False))
     else:
         out_json.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        cfg_path.write_text(new_text, encoding="utf-8")
-        print("[wire_clf4_config] 已更新 " + str(cfg_path) + " 与 " + str(out_json))
+        if args.no_config:
+            print("[wire_clf4_config] 只更新 T15（--no-config，未动 configs）：" + str(out_json))
+        else:
+            cfg_path.write_text(new_text, encoding="utf-8")
+            print("[wire_clf4_config] 已更新 " + str(cfg_path) + " 与 " + str(out_json))
     print("[wire_clf4_config] %s tau_conf=%.4f tau_entropy=%.4f | val sel_acc=%s coverage=%s | test acc=%s"
           % (payload["run_id"], payload["tau_conf"], payload["tau_entropy"],
              val_m["selective_accuracy"], val_m["coverage"], test_m["accuracy_all"]))

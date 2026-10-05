@@ -35,6 +35,42 @@
       },
       "onnx_path": "artifacts/clf4/models/gcnet_eb3.onnx",
       "calibrated": true
+    },
+    {
+      "run_dir": "artifacts/clf4/runs/gcnet_eb3-s1",
+      "run_id": "gcnet_eb3-s1",
+      "model": "gcnet_eb3",
+      "backbone": "gcnet_eb3",
+      "image_size": 224,
+      "best_val_macro_f1": 0.9792728979752501,
+      "target_defer_rate": 0.1,
+      "target_entropy_rate": 0.05,
+      "tau_conf": 0.555233,
+      "tau_entropy": 1.153022,
+      "val": {
+        "n": 2330,
+        "n_kept": 2098,
+        "coverage": 0.900429,
+        "review_trigger_rate": 0.099571,
+        "accuracy_all": 0.985837,
+        "selective_accuracy": 0.986177,
+        "accuracy_with_oracle_human": 1.0,
+        "macro_f1_all": 0.979273,
+        "macro_f1_kept": 0.981478
+      },
+      "test": {
+        "n": 2330,
+        "n_kept": 2116,
+        "coverage": 0.908155,
+        "review_trigger_rate": 0.091845,
+        "accuracy_all": 0.98412,
+        "selective_accuracy": 0.98913,
+        "accuracy_with_oracle_human": 1.0,
+        "macro_f1_all": 0.974418,
+        "macro_f1_kept": 0.983116
+      },
+      "onnx_path": "artifacts/clf4/models/gcnet_eb3.onnx",
+      "calibrated": true
     }
   ]
 }

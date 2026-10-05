@@ -1,2 +1,2 @@
 model,label,n_seeds,seeds,n_test,accuracy_mean,accuracy_std,macro_f1_mean,macro_f1_std,weighted_f1_mean,weighted_f1_std,macro_precision_mean,macro_recall_mean,seconds_mean
-gcnet_eb3,GCNet-EB3,1,0,2330,0.98927,0.0,0.985042,0.0,0.989308,0.0,0.977985,0.992301,1806.1
+gcnet_eb3,GCNet-EB3,2,"0,1",2330,0.986695,0.003642,0.97973,0.007512,0.986766,0.003596,0.96984,0.990148,1652.8
