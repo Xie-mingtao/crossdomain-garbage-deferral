@@ -1,16 +1,40 @@
 {
-  "_readme": "人工维护的来源/许可/引用声明，`python -m clf4.prepare` 只读不写（改这里，重跑 prepare 即生效）。未核实项一律保留『待核实』，禁止臆造。",
+  "_readme": "来源/许可/引用/下载日期/官方计数声明。clf4.prepare 与 gbt 只读不写（改这里，重跑 prepare/tools.gbt_build 即生效）。已核实项写明核实来源与日期；未核实项一律写 unknown / 待核实，禁止臆造。",
+  "_verified_on": "2026-10-05",
+  "_scope": "本文件同时服务 clf4（四分类主分支）与 gbt（三数据集清单）；顶层键保持 clf4 兼容（dataset/dataset_zh/url/license_zh/license_spdx/citation/download_date/counts_official/data_quality），三套数据集的完整记录见 datasets。",
   "dataset": "garbage12",
   "dataset_zh": "Kaggle Garbage Classification（12 细类垃圾图片集）",
-  "url": "待核实：Kaggle 数据集确切 URL 与版本号（下载前必须回填）",
-  "license_zh": "待核实：以 Kaggle 数据集页声明为准（若为 ODbL/CC-BY 等需在此写明并遵守署名条款）",
-  "license_spdx": "待核实",
-  "citation": "待核实：按数据集页给出的引用格式（作者/年份/标题/来源）回填，禁止凭印象书写",
-  "download_date": "待核实：实际下载日期（YYYY-MM-DD）",
-  "counts_official": "待核实：与数据集页/论文给出的官方计数逐类核对后回填",
+  "url": "https://www.kaggle.com/datasets/mostafaabla/garbage-classification",
+  "url_download_api": "https://www.kaggle.com/api/v1/datasets/download/mostafaabla/garbage-classification",
+  "version": "v1（Kaggle 字段 currentVersionNumber=1；lastUpdated 2021-01-24T13:53:11.647Z）",
+  "license_zh": "Kaggle 页面 licenseName 原文：Database: Open Database, Contents: © Original Authors（数据库按 ODbL 开放，图片内容版权归原作者；页面要求不得用于商业获利，原作者可要求删除）",
+  "license_spdx": "ODbL-1.0（数据库）／内容：© Original Authors（非单一 SPDX，逐字保留 Kaggle 原文）",
+  "citation": "Kaggle 数据集页未提供正式引用格式。按页面字段（creatorName=Mostafa Mohamed, ownerRef=mostafaabla, v1 2021-01-24）推导的建议引用：Mohamed, M. (2021). Garbage Classification (12 classes) [Dataset]. Kaggle. https://www.kaggle.com/datasets/mostafaabla/garbage-classification 。若需更权威的引用，以数据集页/原作者说明为准。",
+  "download_date": "2026-10-05（本机落地日：data4/raw/garbage12 创建 2026-10-05；本地 zip 副本 data4/raw/_zips/archive (2).zip LastWriteTime=2026-10-05 13:29:09；精确下载时刻无法从数据本身恢复）",
+  "counts_official": {
+    "declared_total": 15150,
+    "declared_source": "Kaggle 数据集页描述原文：This dataset has 15,150 images from 12 different classes",
+    "local_verified_total": 15515,
+    "match": false,
+    "mismatch_note": "页面描述为 15,150，与 v1 实际归档不符；本机解压后逐类实测 15,515 张（clf4.prepare 同口径）。差异属数据集页描述滞后，已在 docs/28 §11 与 mapping_report4.md 披露；论文引用时不要写 15,150。",
+    "local_verified_per_class": {
+      "battery": 945,
+      "biological": 985,
+      "brown-glass": 607,
+      "cardboard": 891,
+      "clothes": 5325,
+      "green-glass": 629,
+      "metal": 769,
+      "paper": 1050,
+      "plastic": 865,
+      "shoes": 1977,
+      "trash": 697,
+      "white-glass": 775
+    }
+  },
   "n_classes_fine": 12,
   "n_classes_category": 4,
-  "gb_standard": "GB/T 19095-2019《生活垃圾分类标志》",
+  "gb_standard": "GB/T 19095-2019《生活垃圾分类标志》（推荐性国家标准，2019-10-18 发布，2019-12-01 实施；现行）",
   "data_quality": [
     {
       "id": "DQ4-1",
@@ -24,9 +48,156 @@
     },
     {
       "id": "DQ4-3",
-      "issue": "shoes 归『其他垃圾』存在地区争议；普通无汞干电池各地口径不一",
+      "issue": "shoes 归其他垃圾存在地区争议；普通无汞干电池各地口径不一",
       "handling": "在模型卡 coverage.uncovered_notes 与论文中明确标注争议，不扩大声明"
+    },
+    {
+      "id": "DQ4-4",
+      "issue": "samples4.csv 曾有 6 组跨 split 内容重复（同 sha1 落到不同 split），属既有划分缺陷",
+      "handling": "已于 2026-10-05 15:22 由 clf4.prepare 重划修复为 0（划分 10855/2330/2330，content_digest=944efaca8728a173968f69d2f6e1d8ce065ac2924976bb12c2bd1f3a4f83e7d3）；文件归 clf4.prepare 所有、gbt 只读不改，并由 tests/gbt/test_splits.py 持续断言泄漏=0（检测器本身用合成行单测防回归）"
     }
   ],
-  "reference": "GB/T 19095-2019；EfficientNet (Tan & Le, ICML 2019)；GCNet (Cao et al., ICCV 2019)"
+  "reference": "GB/T 19095-2019；EfficientNet (Tan & Le, ICML 2019)；GCNet (Cao et al., ICCV 2019)",
+  "datasets": {
+    "garbage12": {
+      "role": "四分类主训练/主评测（12 细类）",
+      "raw_root": "data4/raw/garbage12",
+      "manifest": "data4/splits/samples4.csv",
+      "url": "https://www.kaggle.com/datasets/mostafaabla/garbage-classification",
+      "license": "Database: Open Database, Contents: © Original Authors（Kaggle 页面原文；数据库 ODbL）",
+      "license_spdx": "ODbL-1.0 (database) + © Original Authors (contents)",
+      "citation": "Mohamed, M. (2021). Garbage Classification (12 classes) [Dataset]. Kaggle.（页面未给正式格式，按页面字段推导）",
+      "download_date": "2026-10-05",
+      "counts_official": {
+        "declared_total": 15150,
+        "local_verified_total": 15515,
+        "match": false
+      },
+      "split": {
+        "seed": 0,
+        "ratios": "70/15/15",
+        "n_per_split": {"train": 10855, "val": 2330, "test": 2330},
+        "n_per_fine_class": {"battery": 945, "biological": 985, "brown-glass": 607, "cardboard": 891, "clothes": 5325, "green-glass": 629, "metal": 769, "paper": 1050, "plastic": 865, "shoes": 1977, "trash": 697, "white-glass": 775},
+        "duplicate_groups": 18,
+        "duplicate_cross_class": 3,
+        "cross_split_leakage_groups": 0,
+        "content_digest": "944efaca8728a173968f69d2f6e1d8ce065ac2924976bb12c2bd1f3a4f83e7d3",
+        "regenerated_on": "2026-10-05",
+        "note": "2026-10-05 15:22 重划以修复跨 split 内容重复（原 10857/2329/2329、digest 159c134e…）；test 集随之改变，T8–T10 等既有评测产物必须重跑后方可引用。"
+      }
+    },
+    "trashnet": {
+      "role": "跨域/分布外评测（6 类材质口径）",
+      "raw_root": "data4/raw/trashnet",
+      "manifest": "data4/splits/samples_trashnet.csv",
+      "url": "https://github.com/garythung/trashnet",
+      "url_mirror": "https://huggingface.co/datasets/garythung/trashnet",
+      "license": "MIT（GitHub 仓库 LICENSE 与 HuggingFace 数据集卡 cardData.license=mit 均声明 MIT）；原 README 要求使用数据集时引用本仓库",
+      "license_spdx": "MIT",
+      "citation": "Thung, G., & Yang, M. (2016). Classification of Trash for Recyclability Status. Stanford CS229 Project Report. https://cs229.stanford.edu/proj2016/report/ThungYang-ClassificationOfTrashForRecyclabilityStatus-report.pdf",
+      "download_date": "2026-10-05（本机落地：data4/raw/trashnet 创建 2026-10-05 13:35；原始归档未保留在 data4/raw/_zips）",
+      "counts_official": {
+        "declared_total": 2527,
+        "declared_per_class": {
+          "glass": 501,
+          "paper": 594,
+          "cardboard": 403,
+          "plastic": 482,
+          "metal": 410,
+          "trash": 137
+        },
+        "declared_source": "仓库 README 原文（six classes ... 2527 images，逐类列出）",
+        "local_verified_total": 2527,
+        "local_verified_per_class": {
+          "cardboard": 403,
+          "glass": 501,
+          "metal": 410,
+          "paper": 594,
+          "plastic": 482,
+          "trash": 137
+        },
+        "match": true
+      },
+      "official_split_declared": {
+        "ratio": "70/13/17 (train/val/test)",
+        "source": "README（with 70/13/17 train/val/test split）与随仓 one-indexed-files-notrash_*.txt",
+        "n_per_split": {
+          "train": 1768,
+          "val": 328,
+          "test": 431
+        },
+        "local_verified": true
+      },
+      "note": "data4/raw/_zips/archive.zip（new-dataset-trash-type-v2, 8408 entries）与本数据集无关，未入库使用；本地 trashnet 采用 garythung 命名（cardboard1.jpg 等）并附官方 one-indexed-files*.txt。"
+    },
+    "taco": {
+      "role": "多目标/多标签检测评测（60 类 COCO，含 28 个超类）",
+      "raw_root": "data4/raw/taco",
+      "manifest": "data4/splits/taco_objects.csv",
+      "image_manifest": "data4/splits/taco_images.csv",
+      "report": "data4/splits/mapping_report4_taco.md",
+      "url": "https://zenodo.org/records/3242434",
+      "doi": "10.5281/zenodo.3242434",
+      "url_code": "https://github.com/pedropro/TACO",
+      "url_site": "http://tacodataset.org",
+      "license": "CC BY 4.0（Zenodo 记录 3242434 metadata.license.id=cc-by-4.0，2026-10-05 核实）；GitHub 仓库代码为 MIT（仅覆盖工具代码）；annotations.json 内 licenses 字段为空数组 []",
+      "license_spdx": "CC-BY-4.0 (dataset) / MIT (toolkit code)",
+      "citation": "Proença, P. F., & Simões, P. (2020). TACO: Trash Annotations in Context for Litter Detection. arXiv preprint arXiv:2003.06975. BibTeX: @article{taco2020, title={TACO: Trash Annotations in Context for Litter Detection}, author={Pedro F Proença and Pedro Simões}, journal={arXiv preprint arXiv:2003.06975}, year={2020}}",
+      "download_date": "2026-10-05（本机落地：data4/raw/taco 创建 2026-10-05 13:44；zip 副本 data4/raw/_zips/archive (3).zip LastWriteTime=2026-10-05 13:44:02）",
+      "authors_affiliation_note": "Zenodo 记录列出 Pedro F. Proença（机构 University of Surrey）与 Pedro Simões；论文（arXiv:2003.06975）页脚写明两位作者以 Independent Researchers 身份完成本项目。任务简报中提到的 University of Warwick 未能从论文或 Zenodo 核实，故不写入。",
+      "counts_official": {
+        "declared_source": "论文 arXiv:2003.06975 摘要原文（1500 images and 4784 annotations）与正文（60 categories ... 28 super (top) categories）",
+        "declared_images": 1500,
+        "declared_annotations": 4784,
+        "declared_categories": 60,
+        "declared_supercategories": 28,
+        "local_verified_images": 1500,
+        "local_verified_annotations": 4784,
+        "local_verified_categories": 60,
+        "local_verified_supercategories": 28,
+        "match": true
+      },
+      "data_quality": [
+        {
+          "id": "DQ4-T1",
+          "issue": "annotations.json 的注释 id 不唯一：4784 条记录只有 4782 个唯一 id（309、4040 各出现两次）",
+          "handling": "meta_df.csv 忠实镜像同一重复；taco_objects.csv 全量保留 4784 行；下游禁止以 ann_id 作唯一键（应用 (file_name,bbox) 或行序），详见 mapping_report4_taco.md §4.1"
+        },
+        {
+          "id": "DQ4-T2",
+          "issue": "2 个类别（Other plastic 273 框、Unlabeled litter 517 框）无法判定 coarse4 归属，合计 790 框（16.51%）",
+          "handling": "显式映射为 unknown 决策态并在报告中列出理由；禁止硬塞进四大类，评测按弃权处理"
+        },
+        {
+          "id": "DQ4-T3",
+          "issue": "Plastified paper bag 类别零标注（60 类中 1 类无样本）",
+          "handling": "保留类别定义；检出/召回统计不得计入该类分母，报告中显式标注"
+        },
+        {
+          "id": "DQ4-T4",
+          "issue": "厨余类目在 TACO 中仅 8 个目标（Food waste 1 类），几乎无监督信号",
+          "handling": "跨数据集评测必须分大类报告，不得用 TACO 结果外推厨余识别能力"
+        },
+        {
+          "id": "DQ4-T5",
+          "issue": "7 / 4784 个 bbox 轻微越界（x 或 y 为 -1 ~ -1.32px，多边形取整误差；无右下越界、无 w/h<=0）",
+          "handling": "taco_objects.csv 保留原始值（保真）；训练/可视化前调用 gbt.taco.clamp_bbox 夹回图像范围；清单见 mapping_report4_taco.md §4.2"
+        },
+        {
+          "id": "DQ4-T6",
+          "issue": "多目标才是本数据集的价值：890/1500 张图含 >=2 个目标（最多 90 个），576 张跨多个 coarse4",
+          "handling": "评测必须用多目标/多标签口径；单标签分类指标仅作补充，见 mapping_report4_taco.md §3"
+        }
+      ]
+    }
+  },
+  "verified_sources": [
+    "https://www.kaggle.com/api/v1/datasets/view/mostafaabla/garbage-classification（licenseName / description / lastUpdated / totalBytes）",
+    "https://api.github.com/repos/garythung/trashnet（license=MIT, created_at=2017-04-08）",
+    "https://huggingface.co/api/datasets/garythung/trashnet（cardData.license=mit）",
+    "https://zenodo.org/api/records/3242434（license.id=cc-by-4.0, creators, publication_date=2019-06-09）",
+    "https://api.github.com/repos/pedropro/TACO（license=MIT）",
+    "https://arxiv.org/abs/2003.06975（TACO 论文：1500 images / 4784 annotations / 60 categories / 28 supercategories）",
+    "https://openstd.samr.gov.cn/bzgk/gb/std_list?p.p2=19095（GB/T 19095-2019 现行、2019-10-18 发布、2019-12-01 实施、GB/T 19095-2008 已废止）"
+  ]
 }

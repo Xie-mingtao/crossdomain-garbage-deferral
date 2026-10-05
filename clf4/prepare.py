@@ -167,15 +167,33 @@ def _deterministic_permutation(n: int, seed: int, tag: str) -> list:
 
 
 def assign_splits(samples: list, seed: int = SPLIT_SEED_DEFAULT) -> dict:
-    """按细类分层 70/15/15；就地写入 ``sample.split`` 并返回每类计数。"""
+    """按细类分层 70/15/15；就地写入 ``sample.split`` 并返回每类计数。
+
+    2026-10-05 修复（D-16）：**同内容图片（file_sha1 相同）必须整体落进同一个 split**。
+    原实现按"样本"独立分配，实测有 6 组同 sha1 的图片被拆到 train/test（跨 split 泄漏，
+    使测试集污染）。现改为按 sha1 分组后再分配：组是不可分割的最小单元，组内所有样本
+    取同一 split，因此 ``split_leakage()`` 恒为空。
+
+    分层口径不变：仍按细类分层，组按最小 sample_id 的确定性置换排序，按累计样本数
+    切 70/15/15；跨类的重复组（异常）归入其首个样本的细类参与分层。
+    """
+    groups: dict = {}
+    order_keys: list = []
+    for s in sorted(samples, key=lambda x: x.sample_id):
+        g = groups.get(s.file_sha1)
+        if g is None:
+            groups[s.file_sha1] = {"fine": s.fine_class, "members": [s]}
+            order_keys.append(s.file_sha1)
+        else:
+            g["members"].append(s)
     by_class: dict = defaultdict(list)
-    for s in samples:
-        by_class[s.fine_class].append(s)
+    for sha in order_keys:
+        by_class[groups[sha]["fine"]].append(sha)
     per_split: dict = defaultdict(int)
     for fine in sorted(by_class):
-        items = sorted(by_class[fine], key=lambda s: s.sample_id)
-        order = _deterministic_permutation(len(items), seed, f"garbage12:{fine}")
-        n = len(items)
+        shas = by_class[fine]
+        order = _deterministic_permutation(len(shas), seed, f"garbage12:{fine}")
+        n = sum(len(groups[shas[i]]["members"]) for i in range(len(shas)))
         n_test = int(round(RATIOS[2] * n))
         n_val = int(round(RATIOS[1] * n))
         if n >= 3:
@@ -183,15 +201,21 @@ def assign_splits(samples: list, seed: int = SPLIT_SEED_DEFAULT) -> dict:
             n_val = max(1, n_val)
         if n_val + n_test > n:
             n_val, n_test = max(0, n - n_test), min(n_test, n)
-        for rank, idx in enumerate(order):
-            if rank < n - n_val - n_test:
+        train_end = n - n_val - n_test
+        val_end = n - n_test
+        acc = 0
+        for rank in order:
+            members = groups[shas[rank]]["members"]
+            if acc < train_end:
                 split = "train"
-            elif rank < n - n_test:
+            elif acc < val_end:
                 split = "val"
             else:
                 split = "test"
-            items[idx].split = split
-            per_split[split] += 1
+            for m in members:
+                m.split = split
+                per_split[split] += 1
+            acc += len(members)
     return dict(per_split)
 
 

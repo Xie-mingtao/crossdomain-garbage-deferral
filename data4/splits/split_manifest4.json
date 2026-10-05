@@ -1,0 +1,44 @@
+{
+  "dataset": "garbage12",
+  "raw_root": "data4\\raw\\garbage12",
+  "split_seed": 0,
+  "ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "n_total": 15515,
+  "n_per_split": {
+    "val": 2330,
+    "train": 10855,
+    "test": 2330
+  },
+  "n_per_fine_class": {
+    "battery": 945,
+    "biological": 985,
+    "brown-glass": 607,
+    "cardboard": 891,
+    "clothes": 5325,
+    "green-glass": 629,
+    "metal": 769,
+    "paper": 1050,
+    "plastic": 865,
+    "shoes": 1977,
+    "trash": 697,
+    "white-glass": 775
+  },
+  "n_per_category": {
+    "recyclable": 10911,
+    "hazardous": 945,
+    "kitchen": 985,
+    "residual": 2674
+  },
+  "duplicate_groups": 18,
+  "duplicate_cross_class": 3,
+  "cross_split_leakage_groups": 0,
+  "anomalies": [
+    "检出跨类内容重复 3 组（极可能是数据集固有噪声，见报告 §6）"
+  ],
+  "content_digest": "944efaca8728a173968f69d2f6e1d8ce065ac2924976bb12c2bd1f3a4f83e7d3",
+  "note": "五个对比模型共用本 test 集；split_seed 固定 0，改动会使 T8-T10 失效。"
+}

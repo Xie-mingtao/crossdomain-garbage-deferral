@@ -11,8 +11,8 @@ from clf4 import mapping as M
 from clf4.data import (Data4Error, category_counts, filter_split, inverse_frequency_weights,
                        load_samples)
 from clf4.evaluate import confusion_matrix, per_class_prf, summarize_logits
-from clf4.prepare import (Prepare4Error, detect_duplicate_content, prepare, scan_dataset,
-                          split_leakage)
+from clf4.prepare import (Prepare4Error, assign_splits, detect_duplicate_content, prepare,
+                          scan_dataset, split_leakage)
 from clf4.synth import make_synthetic_tree
 
 
@@ -76,6 +76,39 @@ def test_prepare_is_deterministic_for_fixed_seed(tmp_path):
     b = prepare(root, tmp_path / "s2", seed=0)
     key = lambda r: (r.sample_id, r.split)
     assert sorted(key(r) for r in a.samples) == sorted(key(r) for r in b.samples)
+
+
+def test_duplicate_content_never_splits_across_train_test(tmp_path):
+    """回归（D-16）：同 sha1 的图片必须整体落进同一 split。
+
+    原实现按"样本"独立分配，实测 15 515 张里有 6 组同内容图片被拆到 train/test（测试集污染）。
+    现按 sha1 分组分配：组是不可分割单元，split_leakage() 必须恒为空。
+    """
+    root = _tree(tmp_path, per_class=12)
+    # 2 组同细类内复制 + 1 组跨细类复制
+    shutil.copyfile(root / "paper" / "img_0000.jpg", root / "paper" / "img_0001.jpg")
+    shutil.copyfile(root / "paper" / "img_0002.jpg", root / "paper" / "img_0003.jpg")
+    shutil.copyfile(root / "metal" / "img_0000.jpg", root / "plastic" / "img_0000.jpg")
+    anomalies = []
+    samples, _ = scan_dataset(root, anomalies)
+    assert len(detect_duplicate_content(samples)) >= 3
+    assign_splits(samples, seed=0)
+    assert split_leakage(samples) == {}, "同 sha1 图片被拆到不同 split（跨 split 泄漏）"
+    by_sha: dict = {}
+    for s in samples:
+        by_sha.setdefault(s.file_sha1, set()).add(s.split)
+    assert all(len(v) == 1 for v in by_sha.values())
+
+
+def test_prepare_reports_zero_leakage_with_duplicates(tmp_path):
+    """端到端口径：含重复内容的数据集 prepare 后 manifest 泄漏组必须为 0。"""
+    root = _tree(tmp_path, per_class=10)
+    shutil.copyfile(root / "trash" / "img_0000.jpg", root / "trash" / "img_0005.jpg")
+    res = prepare(root, tmp_path / "splits", seed=0)
+    assert split_leakage(res.samples) == {}
+    import json
+    manifest = json.loads((tmp_path / "splits" / "split_manifest4.json").read_text(encoding="utf-8"))
+    assert manifest["cross_split_leakage_groups"] == 0
 
 
 def test_duplicate_detection_flags_cross_class(tmp_path):

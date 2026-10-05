@@ -1,0 +1,240 @@
+{
+  "_readme": "由 tools/gbt_build.py 生成; 三数据集清单汇总, 供后端/训练/论文表格消费。",
+  "generated_at": "2026-10-05T15:34:57+08:00",
+  "generator": "tools/gbt_build.py",
+  "taxonomy": {
+    "coarse4": [
+      "recyclable",
+      "hazardous",
+      "kitchen",
+      "residual"
+    ],
+    "coarse4_all": [
+      "recyclable",
+      "hazardous",
+      "kitchen",
+      "residual",
+      "unknown"
+    ],
+    "garbage12": {
+      "n_fine": 12,
+      "per_coarse4": {
+        "recyclable": 8,
+        "hazardous": 1,
+        "kitchen": 1,
+        "residual": 2,
+        "unknown": 0
+      }
+    },
+    "trashnet": {
+      "n_fine": 6,
+      "per_coarse4": {
+        "recyclable": 5,
+        "hazardous": 0,
+        "kitchen": 0,
+        "residual": 1,
+        "unknown": 0
+      }
+    },
+    "taco": {
+      "n_categories": 60,
+      "per_coarse4": {
+        "recyclable": 27,
+        "hazardous": 2,
+        "kitchen": 1,
+        "residual": 28,
+        "unknown": 2
+      },
+      "unresolved": [
+        "Other plastic",
+        "Unlabeled litter"
+      ]
+    },
+    "gb_standard": "GB/T 19095-2019"
+  },
+  "datasets": {
+    "garbage12": {
+      "role": "四分类主训练/主评测 (12 细类)",
+      "raw_root": "data4/raw/garbage12",
+      "manifest": "data4/splits/samples4.csv",
+      "owner": "clf4.prepare (只读)",
+      "summary": {
+        "n_total": 15515,
+        "n_per_split": {
+          "train": 10855,
+          "val": 2330,
+          "test": 2330
+        },
+        "ratio_per_split": {
+          "train": 0.6996,
+          "val": 0.1502,
+          "test": 0.1502
+        },
+        "n_per_fine": {
+          "battery": 945,
+          "biological": 985,
+          "brown-glass": 607,
+          "cardboard": 891,
+          "clothes": 5325,
+          "green-glass": 629,
+          "metal": 769,
+          "paper": 1050,
+          "plastic": 865,
+          "shoes": 1977,
+          "trash": 697,
+          "white-glass": 775
+        },
+        "n_per_coarse4": {
+          "recyclable": 10911,
+          "hazardous": 945,
+          "kitchen": 985,
+          "residual": 2674
+        },
+        "split_seed": [
+          0
+        ],
+        "duplicate_groups": 18,
+        "cross_split_leakage_groups": 0,
+        "cross_class_duplicate_groups": 3,
+        "anomalies": []
+      }
+    },
+    "trashnet": {
+      "role": "跨域/分布外评测 (6 类材质口径)",
+      "raw_root": "data4/raw/trashnet",
+      "manifest": "data4/splits/samples_trashnet.csv",
+      "split_seed": 0,
+      "ratios": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "summary": {
+        "n_total": 2527,
+        "n_per_split": {
+          "train": 1769,
+          "val": 379,
+          "test": 379
+        },
+        "ratio_per_split": {
+          "train": 0.7,
+          "val": 0.15,
+          "test": 0.15
+        },
+        "n_per_fine": {
+          "cardboard": 403,
+          "glass": 501,
+          "metal": 410,
+          "paper": 594,
+          "plastic": 482,
+          "trash": 137
+        },
+        "n_per_fine_split": {
+          "cardboard": {
+            "train": 282,
+            "val": 60,
+            "test": 61
+          },
+          "glass": {
+            "train": 350,
+            "val": 76,
+            "test": 75
+          },
+          "metal": {
+            "train": 287,
+            "val": 61,
+            "test": 62
+          },
+          "paper": {
+            "train": 416,
+            "val": 89,
+            "test": 89
+          },
+          "plastic": {
+            "train": 338,
+            "val": 72,
+            "test": 72
+          },
+          "trash": {
+            "train": 96,
+            "val": 21,
+            "test": 20
+          }
+        },
+        "n_per_coarse4": {
+          "recyclable": 2390,
+          "residual": 137
+        },
+        "coarse4_zh": {
+          "recyclable": "可回收物",
+          "residual": "其他垃圾"
+        }
+      },
+      "official_split": {
+        "source": "one-indexed-files-notrash_*.txt (随仓发布)",
+        "n_per_split": {
+          "train": 1768,
+          "val": 328,
+          "test": 431
+        },
+        "note": "官方口径 70/13/17; 本仓主清单为统一 70/15/15 (seed 0), 二者可用 file_name 对照。"
+      }
+    },
+    "taco": {
+      "role": "多目标/多标签检测评测 (60 类 COCO)",
+      "raw_root": "data4/raw/taco",
+      "manifest": "data4/splits/taco_objects.csv",
+      "image_manifest": "data4/splits/taco_images.csv",
+      "report": "data4/splits/mapping_report4_taco.md",
+      "summary": {
+        "n_images": 1500,
+        "n_objects": 4784,
+        "n_categories": 60,
+        "n_multi_object_images": 890,
+        "max_objects": 90,
+        "per_coarse4": {
+          "recyclable": 1779,
+          "hazardous": 12,
+          "kitchen": 8,
+          "residual": 2195,
+          "unknown": 790
+        },
+        "unresolved_objects": 790,
+        "zero_annotation_categories": [
+          "Plastified paper bag"
+        ]
+      },
+      "cross_check_meta_df": {
+        "meta_rows": 4784,
+        "json_annotations": 4784,
+        "json_unique_ann_ids": 4782,
+        "objects_rows": 4784,
+        "records_multiset_identical": true,
+        "only_json_records": [],
+        "only_meta_records": [],
+        "duplicate_ann_ids_json": [
+          309,
+          4040
+        ],
+        "duplicate_ann_ids_meta": [
+          309,
+          4040
+        ],
+        "bbox_mismatch_count": 0,
+        "bbox_mismatch_examples": [],
+        "cat_name_mismatch": 0,
+        "image_size_mismatch": 0,
+        "meta_file": "D:\\wood\\data4\\raw\\taco\\meta_df.csv"
+      }
+    }
+  },
+  "products": [
+    "data4/splits/samples4.csv",
+    "data4/splits/samples_trashnet.csv",
+    "data4/splits/taco_objects.csv",
+    "data4/splits/taco_images.csv",
+    "data4/splits/mapping_report4_taco.md",
+    "data4/splits/data_sources4.json"
+  ],
+  "content_digest": "5559d9b69205dc7ef81da5dd2a5f574823a2efef0ac79501ecc9c9bd9b46aadb"
+}

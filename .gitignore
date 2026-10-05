@@ -73,3 +73,11 @@ _wheels/
 _pip_cache/
 _conda_pkgs/
 _conda_envs/
+
+# 本地临时区（截图/中间文件；2026-10-05）
+.tmp/
+
+# 冒烟训练产物
+artifacts/clf4_smoke2/
+artifacts/clf4/tables/*_smoke*
+artifacts/clf4/figures/*_smoke*
