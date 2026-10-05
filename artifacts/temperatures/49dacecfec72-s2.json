@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "49dacecfec72-s2",
+  "method": "ens",
+  "seed": 2,
+  "created_at": "2026-10-05T00:51:36Z",
+  "members": [
+    {
+      "member_id": 0,
+      "T_src": 1.0652711108554775,
+      "T_tgt_oracle": 2.566574775550982,
+      "fit": {
+        "src": {
+          "split": "src_val",
+          "n": 379,
+          "nll_before": 0.2063173035390389,
+          "nll_after": 0.20581472212892515,
+          "iters": 3,
+          "converged": true
+        },
+        "tgt_oracle": {
+          "split": "tgt_val",
+          "n": 717,
+          "nll_before": 1.7634440766818191,
+          "nll_after": 1.4510102643429867,
+          "iters": 7,
+          "converged": true
+        }
+      }
+    }
+  ],
+  "optimizer": {
+    "name": "lbfgs",
+    "lr": 0.01,
+    "max_iter": 50,
+    "tol": 1e-06
+  },
+  "notes": "T 在 logit 上学习；仅用于分析层施加，不写回 npz（契约 P2/P4）；scope=method：T 在方法级聚合概率上拟合（契约 T7），members 为单条目 schema"
+}

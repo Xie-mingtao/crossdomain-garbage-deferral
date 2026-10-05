@@ -4,8 +4,8 @@
   "id": "F1_2_sample_grid_src",
   "script": "tools/make_figures.py",
   "command": "python tools/make_figures.py --families f1 --seeds 0,1,2",
-  "code_commit": "90dc866+dirty",
-  "created_at": "2026-10-04T10:58:08Z",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:57:52Z",
   "outputs": [
     "artifacts\\figures\\F1_2_sample_grid_src.png",
     "artifacts\\figures\\F1_2_sample_grid_src.pdf"

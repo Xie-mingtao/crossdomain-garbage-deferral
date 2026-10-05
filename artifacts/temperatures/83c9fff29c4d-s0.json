@@ -3,27 +3,27 @@
   "run_id": "83c9fff29c4d-s0",
   "method": "mcd",
   "seed": 0,
-  "created_at": "2026-10-04T10:24:16Z",
+  "created_at": "2026-10-04T16:34:43Z",
   "members": [
     {
       "member_id": 0,
-      "T_src": 93.26116714418826,
-      "T_tgt_oracle": 78.45340016965012,
+      "T_src": 1.3287722889459348,
+      "T_tgt_oracle": 2.700409419300721,
       "fit": {
         "src": {
           "split": "src_val",
           "n": 379,
-          "nll_before": 2.6523342183922316,
-          "nll_after": 1.7917422962428367,
-          "iters": 21,
+          "nll_before": 0.2623285796141369,
+          "nll_after": 0.24529304503508365,
+          "iters": 5,
           "converged": true
         },
         "tgt_oracle": {
           "split": "tgt_val",
           "n": 717,
-          "nll_before": 2.718193179490808,
-          "nll_after": 1.791702577944293,
-          "iters": 20,
+          "nll_before": 1.9282795451565933,
+          "nll_after": 1.4396361044088084,
+          "iters": 7,
           "converged": true
         }
       }

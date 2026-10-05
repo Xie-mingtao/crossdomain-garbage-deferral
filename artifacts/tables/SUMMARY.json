@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-10-04T14:43:51Z",
+  "generated_at": "2026-10-05T00:57:38Z",
   "command": "python -m tools.aggregate_results",
   "inputs": {
     "metrics_dir": "artifacts\\metrics",
-    "n_files": 4,
-    "n_rows_raw": 188,
-    "n_rows_used": 188
+    "n_files": 19,
+    "n_rows_raw": 866,
+    "n_rows_used": 819
   },
   "filter": {
     "methods": [
@@ -31,11 +31,11 @@
   },
   "coverage": {
     "expected": 54,
-    "present": 4,
-    "ratio": 0.0741,
+    "present": 18,
+    "ratio": 0.3333,
     "required_expected": 18,
-    "required_present": 4,
-    "required_complete": false,
+    "required_present": 18,
+    "required_complete": true,
     "missing": [
       {
         "method": "msp",
@@ -65,12 +65,6 @@
         "method": "msp",
         "seed": 1,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "msp",
-        "seed": 1,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -78,12 +72,6 @@
         "seed": 1,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "msp",
-        "seed": 1,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "msp",
@@ -101,12 +89,6 @@
         "method": "msp",
         "seed": 2,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "msp",
-        "seed": 2,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -114,12 +96,6 @@
         "seed": 2,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "msp",
-        "seed": 2,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "msp",
@@ -161,12 +137,6 @@
         "method": "mcd",
         "seed": 1,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "mcd",
-        "seed": 1,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -174,12 +144,6 @@
         "seed": 1,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "mcd",
-        "seed": 1,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "mcd",
@@ -197,12 +161,6 @@
         "method": "mcd",
         "seed": 2,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "mcd",
-        "seed": 2,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -210,12 +168,6 @@
         "seed": 2,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "mcd",
-        "seed": 2,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "mcd",
@@ -233,12 +185,6 @@
         "method": "ens",
         "seed": 0,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 0,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -246,12 +192,6 @@
         "seed": 0,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "ens",
-        "seed": 0,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "ens",
@@ -269,12 +209,6 @@
         "method": "ens",
         "seed": 1,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 1,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -282,12 +216,6 @@
         "seed": 1,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "ens",
-        "seed": 1,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "ens",
@@ -305,12 +233,6 @@
         "method": "ens",
         "seed": 2,
         "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 2,
-        "split": "src_test",
         "ts_setting": "src"
       },
       {
@@ -318,12 +240,6 @@
         "seed": 2,
         "split": "src_test",
         "ts_setting": "tgt_oracle"
-      },
-      {
-        "method": "ens",
-        "seed": 2,
-        "split": "tgt_test",
-        "ts_setting": "none"
       },
       {
         "method": "ens",
@@ -338,109 +254,26 @@
         "ts_setting": "tgt_oracle"
       }
     ],
-    "n_missing": 50,
-    "missing_required": [
-      {
-        "method": "msp",
-        "seed": 1,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "msp",
-        "seed": 1,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "msp",
-        "seed": 2,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "msp",
-        "seed": 2,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "mcd",
-        "seed": 1,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "mcd",
-        "seed": 1,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "mcd",
-        "seed": 2,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "mcd",
-        "seed": 2,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 0,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 0,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 1,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 1,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 2,
-        "split": "src_test",
-        "ts_setting": "none"
-      },
-      {
-        "method": "ens",
-        "seed": 2,
-        "split": "tgt_test",
-        "ts_setting": "none"
-      }
-    ],
-    "n_missing_required": 14,
+    "n_missing": 36,
+    "missing_required": [],
+    "n_missing_required": 0,
     "methods_seen": [
+      "ens",
       "mcd",
       "msp"
     ],
     "seeds_seen": [
-      0
+      0,
+      1,
+      2
     ]
   },
   "families": {
     "msp|src_test|none": {
-      "n_metrics": 47,
-      "max_n": 1883,
+      "n_metrics": 44,
+      "max_n": 379,
       "subsets": [
-        "in6",
-        "ood_vs_in6"
+        "in6"
       ]
     },
     "msp|tgt_test|none": {
@@ -452,6 +285,13 @@
       ]
     },
     "mcd|src_test|none": {
+      "n_metrics": 44,
+      "max_n": 379,
+      "subsets": [
+        "in6"
+      ]
+    },
+    "mcd|tgt_test|none": {
       "n_metrics": 47,
       "max_n": 1883,
       "subsets": [
@@ -459,7 +299,14 @@
         "ood_vs_in6"
       ]
     },
-    "mcd|tgt_test|none": {
+    "ens|src_test|none": {
+      "n_metrics": 44,
+      "max_n": 379,
+      "subsets": [
+        "in6"
+      ]
+    },
+    "ens|tgt_test|none": {
       "n_metrics": 47,
       "max_n": 1883,
       "subsets": [

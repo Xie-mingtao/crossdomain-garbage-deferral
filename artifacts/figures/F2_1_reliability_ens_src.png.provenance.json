@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F2_1_reliability_ens_src",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f2 --seeds 0,1,2",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:07Z",
+  "outputs": [
+    "artifacts\\figures\\F2_1_reliability_ens_src.png",
+    "artifacts\\figures\\F2_1_reliability_ens_src.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "1045096d5a17-s0",
+      "path": "artifacts\\runs\\1045096d5a17-s0.npz",
+      "content_digest": "a946de8baf9cb5a50ff97f3f5d3f2e1ef8a63fc2de11d146a23e67c3c3de9af8"
+    }
+  ],
+  "extra": {
+    "type": "reliability",
+    "split": "src_test",
+    "n_bins": 15,
+    "n": 379
+  }
+}

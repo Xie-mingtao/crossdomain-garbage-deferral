@@ -3,9 +3,9 @@
   "kind": "figure",
   "id": "F6_3_ood_failure_cases_msp",
   "script": "tools/make_figures.py",
-  "command": "python tools/make_figures.py --families f6 --seeds 0",
-  "code_commit": "7790e36+dirty",
-  "created_at": "2026-10-04T14:04:53Z",
+  "command": "python tools/make_figures.py --families f6 --seeds 0,1,2",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:39Z",
   "outputs": [
     "artifacts\\figures\\F6_3_ood_failure_cases_msp.png",
     "artifacts\\figures\\F6_3_ood_failure_cases_msp.pdf"
@@ -14,7 +14,7 @@
     {
       "run_id": "cda5a9e74a98-s0",
       "path": "artifacts\\runs\\cda5a9e74a98-s0.npz",
-      "content_digest": "8a23ea5854b72e50be61895c14c61153e3c4dc6c53d9fbf74a47020dfc80a01f"
+      "content_digest": "abb814e530a6a0966893585b9944f9647fcc89a3d7f63fff5a6aefb3012c2f32"
     }
   ],
   "extra": {

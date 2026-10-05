@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "run_id": "fe9d52760c37-s0",
-  "command": "python -m analysis.metrics --run-id fe9d52760c37-s0 --index artifacts/runs/index.csv --out artifacts/metrics",
-  "code_commit": "8e7d65a+dirty",
-  "created_at": "2026-10-04T14:41:50Z",
+  "command": "python -m analysis.metrics --run-id fe9d52760c37-s0 --index artifacts\\runs\\index.csv --out artifacts/metrics",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-04T16:34:59Z",
   "method": "msp",
   "seed": 0,
   "split": "src_test",
@@ -678,57 +678,6 @@
       "ci_resamples": 0,
       "seed": 12345,
       "temperature_file": null
-    },
-    {
-      "method": "msp",
-      "ts_setting": "none",
-      "split": "src_test",
-      "subset": "ood_vs_in6",
-      "metric": "auroc",
-      "value": 0.6035841094121726,
-      "n": 1883,
-      "ci_low": 0.5777100493741557,
-      "ci_high": 0.6304301708369696,
-      "ci_method": "bootstrap",
-      "ci_resamples": 1000,
-      "seed": 12345,
-      "n_id": 718,
-      "n_ood": 1165,
-      "temperature_file": null
-    },
-    {
-      "method": "msp",
-      "ts_setting": "none",
-      "split": "src_test",
-      "subset": "ood_vs_in6",
-      "metric": "auroc_balanced",
-      "value": 0.607816798543834,
-      "n": 1883,
-      "ci_low": null,
-      "ci_high": null,
-      "ci_method": "none",
-      "ci_resamples": 0,
-      "seed": 12345,
-      "n_id": 718,
-      "n_ood": 1165,
-      "temperature_file": null
-    },
-    {
-      "method": "msp",
-      "ts_setting": "none",
-      "split": "src_test",
-      "subset": "ood_vs_in6",
-      "metric": "fpr@95tpr",
-      "value": 0.9958217270194986,
-      "n": 1883,
-      "ci_low": 0.9860724233983287,
-      "ci_high": 1.0,
-      "ci_method": "bootstrap",
-      "ci_resamples": 1000,
-      "seed": 12345,
-      "n_id": 718,
-      "n_ood": 1165,
-      "temperature_file": null
     }
   ],
   "meta": {
@@ -752,6 +701,8 @@
       "count": 0,
       "first_error": null
     },
-    "warnings": []
+    "warnings": [],
+    "ood_rows_removed": 3,
+    "ood_rows_removed_reason": "OOD 拒识的 ID 侧按 docs\\07 §8.1 恒为 tgt_test；src_test 口径下无此指标，故剔除（run_pipeline 说明）"
   }
 }

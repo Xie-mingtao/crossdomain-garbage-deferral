@@ -4,8 +4,8 @@
   "id": "F3_4_queue_error_tgt",
   "script": "tools/make_figures.py",
   "command": "python tools/make_figures.py --families f3 --seeds 0,1,2",
-  "code_commit": "90dc866+dirty",
-  "created_at": "2026-10-04T10:58:19Z",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:17Z",
   "outputs": [
     "artifacts\\figures\\F3_4_queue_error_tgt.png",
     "artifacts\\figures\\F3_4_queue_error_tgt.pdf"
@@ -14,27 +14,52 @@
     {
       "run_id": "8cee83d8b36b-s0",
       "path": "artifacts\\runs\\8cee83d8b36b-s0.npz",
-      "content_digest": "806d395bff9860f8bd3a18a94e76f9531d38c4a130fecf3f8bb7b71cba601c5f"
+      "content_digest": "c85c75eacdd7a47b9d184d0c97f379b7d4ee6f08a6cc0132d0ea5f6f24568534"
+    },
+    {
+      "run_id": "8cee83d8b36b-s1",
+      "path": "artifacts\\runs\\8cee83d8b36b-s1.npz",
+      "content_digest": "51de9eafcbc5c4d3c07304c8524eec8b507da7238d7aa6074ed80fc2bc9e9060"
+    },
+    {
+      "run_id": "8cee83d8b36b-s2",
+      "path": "artifacts\\runs\\8cee83d8b36b-s2.npz",
+      "content_digest": "2d782dc20082c28dd9175c1ea5534b263633aa86997131ffe3bd9b0b38415af7"
     },
     {
       "run_id": "c74dca4e65f8-s0",
       "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
-      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+      "content_digest": "0318f6e65d5b4639e5de65b0c0198bfcb9eb549aa26f6b49626e3d517c1a688c"
+    },
+    {
+      "run_id": "c74dca4e65f8-s1",
+      "path": "artifacts\\runs\\c74dca4e65f8-s1.npz",
+      "content_digest": "493a37515ff8e9ccc61971589230ebc0b43c56debbac5fbe9ec9140d7921e388"
+    },
+    {
+      "run_id": "c74dca4e65f8-s2",
+      "path": "artifacts\\runs\\c74dca4e65f8-s2.npz",
+      "content_digest": "8bf8a126f32cd9f06adcab8a6ebb9c7489d2039c16f2930af05907759e15e5dc"
+    },
+    {
+      "run_id": "a2943fbada23-s0",
+      "path": "artifacts\\runs\\a2943fbada23-s0.npz",
+      "content_digest": "daed4f9e2ebcd8b8ee6446058485e44d233b85555cc5196549f8940f79b2df88"
+    },
+    {
+      "run_id": "a2943fbada23-s1",
+      "path": "artifacts\\runs\\a2943fbada23-s1.npz",
+      "content_digest": "fb01fe1716a0efd9bca16a003c1f7b9e47103f2b733169289e409c4b32c43f0d"
+    },
+    {
+      "run_id": "a2943fbada23-s2",
+      "path": "artifacts\\runs\\a2943fbada23-s2.npz",
+      "content_digest": "ab2f20d17b48c2eace8b4bf6fe1a8bc4e97029f28d8b6af278cc3720fa3a0227"
     }
   ],
   "extra": {
     "type": "queue_error",
     "split": "tgt_test",
-    "n": 718,
-    "missing_entries": [
-      "msp/s1(none): ReportInputError",
-      "msp/s2(none): ReportInputError",
-      "mcd/s1(none): ReportInputError",
-      "mcd/s2(none): ReportInputError",
-      "ens/s0(none): ReportInputError",
-      "ens/s1(none): ReportInputError",
-      "ens/s2(none): ReportInputError"
-    ],
-    "n_missing": 7
+    "n": 718
   }
 }

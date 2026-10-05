@@ -29,6 +29,31 @@ def log(msg: str = "") -> None:
     print(msg, flush=True)
 
 
+def _stale_metric_runs(root: Path, allow_partial: bool) -> list[str]:
+    """找出"指标文件早于对应 .npz"的 run_id（与 verify_artifacts 的 E9 同判据）。
+
+    只返回指标**已存在**但陈旧的 run；从未算过指标的 run 由 M07 阶段负责，
+    不在这里补（避免把"没跑过指标"误当成"指标陈旧"）。
+    """
+    runs_dir = root / "artifacts" / "runs"
+    metrics_dir = root / "artifacts" / "metrics"
+    out: list[str] = []
+    if not metrics_dir.is_dir():
+        return out
+    for f in sorted(metrics_dir.glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        rid = d.get("run_id")
+        if not rid:
+            continue
+        npz = runs_dir / f"{rid}.npz"
+        if npz.is_file() and f.stat().st_mtime < npz.stat().st_mtime - 1.0:
+            out.append(rid)
+    return out
+
+
 def run(cmd: list[str], label: str, dry: bool) -> int:
     log(f"  $ {' '.join(cmd)}")
     if dry:
@@ -58,18 +83,38 @@ def main(argv: list[str] | None = None) -> int:
 
     fails: list[str] = []
 
+    # ---- 0. 自动重算陈旧指标 ----
+    # 为什么放在最前：导出阶段会**覆盖同名 .npz**，而旧指标文件留在原地 —— 聚合表于是
+    # 混入"旧指标 + 新产物"。实测踩到：msp/tgt_test 显示 0.131 而实际是 0.422；
+    # 本次收尾又出现 `25d7e8fa2e30-s0` 的指标落后产物 1574s。
+    # 与其让人照着提示手敲，不如在这里直接重算（幂等：只重算确实陈旧的）。
+    log("[0/4] 陈旧指标自动重算")
+    stale = _stale_metric_runs(root, args.allow_partial)
+    if not stale:
+        log("  无陈旧指标")
+    else:
+        log(f"  发现 {len(stale)} 个：{stale}")
+        for rid in stale:
+            run([py, "-X", "utf8", "-m", "analysis.metrics", "--run-id", rid,
+                 "--index", "artifacts/runs/index.csv", "--out", "artifacts/metrics"],
+                f"recompute {rid}", args.dry_run)
+    log("")
+
     # ---- 1. 校验产物 ----
-    log("[1/4] 产物完整性校验")
-    vargs = [py, "-X", "utf8", "-m", "tools.verify_artifacts"]
-    if args.allow_partial:
-        vargs.append("--allow-partial")
+    # ⚠️ 这里**必须**加 `--allow-partial`：本步骤跑在"清玩具标记"之前，而 E8 会因为
+    # 标记还在而必然失败。若不加，就会出现**循环依赖**——校验不过 → 提前退出 →
+    # 永远走不到第 2 步清标记 → 下次还是不过。实测踩到过（2026-10-05）。
+    # `--allow-partial` 只放行 E1（矩阵不全）与 E8（玩具标记），
+    # **E4/E5/E9 等真正的数据完整性问题仍会导致失败并中止**，这正是我们要的。
+    log("[1/4] 产物完整性校验（放行 E1/E8，其余必须通过）")
+    vargs = [py, "-X", "utf8", "-m", "tools.verify_artifacts", "--allow-partial"]
     rc = run(vargs, "verify", args.dry_run)
-    if rc != 0 and not args.allow_partial:
+    if rc != 0:
         fails.append("verify")
         log("")
-        log("  ⚠️ 校验未通过。若矩阵尚未跑满，请先跑完 45 个产物；")
-        log("     开发期可用 --allow-partial 强行继续。")
-        log("  已中止，避免用不完整的产物出论文素材。")
+        log("  ⚠️ 校验未通过（且不是 E1/E8 这类可放行项）。")
+        log("  已中止，避免用不完整或不可引用的产物出论文素材。")
+        log("  诊断：python -m tools.verify_artifacts  （看具体哪几项 ❌）")
         return 1
 
     # ---- 2. 清玩具尺度标记 ----

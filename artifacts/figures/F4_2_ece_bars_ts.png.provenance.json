@@ -4,8 +4,8 @@
   "id": "F4_2_ece_bars_ts",
   "script": "tools/make_figures.py",
   "command": "python tools/make_figures.py --families f4 --seeds 0,1,2",
-  "code_commit": "90dc866+dirty",
-  "created_at": "2026-10-04T10:58:21Z",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:22Z",
   "outputs": [
     "artifacts\\figures\\F4_2_ece_bars_ts.png",
     "artifacts\\figures\\F4_2_ece_bars_ts.pdf"
@@ -14,42 +14,51 @@
     {
       "run_id": "8cee83d8b36b-s0",
       "path": "artifacts\\runs\\8cee83d8b36b-s0.npz",
-      "content_digest": "806d395bff9860f8bd3a18a94e76f9531d38c4a130fecf3f8bb7b71cba601c5f"
+      "content_digest": "c85c75eacdd7a47b9d184d0c97f379b7d4ee6f08a6cc0132d0ea5f6f24568534"
     },
     {
       "run_id": "8cee83d8b36b-s0",
       "path": "artifacts\\runs\\8cee83d8b36b-s0.npz",
-      "content_digest": "806d395bff9860f8bd3a18a94e76f9531d38c4a130fecf3f8bb7b71cba601c5f"
+      "content_digest": "c85c75eacdd7a47b9d184d0c97f379b7d4ee6f08a6cc0132d0ea5f6f24568534"
     },
     {
       "run_id": "8cee83d8b36b-s0",
       "path": "artifacts\\runs\\8cee83d8b36b-s0.npz",
-      "content_digest": "806d395bff9860f8bd3a18a94e76f9531d38c4a130fecf3f8bb7b71cba601c5f"
+      "content_digest": "c85c75eacdd7a47b9d184d0c97f379b7d4ee6f08a6cc0132d0ea5f6f24568534"
     },
     {
       "run_id": "c74dca4e65f8-s0",
       "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
-      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+      "content_digest": "0318f6e65d5b4639e5de65b0c0198bfcb9eb549aa26f6b49626e3d517c1a688c"
     },
     {
       "run_id": "c74dca4e65f8-s0",
       "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
-      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+      "content_digest": "0318f6e65d5b4639e5de65b0c0198bfcb9eb549aa26f6b49626e3d517c1a688c"
     },
     {
       "run_id": "c74dca4e65f8-s0",
       "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
-      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+      "content_digest": "0318f6e65d5b4639e5de65b0c0198bfcb9eb549aa26f6b49626e3d517c1a688c"
+    },
+    {
+      "run_id": "a2943fbada23-s0",
+      "path": "artifacts\\runs\\a2943fbada23-s0.npz",
+      "content_digest": "daed4f9e2ebcd8b8ee6446058485e44d233b85555cc5196549f8940f79b2df88"
+    },
+    {
+      "run_id": "a2943fbada23-s0",
+      "path": "artifacts\\runs\\a2943fbada23-s0.npz",
+      "content_digest": "daed4f9e2ebcd8b8ee6446058485e44d233b85555cc5196549f8940f79b2df88"
+    },
+    {
+      "run_id": "a2943fbada23-s0",
+      "path": "artifacts\\runs\\a2943fbada23-s0.npz",
+      "content_digest": "daed4f9e2ebcd8b8ee6446058485e44d233b85555cc5196549f8940f79b2df88"
     }
   ],
   "extra": {
     "type": "ece_bars",
-    "split": "tgt_test",
-    "missing_entries": [
-      "ens/s0(none): ReportInputError",
-      "ens/s0(src): ReportInputError",
-      "ens/s0(tgt_oracle): ReportInputError"
-    ],
-    "n_missing": 3
+    "split": "tgt_test"
   }
 }

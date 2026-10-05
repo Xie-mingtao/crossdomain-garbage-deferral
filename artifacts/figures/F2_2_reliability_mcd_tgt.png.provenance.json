@@ -4,8 +4,8 @@
   "id": "F2_2_reliability_mcd_tgt",
   "script": "tools/make_figures.py",
   "command": "python tools/make_figures.py --families f2 --seeds 0,1,2",
-  "code_commit": "90dc866+dirty",
-  "created_at": "2026-10-04T10:58:16Z",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:05Z",
   "outputs": [
     "artifacts\\figures\\F2_2_reliability_mcd_tgt.png",
     "artifacts\\figures\\F2_2_reliability_mcd_tgt.pdf"
@@ -14,7 +14,7 @@
     {
       "run_id": "c74dca4e65f8-s0",
       "path": "artifacts\\runs\\c74dca4e65f8-s0.npz",
-      "content_digest": "3459215dae4143a874f0564bde92f7db69053e760a5fcdc6d316d2b8a6b74db7"
+      "content_digest": "0318f6e65d5b4639e5de65b0c0198bfcb9eb549aa26f6b49626e3d517c1a688c"
     }
   ],
   "extra": {

@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "figure",
+  "id": "F6_3_ood_failure_cases_ens",
+  "script": "tools/make_figures.py",
+  "command": "python tools/make_figures.py --families f6 --seeds 0,1,2",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:45Z",
+  "outputs": [
+    "artifacts\\figures\\F6_3_ood_failure_cases_ens.png",
+    "artifacts\\figures\\F6_3_ood_failure_cases_ens.pdf"
+  ],
+  "sources": [
+    {
+      "run_id": "ac9a47cf1377-s0",
+      "path": "artifacts\\runs\\ac9a47cf1377-s0.npz",
+      "content_digest": "847e8a4812059471f7fd0dd8fe4ddc39c2160726c74bd7f59fa56d1f618a07a1"
+    }
+  ],
+  "extra": {
+    "type": "ood_failure_cases",
+    "split": "tgt_test",
+    "top_k": 5,
+    "cases": [
+      {
+        "sample_id": "realwaste/Food Organics/Food Organics_44",
+        "rel_path": "realwaste/Food Organics/Food Organics_44.jpg",
+        "predicted": "cardboard",
+        "confidence": 0.9992833582357604
+      },
+      {
+        "sample_id": "realwaste/Food Organics/Food Organics_51",
+        "rel_path": "realwaste/Food Organics/Food Organics_51.jpg",
+        "predicted": "cardboard",
+        "confidence": 0.9952335509057536
+      },
+      {
+        "sample_id": "realwaste/Textile Trash/Textile Trash_55",
+        "rel_path": "realwaste/Textile Trash/Textile Trash_55.jpg",
+        "predicted": "cardboard",
+        "confidence": 0.9910584006331405
+      },
+      {
+        "sample_id": "realwaste/Textile Trash/Textile Trash_238",
+        "rel_path": "realwaste/Textile Trash/Textile Trash_238.jpg",
+        "predicted": "paper",
+        "confidence": 0.9870148496483209
+      },
+      {
+        "sample_id": "realwaste/Textile Trash/Textile Trash_268",
+        "rel_path": "realwaste/Textile Trash/Textile Trash_268.jpg",
+        "predicted": "paper",
+        "confidence": 0.9853140300198203
+      }
+    ]
+  }
+}

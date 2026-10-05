@@ -4,8 +4,8 @@
   "id": "F3_2_risk_coverage_src",
   "script": "tools/make_figures.py",
   "command": "python tools/make_figures.py --families f3 --seeds 0,1,2",
-  "code_commit": "90dc866+dirty",
-  "created_at": "2026-10-04T10:58:18Z",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:58:14Z",
   "outputs": [
     "artifacts\\figures\\F3_2_risk_coverage_src.png",
     "artifacts\\figures\\F3_2_risk_coverage_src.pdf"
@@ -14,27 +14,52 @@
     {
       "run_id": "fe9d52760c37-s0",
       "path": "artifacts\\runs\\fe9d52760c37-s0.npz",
-      "content_digest": "6c301aad9febd2594fc7d0c54e6f9cd6596203e76fe15e8871dd974dca91524a"
+      "content_digest": "6762b54d2208a89364521da647c9853519fa388ce72ae19ad6eaeafe8d710f93"
+    },
+    {
+      "run_id": "fe9d52760c37-s1",
+      "path": "artifacts\\runs\\fe9d52760c37-s1.npz",
+      "content_digest": "1092653c7e915b29498fb9676059575e6e103a9c1f727caa3de0605abed66cca"
+    },
+    {
+      "run_id": "fe9d52760c37-s2",
+      "path": "artifacts\\runs\\fe9d52760c37-s2.npz",
+      "content_digest": "228f9c713890b7ae49fdb592b3713c9abce898c283759e3a57c0deb8b82e6b04"
     },
     {
       "run_id": "80470e44137f-s0",
       "path": "artifacts\\runs\\80470e44137f-s0.npz",
-      "content_digest": "71ed79dd3596fd05dbc8e99958a95f571b4c27ee10705439ba174c95221a2112"
+      "content_digest": "b9d1be36b8762c91d43d84fd55df34cd2fe7b6506a91904ccf1ebb0c5ca1e2de"
+    },
+    {
+      "run_id": "80470e44137f-s1",
+      "path": "artifacts\\runs\\80470e44137f-s1.npz",
+      "content_digest": "be206483ab805b9665bda09c68941407d7666cf491e7aa610bf0fb721b361032"
+    },
+    {
+      "run_id": "80470e44137f-s2",
+      "path": "artifacts\\runs\\80470e44137f-s2.npz",
+      "content_digest": "9206dbae5c11bbfab3d6405880bddbbe64085ea332a3fd0a3a3f7b75d3275fe1"
+    },
+    {
+      "run_id": "1045096d5a17-s0",
+      "path": "artifacts\\runs\\1045096d5a17-s0.npz",
+      "content_digest": "a946de8baf9cb5a50ff97f3f5d3f2e1ef8a63fc2de11d146a23e67c3c3de9af8"
+    },
+    {
+      "run_id": "1045096d5a17-s1",
+      "path": "artifacts\\runs\\1045096d5a17-s1.npz",
+      "content_digest": "6452c5cb163310d0435f5017f527c4a828ba8f6d54828ec6c0b91cccbb63040e"
+    },
+    {
+      "run_id": "1045096d5a17-s2",
+      "path": "artifacts\\runs\\1045096d5a17-s2.npz",
+      "content_digest": "3b8a330a486996c661c05947c4990d666f5ea99e06a52dfd4000008755960424"
     }
   ],
   "extra": {
     "type": "risk_coverage",
     "split": "src_test",
-    "n": 379,
-    "missing_entries": [
-      "msp/s1(none): ReportInputError",
-      "msp/s2(none): ReportInputError",
-      "mcd/s1(none): ReportInputError",
-      "mcd/s2(none): ReportInputError",
-      "ens/s0(none): ReportInputError",
-      "ens/s1(none): ReportInputError",
-      "ens/s2(none): ReportInputError"
-    ],
-    "n_missing": 7
+    "n": 379
   }
 }

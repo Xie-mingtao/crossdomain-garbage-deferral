@@ -4,8 +4,8 @@
   "id": "F1_1_class_dist",
   "script": "tools/make_figures.py",
   "command": "python tools/make_figures.py --families f1 --seeds 0,1,2",
-  "code_commit": "90dc866+dirty",
-  "created_at": "2026-10-04T10:58:06Z",
+  "code_commit": "ecd2db0+dirty",
+  "created_at": "2026-10-05T00:57:47Z",
   "outputs": [
     "artifacts\\figures\\F1_1_class_dist.png",
     "artifacts\\figures\\F1_1_class_dist.pdf"

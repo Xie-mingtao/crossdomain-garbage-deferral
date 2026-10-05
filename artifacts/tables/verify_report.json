@@ -1,0 +1,123 @@
+{
+  "checks": [
+    {
+      "check": "E1 产物矩阵",
+      "ok": true,
+      "warn_only": false,
+      "detail": "45/45 个 .npz"
+    },
+    {
+      "check": "E2 指标覆盖",
+      "ok": true,
+      "warn_only": false,
+      "detail": "19 个文件 / 19 个 (method,seed,split,ts) 组合 / 866 行"
+    },
+    {
+      "check": "E4 bootstrap 异常计数",
+      "ok": true,
+      "warn_only": false,
+      "detail": "全部为 0"
+    },
+    {
+      "check": "E5 CI 存在性与区间",
+      "ok": true,
+      "warn_only": false,
+      "detail": "全部合格"
+    },
+    {
+      "check": "E3 温度覆盖",
+      "ok": true,
+      "warn_only": false,
+      "detail": "9 份，其中 9 份 T_src 与 T_tgt_oracle 均非 null"
+    },
+    {
+      "check": "E6 温度饱和预警",
+      "ok": true,
+      "warn_only": true,
+      "detail": "无饱和"
+    },
+    {
+      "check": "E7 schema_version 一致",
+      "ok": true,
+      "warn_only": false,
+      "detail": "1.0.0: 45 个"
+    },
+    {
+      "check": "E9 指标新鲜度",
+      "ok": true,
+      "warn_only": false,
+      "detail": "19 个指标文件的 mtime 均晚于其产物"
+    },
+    {
+      "check": "E8 玩具尺度标记",
+      "ok": true,
+      "warn_only": false,
+      "detail": "无 RESULTS_STATUS.json（视为已清除）"
+    }
+  ],
+  "matrix": {
+    "msp/s0": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "msp/s1": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "msp/s2": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "mcd/s0": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "mcd/s1": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "mcd/s2": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "ens/s0": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "ens/s1": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ],
+    "ens/s2": [
+      "src_test",
+      "tgt_test",
+      "ood_test",
+      "src_val",
+      "tgt_val"
+    ]
+  }
+}

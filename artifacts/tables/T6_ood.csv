@@ -1,8 +1,7 @@
 # command: python -m tools.aggregate_results
-# generated_at: 2026-10-04T14:43:51Z
-# rows: 4
+# generated_at: 2026-10-05T00:57:38Z
+# rows: 3
 method,split,ts_setting,auroc,auroc__std,auroc__n_seeds,auroc_balanced,auroc_balanced__std,auroc_balanced__n_seeds,fpr@95tpr,fpr@95tpr__std,fpr@95tpr__n_seeds,n
-msp,src_test,none,0.603584,,1,0.607817,,1,0.995822,,1,1883
-msp,tgt_test,none,0.603584,,1,0.607817,,1,0.995822,,1,1883
-mcd,src_test,none,0.603142,,1,0.607173,,1,0.994429,,1,1883
-mcd,tgt_test,none,0.603142,,1,0.607173,,1,0.994429,,1,1883
+msp,tgt_test,none,0.637464,0.030832,3,0.642219,0.030088,3,0.994429,0.001393,3,1883
+mcd,tgt_test,none,0.637180,0.030967,3,0.641851,0.030337,3,0.993500,0.001608,3,1883
+ens,tgt_test,none,0.654325,0.030518,3,0.653158,0.033147,3,0.992108,0.007920,3,1883
