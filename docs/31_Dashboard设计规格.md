@@ -1,86 +1,176 @@
-# docs\31 Dashboard 设计规格（M12 前端）
+# docs\31 Dashboard 设计规格（v2 · M12 前端重做）
 
-> 状态：v1.0（2026-10-05）。实现：`app\web2\index.html`（单文件）。
-> **硬约束：零 CDN**（不引 Tailwind / Chart.js / 外部字体 / 外部图标），
-> 所有图表为**内联 SVG / CSS**。理由：答辩与离线演示必须可断网运行（`docs\25 §1.4`）。
+> 状态：**v2.0**（2026-10-05）。实现：`app\web2\index.html`（**单文件自包含**，约 1800 行）。
+> 验收测试：`tests\app4\test_web2_dashboard.py`（25 项静态验收）。
+> 变更：v1 为 M12 初版；v2 按用户指定设计语言整体重做，并升级到 API 契约 v2（细类 / 多目标 / 研究面板 / 审核回流 / 离线演示）。
 
-## 1. 设计气质与 token
+---
 
-设计哲学：**approachable sophistication（亲和精致感）**——白底 + 橙色主强调 + 玻璃质感为核心。
-原则：**风格为内容服务**，不堆砌特效。
+## 1. 硬约束：零 CDN（不可协商）
+
+页面**不得出现任何外部资源引用**，答辩与离线演示必须断网可跑（`docs\25 §1.4`）。
+
+| 禁止项 | 本页做法 | 自动校验 |
+| --- | --- | --- |
+| 外链 `<script src>` / `<link>` | 单个内联 `<script>` + 单个内联 `<style>` | `test_single_self_contained_style_and_script` |
+| 任何 `http://` / `https://`（含注释） | 全文 0 处 | `test_no_external_resource_references` |
+| 外部字体 / `@font-face` / `@import` | 单一系统字体栈，不下载 webfont | 同上 |
+| 图表库（Chart.js / ECharts / Tailwind） | 全部图表为**内联 SVG**（置信度环、双条、混淆矩阵）或纯 CSS | `test_inline_svg_charts` 等价断言 |
+| 图片外链 | 上传预览用 `URL.createObjectURL`；演示图是**内联 SVG 绘制的静物** | 同上 |
+
+`xmlns` 亦被禁用：内联 SVG 在 HTML 解析下不需要命名空间声明，写上反而会引入 `http://www.w3.org/2000/svg`。
+
+---
+
+## 2. 设计气质与 token（唯一真源：`:root`）
+
+**approachable sophistication（亲和精致感）**：白底 + 橙色主强调 + 玻璃质感为核心纹理。
+核心原则：**风格为内容服务**——每个面板必须一眼可读，不堆砌特效。
 
 | 类别 | 取值 |
 | --- | --- |
 | 底色 | `#F7F8FA` + 两枚低饱和光斑（橙 `#FFE7D1` / 蓝 `#E8F0FF`）——玻璃需要可模糊的底 |
-| 玻璃卡 | `rgba(255,255,255,.62)` + `backdrop-filter: blur(18px) saturate(140%)` + `1px solid rgba(255,255,255,.85)` + 柔阴影 |
-| 新拟态 | **只用于**按钮、进度环底座、开关；不承载语义 |
-| 橙阶（单色体系） | `#FFEDD5 / #FDBA74 / #F97316 / #EA580C / #C2410C` |
-| 信息蓝 | `#2563EB`，**只用于**可追溯/次要信息 |
+| **玻璃拟态（核心）** | `rgba(255,255,255,.62)` + `backdrop-filter:blur(18px) saturate(140%)` + `1px solid rgba(255,255,255,.85)` + `inset 0 1px 0 rgba(255,255,255,.9)` 折射亮边 + 柔阴影 |
+| **新拟态（受限）** | `--neu` 仅用于三类：**按钮**（`.btn` / `.cat` / `.case-btn`）、**开关**（`.toggle-track`）、**进度环底座**（`.ring-base` + `.ring-base-hl`）。玻璃卡与卡片一律不用 |
+| 橙阶（单色主色） | `#FFEDD5 / #FDBA74 / #F97316 / #EA580C / #C2410C` |
+| 信息蓝 | `#2563EB`，只用于可追溯 / 次要信息（记忆命中、追回准确率、矩阵对角线、GB/T 标签） |
 | 四类语义色（冻结） | 可回收物 `#2563EB`、有害垃圾 `#DC2626`、厨余垃圾 `#16A34A`、其他垃圾 `#6E7A93` |
-| 字号层级 | 12 / 13 / 15 / 17 / 22 / 34 px；权重 400 / 500 / 600 / 700 |
-| 数字 | `font-variant-numeric: tabular-nums`（所有指标、阈值、耗时） |
-| 圆角 | 卡片 20px、chip 999px、按钮 14px |
-| 间距 | 4 / 8 / 12 / 16 / 24 / 32 px |
-| 对比度 | 正文 ≥ 4.5:1；**语义不得只靠阴影或颜色**（每处同时有文字标签） |
+| 语义色文字变体 | 浅底上的**正文**用 `--c-*-ink`（`#1D4ED8 / #B91C1C / #15803D / #4B5565`）以满足 ≥4.5:1；原色只用于**填充块**（大号加粗字，≥3:1）与色点 |
+| 字号层级 | `--fs-12 / 13 / 15 / 17 / 22 / 34` px（正文 15、卡标题 17、指标 22、结论徽章 34） |
+| 权重 | `400 / 500 / 600 / 700` |
+| 数字 | `font-variant-numeric:tabular-nums`（`.mono`，所有指标 / 阈值 / 耗时 / 计数） |
+| 圆角 | 卡片 `20px`、chip `999px`、按钮 `14px`、内层块 `16px` |
+| 间距 | `4 / 8 / 12 / 16 / 24 / 32` px |
+| 动效 | 仅 `transform` / `opacity`；曲线 `cubic-bezier(0.16,1,0.3,1)`（入场）与 `cubic-bezier(0.32,0.72,0,1)`（弹簧）；**无 linear / ease-in-out**；`prefers-reduced-motion` 全局降级 |
+| 字体栈 | `"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,...`（**单一栈，不混排**） |
+| 正文对比度 | ≥ 4.5:1（`--ink` / `--ink-2` / `--ink-3` 均满足；`--ink-4` 只用于装饰性提示） |
 
-## 2. 布局
+---
 
-- ≥1120px：12 列栅格，`gap 16px`；
-- <1120px：各面板占满一行；
-- <760px：单列堆叠，`guide` / `cats` 两列，`stats` 两列。
+## 3. 布局
 
 ```
-顶栏    标题 · 服务状态 pill · 模型卡 chips（run_id / 骨干 / τ_conf / 记忆阈值 / GB/T）
-第一行  ① 上传卡(4)          ② 四分类结果(4)                ③ 六类研究面板(4)
-第二行  ④ 人工审核台(7)                                      ⑤ 统计与混淆矩阵(5)
+顶栏   标题 + 服务状态 pill + 「离线演示模式」开关 + 模型卡 chips（run_id / backbone / T / tau_conf / calibrated）
+第一行  ① 上传(4 列)            ② 识别结果与投放指引(4 列)      ③ 研究面板 · 六类弃权(4 列)
+第二行  ④ 人工审核台(7 列)                                       ⑤ 统计与混淆矩阵(5 列)
 ```
 
-## 3. 面板规格
-
-| 面板 | 内容 | 数据来源 |
+| 断点 | 栅格 | 说明 |
 | --- | --- | --- |
-| ① 上传 | 点击/拖拽、预览、`开始识别`、`清除`；提示"同时调用 /classify 与 /predict" | 本地 |
-| ② 四分类结果 | 大类大徽章（类别色）+ 置信度环（SVG）+ 四张投放引导卡（命中项高亮并展开示例）+ 语义色图例 | `/classify` 的 `prediction/guidance/decision` |
-| ③ 六类研究面板 | 六类 **raw vs cal 双条**（raw 橙、cal 蓝）+ 预测熵 + 弃权阈值 + OOD 熵阈值 + 三态徽章 + 预处理/推理/端到端耗时 | `/predict`（主线模型） |
-| ④ 人工审核台 | 四类按钮（语义色）+ 12 细类下拉 + 审核人 + 备注 + `提交人工确认` + 待审队列卡片（缩略图 + 快捷四类按钮） | `/review`、`/review/queue`、`/review/image/<sha1>` |
-| ⑤ 统计 | 复核触发率 / 记忆命中率 / 人工-模型一致率 + 已记录·已复核·待人工 + 原型库规模 + 4×4 矩阵（行=模型预测，列=人工确认） | `/review/stats` |
+| ≥ 1120px | `repeat(12, minmax(0,1fr))` | 4 / 4 / 4 + 7 / 5 |
+| 760 – 1119px | `repeat(6, minmax(0,1fr))` | `.span4 → span 3`（两栏）；`.span5/.span7 → span 6`（整行），避免单栏全宽把预览图拉得过高 |
+| < 760px | `minmax(0,1fr)` | 单列堆叠；顶栏改为纵向；`cats` 2 列；`stat-row` 2 列；队列项换行 |
 
-## 4. 交互流程
+`minmax(0,1fr)` 而非 `1fr`：否则栅格轨道的最小内容宽度会撑破容器（本项目在窄屏实测过该溢出）。
 
-```
-选图 → [开始识别]
-        ├─ /classify → accept            → ② 展示类别 + 引导；④ 提示"可随时改判"
-        │             → accept_memory    → ② 展示记忆标签 + 相似度来源
-        │             → unknown          → ②「无法识别 · 待人工补充」+ 模型猜测 chip（次要）
-        └─ /predict  → ③ 校准条形 / 熵 / 弃权徽章 / 耗时
-[提交人工确认] → POST /review → 刷新队列与统计 → **自动重放 /classify**（验证记忆立即生效）
-```
+---
 
-- 模型弃权时，审核台提示条高亮（`reviewNote`），并把"是否弃权"作为**文案**而非仅靠颜色表达；
-- `/classify` 或 `/predict` 返回 422/错误时，**另一侧面板仍照常渲染**（互不阻塞），
-  错误以 `#notice` / 徽章文本显式呈现，不静默。
+## 4. 面板规格
 
-## 5. 可访问性与稳健性
+### ① 上传卡（`#cardUpload`）
+点击 / 键盘 / 拖拽三种选择方式；`URL.createObjectURL` 预览；`开始识别`（`POST /classify`）与 `清除`。
+识别中给 `.stage.is-loading` 斜向 shimmer（非转圈 spinner）。演示模式下 `开始识别` 置灰并说明原因。
 
-- 所有图表都带 `aria-label`；矩阵单元格同时有数字（不靠颜色深浅单独表意）；
-- 数字列统一 `tabular-nums`，避免跳动；
-- 队列图片 `loading="lazy"`；空队列有明确文案而不是留白；
-- 无外部请求：断网可用；无 `eval`，用户输入仅作为文本插入（`textContent` / `innerHTML` 仅用于自建模板）。
+### ② 识别结果与投放指引（`#cardResult`）
+- **四分类大徽章**：34px 加粗、语义色填充（`#2563EB/#DC2626/#16A34A/#6E7A93`）+ 英文副标；
+- **置信度环**：内联 SVG，新拟态凹槽底座 + 语义色进度弧（`stroke-dasharray`，0.8s 过渡），环心 22px tabular 数字；
+- **细类**：具体物品名（如 `棕色玻璃瓶`）+ top-3 chips（首项 `is-top` 橙色高亮）；
+- **投放指引**：`guidance.title_zh` + `steps_zh[]` 有序列表 + `bin_color` 色块；
+- **多目标**：`detections.length > 1` 时在预览图上叠加**归一化坐标 SVG 框**（`viewBox="0 0 1000 1000"` + `preserveAspectRatio="none"` + `vector-effect:non-scaling-stroke`），框标签按 `coarse4` 语义色；下方逐项列表（色点 / 中文名 / 英文名 / 类别 / 分数），并显示 `n_items`；开关可隐藏检测框；
+- **未知态（关键）**：主标签**必须**是 `无法识别 · 待人工补充`；模型猜测降级为橙色次要 chip「模型猜测（已降级，仅供参考）」；`fine` 显示「待人工补充细类」而不是臆测；`decision_reason_zh` 以文案给出依据。
 
-## 6. 与主线前端的关系
+### ③ 研究面板 · 六类弃权（`#cardResearch`）
+三态徽章（`accept` 橙 / `accept_memory` 信息蓝 / `unknown` 橙）+ `raw_top1` chip；六类**校准前 / 校准后双条**（raw 橙条、cal 蓝条）；缺 `raw_probs` 时 raw 条画斜纹并标「raw 未提供」（不伪造数值）；预测熵、温度 `T`、`τ_conf`、`τ_ent` 四宫格；预处理 / 前向 / 端到端耗时（ms，tabular）。
 
-- `GET /dashboard`：**M12 Dashboard**（`app/web2/index.html`）；
-- `GET /` 与 `GET /legacy`：仍返回 **M11** 六类研究原型页面（`app/web/index.html`）——
-  为遵守冻结契约 `docs\04 §7.2`（`GET /` 返回 M11 前端）**不改其行为**；
-- 两套前端共用同一后端：M12 用 `/classify`+`/review`+`/classifier_card`，
-  M11 用 `/predict`+`/model_card`；互不影响，可同时打开对照。
+### ④ 人工审核台（`#cardReview`）
+**自动激活**：`decision === unknown` 时整卡进入 `.is-armed`（橙色描边 + 柔光），提示条转为橙色并写明原因；点击 `纠正 / 补充` 也会激活并平滑滚动到位。
+四类大按钮（语义色实心选中态、`role=radio` + `aria-checked`）+ 细类下拉（来自 `/classifier_card` 的 `fine_space`）+ 审核人 + 备注 + `提交人工确认`（`POST /review`）；下方为**待审队列**卡片（缩略图 / 模型标签 / 快捷四类按钮）。
 
-## 7. 演示
+### ⑤ 统计与混淆矩阵（`#cardStats`）
+弃权率 `defer_rate` / 记忆命中率 `memory_hit_rate` / 追回准确率 `recovered_accuracy`（信息蓝）+ 人工确认样本数 `n_confirmed` + **内联 SVG 混淆矩阵**（行 = 模型预测、列 = 人工确认，单色橙深浅 + 信息蓝对角线描边 + 每格数字）+ 四类图例。**深色不单独表意**：每格都有数字。
+
+---
+
+## 5. API 契约 v2 与优雅降级
+
+| 端点 | 用途 | 缺字段时的行为 |
+| --- | --- | --- |
+| `POST /classify`（multipart `image`） | 四分类 + 细类 + 多目标 + 决策 + 记忆 + 指引 + 研究指标 + 耗时 | `adaptClassify()` 逐字段兜底；`coarse4` 缺失则整体判为不可渲染并给出内联错误，不静默 |
+| `POST /review` | `{sha1, coarse4, fine?, reviewer, note?, detections?, decision}` | 提交后自动重放 `/classify` 验证记忆立即生效 |
+| `GET /review/queue?status=pending&limit=50` | 待审队列 | 不可用时队列区显示「不可用（HTTP xxx）」而非空白 |
+| `GET /review/stats` | 闭环统计 | 无 `confusion*` 时矩阵画空网格并标注「已确认 n = 0」 |
+| `GET /classifier_card` | 模型卡 chips / 细类空间 | 失败回退 `/model_card`；再失败则 chips 显示 `–` |
+| `GET /predict` | 六类主线 | **仅在 `research6` 缺失时**补一次，用于填研究面板；失败不影响其余面板 |
+
+**类别 key 规范（Lead 裁决）**：第 4 类 canonical key 为 `residual`（GB/T 19095-2019 官方英文 Residual Waste，与冻结的 `clf4\mapping.py` 一致）。
+`other` 仅作为**输入别名**接受；渲染前用 `COARSE_ALIAS` + `normalizeProbs()` 做 `residual | other` 归一化，概率字典键序按 `{recyclable, hazardous, kitchen, residual}`。`unknown` 只表示决策态，不参与概率字典。
+
+**v1 兼容**：`adaptClassify()` 在缺少 `coarse4` 时回退读取 v1 的 `prediction / decision / memory / timing`，因此新旧后端都能渲染（测试 `test_api_v2_contract_surface` + 运行时探针验证）。
+
+---
+
+## 6. 离线演示模式（`?demo=1`）
+
+| 触发 | 行为 |
+| --- | --- |
+| `?demo=1` | **不发起任何网络请求**（`init()` 提前返回），全部面板由内置样例渲染 |
+| `?demo=1&case=accept\|memory\|multi\|unknown` | 直接进入指定样例 |
+| 后端不可达（`/healthz` 失败） | 自动降级为演示数据，状态 pill 转蓝标「离线演示（未连后端）」，横幅说明非真实数据 |
+| 手动开关 | 顶栏「离线演示模式」开关；关闭即回到真实后端 |
+
+四个样例覆盖全部状态：`accept`（高置信单目标）、`memory`（`accept_memory` + cos 0.973）、`multi`（`n_items=3` + 三个归一化框）、`unknown`（弃权，主标签 `无法识别 · 待人工补充` + 审核台自动激活）。
+演示横幅内置样例切换按钮，可**在没有后端的情况下评审全部五面板与全部状态**。
+
+---
+
+## 7. 可访问性与稳健性
+
+- 图表均带 `aria-label`；`role=status` 用于状态 / 提示；四类按钮为 `role=radio` + `aria-checked`；
+- 所有用户可见文本经 `esc()` 转义；无 `eval` / `new Function` / `document.write`；
+- 颜色永不单独承载语义：弃权态同时有文字「弃权 unknown / 无法识别 · 待人工补充」，矩阵每格有数字，检测框每项有色点 + 名称 + 分数；
+- 队列图片 `loading="lazy"`；空队列、空统计、接口不可用均有明确文案；
+- 键盘可达：上传区 `tabindex` + Enter/Space，`:focus-visible` 统一橙色描边；
+- **低动效 / 静态快照**：`prefers-reduced-motion` 自动降级；`?motion=0` 显式关闭全部动画与过渡（`html.no-motion *{animation:none!important}`），用于 headless 截图、投屏与录屏；
+- 网络层带 `AbortController` 超时（健康检查 3.5s、识别 25s、审核 15s），失败有内联错误提示。
+
+---
+
+## 8. 验收与自检
 
 ```powershell
-# 演示配置（指向冒烟权重；精度无数值意义，仅验证链路）
-& C:\Users\13399\anaconda3\envs\wood\python.exe -m app.serve --config configs/app_demo_clf4.yaml --port 5071
-# 浏览器打开 http://127.0.0.1:5071/
+# 静态验收（零 CDN / token / id / 演示模式 / 契约字段 / JS 语法）
+& D:\wood\_venv\gpu\Scripts\python.exe -m pytest tests/app4 -q
+
+# 离线视觉审阅（无需后端；?demo=1 不发起网络请求）
+# 注意：截图请带 &motion=0 —— 状态点的无限呼吸动画会让 headless Chrome 的
+# --virtual-time-budget 提前到期，入场动画停在半途，截出「下半页发灰」的假象。
+powershell -NoProfile -File D:\wood\tools\shot_dashboard.ps1 -Url "file:///D:/wood/app/web2/index.html?demo=1&motion=0" -Out D:\wood\.tmp\shots\demo.png
+powershell -NoProfile -File D:\wood\tools\shot_dashboard.ps1 -Url "file:///D:/wood/app/web2/index.html?demo=1&case=unknown&motion=0" -Out D:\wood\.tmp\shots\unknown.png
+
+# 真实后端（GET /dashboard 行为不变，docs\04 §7.2 冻结契约）
+& D:\wood\_venv\gpu\Scripts\python.exe -m app.serve --config configs\app_demo_clf4.yaml --port 5071
+# 浏览器打开 http://127.0.0.1:5071/dashboard
 ```
 
-真实训练完成后把 `configs/app.yaml` 的 `classifier4.run_id` / `calibrated` 回填即可上线同一界面。
+---
+
+## 9. 与主线前端的关系（未变）
+
+- `GET /dashboard` → **本页 v2**（`app\web2\index.html`）；
+- `GET /` 与 `GET /legacy` → 仍返回 **M11** 六类研究原型页（`app\web\index.html`），遵守冻结契约 `docs\04 §7.2`；
+- 两套前端共用同一后端：M12 用 `/classify` + `/review` + `/classifier_card`，M11 用 `/predict` + `/model_card`，互不影响。
+
+---
+
+## 10. v1 → v2 变更摘要
+
+| 项 | v1 | v2 |
+| --- | --- | --- |
+| 数据契约 | 单层 `prediction/decision` | `coarse4 / fine / detections / research6 / timing_ms`（同时兼容 v1） |
+| 结果卡 | 四张引导卡平铺 | 大徽章 + 置信度环 + **细类 top-3** + 单条投放指引 |
+| 多目标 | 无 | **归一化 SVG 检测框** + 逐项列表 + `n_items` |
+| 研究面板 | 六类单条 | **校准前后双条** + 熵 / T / τ_conf / τ_ent + 三态徽章 |
+| 统计 | 复核触发 / 一致率 | **弃权率 / 记忆命中率 / 追回准确率** + 确认数 + 混淆矩阵 |
+| 审核台 | 手动 | `unknown` **自动激活** + 激活态视觉 + 纠正入口 |
+| 离线 | 需后端 | **`?demo=1` + 后端不可达自动降级** |
+| 窄屏 | 单列 | **760–1119px 两栏**，<760px 单列；`minmax(0,1fr)` 防溢出 |

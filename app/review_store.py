@@ -27,9 +27,19 @@ from pathlib import Path
 
 import numpy as np
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"          # 1.1.0：新增 detections / human_decision 列（幂等迁移）
 DEFAULT_REVIEW_DIR = "artifacts/review"
 EMBED_DTYPE = np.float16
+
+# 契约 v2 的导出/统计口径（写进 stats.definitions，避免口径漂移）
+DEFINITIONS = {
+    "defer_rate": "触发模型弃权的记录 / 全部记录（decision ∈ {accept_memory, unknown}）。",
+    "memory_hit_rate": "记忆命中（accept_memory）/ 触发弃权。",
+    "recovered_accuracy": "已确认弃权样本中，原型记忆命中且结论与人工一致的比例"
+                          "（记忆自动恢复的准确率；无已确认弃权样本时为 null）。",
+    "by_coarse4": "{recyclable,hazardous,kitchen,residual} 各自：model=模型预测数，human=人工确认数。",
+    "by_fine": "12 细类各自：model=模型细类预测数，human=人工确认数（0 填充）。",
+}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -49,6 +59,8 @@ CREATE TABLE IF NOT EXISTS review_records (
     memory_cos REAL,
     human_category INTEGER,
     human_fine TEXT,
+    human_decision TEXT,
+    detections TEXT,
     note TEXT,
     reviewer TEXT,
     status TEXT NOT NULL DEFAULT 'pending',
@@ -79,6 +91,35 @@ def sha1_16(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()[:16]
 
 
+def _code_of(category_id) -> str | None:
+    """内部索引 0..3 -> 契约 v2 的大类 code（不依赖 taxonomy4 也可用）。"""
+    if category_id is None:
+        return None
+    try:
+        from app.taxonomy4 import coarse4_code
+        return coarse4_code(int(category_id))
+    except Exception:                                               # noqa: BLE001
+        keys = ("recyclable", "hazardous", "kitchen", "residual")
+        i = int(category_id)
+        return keys[i] if 0 <= i < 4 else None
+
+
+def _fine_of(value) -> str | None:
+    """历史 predicted_fine 兼容：数字索引 -> 细类 code；已是字符串则原样返回。"""
+    if value is None:
+        return None
+    s = str(value)
+    if s.isdigit():
+        try:
+            from app.taxonomy4 import fine_codes
+            codes = fine_codes()
+            i = int(s)
+            return codes[i] if 0 <= i < len(codes) else s
+        except Exception:                                           # noqa: BLE001
+            return s
+    return s
+
+
 class ReviewStoreError(RuntimeError):
     """落库或查询失败（HTTP 500 由上层转 internal_error）。"""
 
@@ -107,14 +148,24 @@ class ReviewStore:
         conn.execute("PRAGMA synchronous=NORMAL")
         return conn
 
+    _MIGRATIONS = (("human_decision", "TEXT"), ("detections", "TEXT"))
+
     def _init_db(self) -> None:
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            self._migrate(conn)
             row = conn.execute("SELECT version FROM schema_version ORDER BY applied_at DESC LIMIT 1"
                                ).fetchone()
             if row is None or row["version"] != SCHEMA_VERSION:
                 conn.execute("INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
                              (SCHEMA_VERSION, _now()))
+
+    def _migrate(self, conn: sqlite3.Connection) -> None:
+        """旧库幂等升级：缺列则 ADD COLUMN（SQLite 不支持 IF NOT EXISTS，先查 pragma）。"""
+        have = {r["name"] for r in conn.execute("PRAGMA table_info(review_records)")}
+        for name, decl in self._MIGRATIONS:
+            if name not in have:
+                conn.execute("ALTER TABLE review_records ADD COLUMN " + name + " " + decl)
 
     # ---------------- 图片 ----------------
     def save_image(self, sha1: str, data: bytes, ext: str = "jpg") -> Path:
@@ -170,46 +221,135 @@ class ReviewStore:
             (sha1, int(arr.shape[0]), "float16", arr.tobytes(), run_id, _now()))
 
     def submit_review(self, sha1: str, human_category: int, human_fine: str | None = None,
-                      note: str | None = None, reviewer: str | None = None) -> dict:
-        """人工确认落库（幂等：同一 sha1 覆盖为最新结论）。返回 {action, record}。"""
+                      note: str | None = None, reviewer: str | None = None,
+                      detections=None, decision: str | None = None) -> dict:
+        """人工确认落库（幂等：同一 sha1 覆盖为最新结论）。
+
+        返回契约 v2 字段：{action, sha1, status, record_id, created, prototypes_rebuilt,
+        n_prototypes}。created=False 表示同一 sha1 的**更新**（而非新建），record_id 即 sha1
+        （review_records 的主键，稳定且可回查）。
+        """
         if not (0 <= int(human_category) <= 3):
             raise ReviewStoreError(f"human_category 必须是 0..3，得到 {human_category!r}")
+        det_json = None
+        if detections is not None:
+            try:
+                det_json = json.dumps(detections, ensure_ascii=False)
+            except Exception as exc:                                # noqa: BLE001
+                raise ReviewStoreError(f"detections 无法序列化：{exc}") from exc
         with self._lock, self._connect() as conn:
             row = conn.execute("SELECT sha1, status FROM review_records WHERE sha1=?",
                                (sha1,)).fetchone()
             if row is None:
                 conn.execute(
-                    "INSERT INTO review_records (sha1, decision, human_category, human_fine, note,"
-                    " reviewer, status, schema_version, created_at, updated_at)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    (sha1, "unknown", int(human_category), human_fine, note, reviewer,
-                     "reviewed", SCHEMA_VERSION, _now(), _now()))
+                    "INSERT INTO review_records (sha1, decision, human_category, human_fine,"
+                    " human_decision, detections, note, reviewer, status, schema_version,"
+                    " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (sha1, "unknown", int(human_category), human_fine, decision, det_json, note,
+                     reviewer, "reviewed", SCHEMA_VERSION, _now(), _now()))
                 action = "inserted"
             else:
                 conn.execute(
-                    "UPDATE review_records SET human_category=?, human_fine=?, note=?, reviewer=?,"
+                    "UPDATE review_records SET human_category=?, human_fine=?, human_decision=?,"
+                    " detections=COALESCE(?, detections), note=?, reviewer=?,"
                     " status='reviewed', updated_at=? WHERE sha1=?",
-                    (int(human_category), human_fine, note, reviewer, _now(), sha1))
+                    (int(human_category), human_fine, decision, det_json, note, reviewer,
+                     _now(), sha1))
                 action = "updated"
-        self.rebuild_prototypes()
-        return {"action": action, "sha1": sha1, "status": "reviewed"}
+        proto = self.rebuild_prototypes()
+        return {"action": action, "sha1": sha1, "status": "reviewed", "record_id": sha1,
+                "created": action == "inserted", "prototypes_rebuilt": True,
+                "n_prototypes": int(proto.get("n_prototypes", 0))}
 
     def get(self, sha1: str) -> dict | None:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM review_records WHERE sha1=?", (sha1,)).fetchone()
         return dict(row) if row else None
 
+    @staticmethod
+    def normalize_status(status: str | None) -> str | None:
+        """契约 v2 用 confirmed，历史接口用 reviewed（同义）。"""
+        if status in (None, ""):
+            return None
+        s = str(status).strip().lower()
+        if s == "confirmed":
+            return "reviewed"
+        if s == "pending":
+            return "pending"
+        if s in ("reviewed", "all"):
+            return None if s == "all" else "reviewed"
+        raise ReviewStoreError(f"status 必须是 pending|confirmed|reviewed|all，得到 {status!r}")
+
     def queue(self, status: str | None = None, limit: int = 50) -> list:
         sql = "SELECT * FROM review_records"
         args: list = []
-        if status:
+        st = self.normalize_status(status)
+        if st:
             sql += " WHERE status=?"
-            args.append(status)
+            args.append(st)
         sql += " ORDER BY updated_at DESC LIMIT ?"
         args.append(int(limit))
         with self._connect() as conn:
             rows = conn.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
+
+    def queue_total(self, status: str | None = None) -> int:
+        st = self.normalize_status(status)
+        sql = "SELECT COUNT(*) c FROM review_records"
+        args: list = []
+        if st:
+            sql += " WHERE status=?"
+            args.append(st)
+        with self._connect() as conn:
+            return int(conn.execute(sql, args).fetchone()["c"])
+
+    # ---------------- 纠正回流导出（再训练输入） ----------------
+    def export_records(self, status: str = "reviewed") -> list:
+        """已确认纠正记录（契约 v2 的 /review/export 数据源）。"""
+        out = []
+        for r in self.queue(status=status, limit=10 ** 9):
+            if r.get("human_category") is None:
+                continue
+            dets = None
+            if r.get("detections"):
+                try:
+                    dets = json.loads(r["detections"])
+                except Exception:                                   # noqa: BLE001
+                    dets = None
+            path = self.image_path(r["sha1"])
+            model_code = (_code_of(r.get("predicted_category"))
+                          if r.get("predicted_category") is not None else None)
+            human_code = _code_of(r["human_category"])
+            out.append({
+                "sha1": r["sha1"],
+                "image": (str(path) if path else None),
+                "image_exists": bool(path and path.is_file()),
+                "human_coarse4": human_code,
+                "human_coarse4_id": int(r["human_category"]),
+                "human_fine": r.get("human_fine"),
+                "human_decision": r.get("human_decision"),
+                "reviewer": r.get("reviewer"),
+                "note": r.get("note"),
+                "model": {"coarse4": model_code,
+                          "coarse4_id": r.get("predicted_category"),
+                          "fine": r.get("predicted_fine"),
+                          "conf4": r.get("conf4"), "entropy4": r.get("entropy4"),
+                          "decision": r.get("decision"),
+                          "run_id": r.get("model_run_id")},
+                "memory": {"hit": r.get("decision") == "accept_memory",
+                           "category": r.get("memory_category"), "cos": r.get("memory_cos")},
+                "detections": dets,
+                "corrected": bool(r.get("predicted_category") is not None
+                                  and r["predicted_category"] != r["human_category"]),
+                "created_at": r.get("created_at"), "updated_at": r.get("updated_at"),
+                "schema_version": r.get("schema_version"),
+            })
+        return out
+
+    def export_jsonl(self, status: str = "reviewed") -> str:
+        """JSONL（每行一条，UTF-8，末尾换行）；空集合返回 ""。"""
+        lines = [json.dumps(rec, ensure_ascii=False) for rec in self.export_records(status)]
+        return ("\n".join(lines) + "\n") if lines else ""
 
     # ---------------- 原型记忆 ----------------
     def reviewed_embeddings(self) -> tuple:
@@ -322,12 +462,55 @@ class ReviewStore:
                 "SELECT COUNT(*) n, SUM(CASE WHEN memory_category = human_category THEN 1 ELSE 0 END)"
                 " ok FROM review_records WHERE status='reviewed' AND memory_category IS NOT NULL"
                 " AND human_category IS NOT NULL").fetchone()
+            def_ok = conn.execute(
+                "SELECT COUNT(*) n FROM review_records WHERE status='reviewed'"
+                " AND decision='accept_memory' AND memory_category IS NOT NULL"
+                " AND human_category IS NOT NULL AND memory_category = human_category").fetchone()
+            def_conf = conn.execute(
+                "SELECT COUNT(*) n FROM review_records WHERE status='reviewed'"
+                " AND decision IN ('accept_memory','unknown')").fetchone()
+            fine_human = conn.execute(
+                "SELECT human_fine f, COUNT(*) n FROM review_records"
+                " WHERE human_fine IS NOT NULL AND human_fine != '' GROUP BY human_fine").fetchall()
+            fine_model = conn.execute(
+                "SELECT predicted_fine f, COUNT(*) n FROM review_records"
+                " WHERE predicted_fine IS NOT NULL GROUP BY predicted_fine").fetchall()
         n_reviewed_with_pred = correct_after + wrong
         n_mem_checked = int(mem["n"] or 0)
         n_mem_ok = int(mem["ok"] or 0)
         conf = [[0] * 4 for _ in range(4)]
         for r in pairs:
             conf[int(r["p"])][int(r["h"])] += int(r["n"])
+        try:
+            from app.taxonomy4 import COARSE4_CODES, fine_codes
+            coarse_codes = list(COARSE4_CODES)
+            all_fine = list(fine_codes())
+        except Exception:                                           # noqa: BLE001
+            coarse_codes = ["recyclable", "hazardous", "kitchen", "other"]
+            all_fine = []
+        by_coarse4: dict = {}
+        pred_counts = {int(r["c"]): int(r["n"]) for r in by_pred}
+        human_counts = {int(r["c"]): int(r["n"]) for r in by_cat}
+        for i, code in enumerate(coarse_codes):
+            by_coarse4[code] = {"model": int(pred_counts.get(i, 0)),
+                                "human": int(human_counts.get(i, 0))}
+        human_fine_counts: dict = {}
+        for r in fine_human:
+            human_fine_counts[str(r["f"])] = int(r["n"])
+        model_fine_counts: dict = {}
+        for r in fine_model:
+            key = _fine_of(r["f"])
+            if key is not None:
+                model_fine_counts[key] = model_fine_counts.get(key, 0) + int(r["n"])
+        by_fine = {}
+        for code in all_fine:
+            by_fine[code] = {"model": int(model_fine_counts.get(code, 0)),
+                             "human": int(human_fine_counts.get(code, 0))}
+        for key, n in sorted(human_fine_counts.items()):
+            by_fine.setdefault(key, {"model": int(model_fine_counts.get(key, 0)), "human": 0})
+            by_fine[key]["human"] = int(n)
+        n_def_conf = int(def_conf["n"] or 0)
+        n_def_ok = int(def_ok["n"] or 0)
         return {
             "schema_version": SCHEMA_VERSION,
             "n_records": int(total), "n_pending": int(pending), "n_reviewed": int(reviewed),
@@ -350,7 +533,19 @@ class ReviewStore:
             "model_prediction_distribution": {str(r["c"]): int(r["n"]) for r in by_pred},
             # 行 = 模型预测，列 = 人工确认（人工审核后的真实情况），仅统计已复核记录
             "confusion_predicted_by_human": conf,
+            # 契约 v2 别名（UI 面板 5 直接读 confusion；行=模型预测，列=人工确认）
+            "confusion": conf,
+            "confusion_labels": ["recyclable", "hazardous", "kitchen", "residual"],
             "n_prototypes": int(self._load_prototypes()["emb"].shape[0]),
+            # ---- 契约 v2 命名（与上面的历史字段同源，只是换个名字，公式一致） ----
+            "n_total": int(total),
+            "n_confirmed": int(reviewed),
+            "defer_rate": round(deferred / total, 6) if total else None,
+            "recovered_accuracy": (round(n_def_ok / n_def_conf, 6) if n_def_conf else None),
+            "n_deferred_confirmed": n_def_conf,
+            "by_coarse4": by_coarse4,
+            "by_fine": by_fine,
+            "definitions": dict(DEFINITIONS),
             "note": "review_trigger_rate = 触发模型弃权的记录 / 全部记录；memory_hit_rate ="
                     " 记忆命中（accept_memory）/ 触发弃权；human_agreement_rate = 人工确认后"
                     "与模型预测一致的比例（越低说明越需要人）；correction_rate = 1 - 上者；"

@@ -27,9 +27,14 @@ import numpy as np
 
 from analysis.lib.probs import predictive_entropy, to_probs
 from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH, GUIDANCE
+from app import taxonomy4
+from app.detect4 import Detector4
+from app.fine4 import FineHead
 
-SCHEMA4_VERSION = "1.0.0"
+SCHEMA4_VERSION = "1.0.0"          # /review 等历史字段沿用的版本串
+SCHEMA4_CONTRACT_VERSION = 2       # 契约 v2（/classify 的 schema_version）
 UNKNOWN_LABEL = "无法识别 · 待人工补充"
+UNKNOWN_LABEL_ZH = "无法识别"
 DEFAULT_TAU_CONF = 0.60
 DEFAULT_TAU_ENTROPY = 1.20
 DEFAULT_MEMORY_ACCEPT = 0.90
@@ -45,12 +50,29 @@ class Classify4Error(RuntimeError):
 
 
 def guidance_for(cid: int | None) -> dict | None:
+    """历史字段（category/category_zh/tip/examples）+ 契约 v2 的 title_zh/steps_zh/bin_color。"""
     if cid is None:
         return None
     key = CATEGORY_KEYS[int(cid)]
     g = GUIDANCE[key]
-    return {"category": key, "category_zh": CATEGORY_ZH[key],
-            "tip": g["tip"], "examples": list(g["examples"])}
+    code = taxonomy4.coarse4_code(int(cid))
+    payload = {"category": key, "category_zh": CATEGORY_ZH[key],
+               "tip": g["tip"], "examples": list(g["examples"])}
+    v2 = taxonomy4.guidance4(code)
+    if v2:
+        payload.update({"title_zh": v2["title_zh"], "steps_zh": v2["steps_zh"],
+                        "bin_color": v2["bin_color"], "code": code,
+                        "label_zh": v2["label_zh"], "label_en": v2["label_en"]})
+    return payload
+
+
+def decision_reason_zh(state: str, conf: float, memory: dict | None, tau_conf: float) -> str:
+    if state == "accept":
+        return "置信度 %.2f 不低于阈值 %.2f 且不确定性正常，可直接投放。" % (conf, tau_conf)
+    if state == "accept_memory":
+        cos = float((memory or {}).get("cos") or 0.0)
+        return "模型置信度不足，但原型记忆命中人工确认样本（cos=%.3f），采用人工结论。" % cos
+    return "模型置信度不足且原型记忆未命中，已转人工复核（待人工补充类别）。"
 
 
 class Classifier4Service:
@@ -67,6 +89,24 @@ class Classifier4Service:
             "memory_accept_cos": float(cfg.get("memory_accept_cos", DEFAULT_MEMORY_ACCEPT)),
             "memory_hint_cos": float(cfg.get("memory_hint_cos", DEFAULT_MEMORY_HINT)),
             "calibrated": bool(cfg.get("calibrated", False)),
+            # ---- 契约 v2：细类头与检测器（缺失即降级，绝不阻断主链路） ----
+            "fine_enabled": bool(cfg.get("fine_enabled", True)),
+            "fine_onnx_path": str(cfg.get("fine_onnx_path") or ""),
+            "fine_run_id": str(cfg.get("fine_run_id") or ""),
+            "fine_fallback_run": str(cfg.get("fine_fallback_run") or ""),
+            "fine_topk": int(cfg.get("fine_topk") or 3),
+            "fine_models_dir": str(cfg.get("fine_models_dir") or "artifacts/clf4/models"),
+            "fine_runs_dir": str(cfg.get("fine_runs_dir") or "artifacts/clf4/runs"),
+            "detector_enabled": bool(cfg.get("detector_enabled", True)),
+            # D-13 方案 1：PyTorch checkpoint（tools/eval_detect4 同款），不走 ONNX/YOLO
+            "detector_checkpoint_path": str(
+                cfg.get("detector_checkpoint_path")
+                or "artifacts/clf4/models/detect4_taco.pt"),
+            "detector_image_size": int(cfg.get("detector_image_size") or 320),
+            "detector_device": str(cfg.get("detector_device") or "cpu"),
+            "detector_conf": float(cfg.get("detector_conf", 0.25)),
+            "detector_iou": float(cfg.get("detector_iou", 0.5)),
+            "detector_max_items": int(cfg.get("detector_max_items") or 20),
         }
         self.store = store
         self._preprocess = preprocess_fn
@@ -77,6 +117,9 @@ class Classifier4Service:
         self.emb_name = None
         self.load_error = None
         self._load()
+        # 细类头与检测器：构造自身不抛错（内部全部 try/except），失败只降级
+        self.fine = FineHead(self.cfg)
+        self.detector = Detector4(self.cfg)
 
     # ---------------- 装载 ----------------
     def _load(self) -> None:
@@ -170,6 +213,38 @@ class Classifier4Service:
             self.store.save_image(sha1, image_bytes)
         except Exception:                                          # noqa: BLE001
             pass
+
+        # ---- 契约 v2：细类头（缺失 -> fine=None，不报错） ----
+        fine_payload = None
+        try:
+            if self.fine.loaded:
+                fx = x
+                if self.fine.image_size != self.cfg["image_size"]:
+                    fx = self._preprocess(img, self.fine.image_size)
+                mem_fine = (memory or {}).get("fine")
+                if state == "accept_memory" and mem_fine:
+                    fine_payload = self.fine.payload(
+                        fx, self.fine.image_size, override_code=mem_fine,
+                        override_conf=float((memory or {}).get("cos") or 0.0))
+                else:
+                    fine_payload = self.fine.payload(fx, self.fine.image_size)
+        except Exception:                                          # noqa: BLE001
+            fine_payload = None
+        t3 = time.perf_counter()
+
+        # ---- 契约 v2：多目标检测（无权重 -> 全图单框回退，n_items=1） ----
+        sel_code = taxonomy4.coarse4_code(category_id)
+        sel_info = (taxonomy4.coarse4_info(sel_code) if sel_code
+                    else {"code": "unknown", "label_zh": UNKNOWN_LABEL_ZH, "label_en": "Unknown"})
+        try:
+            detect_payload = self.detector.detect(
+                img, coarse_code=sel_info["code"], label_zh=sel_info["label_zh"],
+                label_en=sel_info["label_en"], score=conf)
+        except Exception as exc:                                    # noqa: BLE001
+            detect_payload = {"detections": [], "n_items": 0, "backend": "error",
+                              "note": type(exc).__name__ + ": " + str(exc)}
+        t4 = time.perf_counter()
+
         action = self.store.record_classification(
             sha1, decision=state, embedding=emb[0], predicted_category=pred,
             conf4=round(conf, 6), entropy4=round(entropy, 6), topk=topk,
@@ -178,11 +253,75 @@ class Classifier4Service:
             model_run_id=self.cfg["run_id"] or None)
 
         total_ms = (time.perf_counter() - t0) * 1000.0
+        coarse4 = {
+            "code": sel_info["code"],
+            "label_zh": sel_info["label_zh"],
+            "label_en": sel_info["label_en"],
+            "conf": (round(float(memory["cos"]), 6)
+                     if (state == "accept_memory" and memory is not None) else round(conf, 6)),
+            "probs": taxonomy4.coarse4_probs(probs),
+        }
+        mem_label = None
+        if memory is not None:
+            mem_label = taxonomy4.coarse4_info(
+                taxonomy4.coarse4_code(int(memory["category"])))["label_zh"]
+        fallback_reasons = []
+        if not self.detector.loaded:
+            fallback_reasons.append("detector_unavailable:full_image_fallback")
+        if not self.fine.loaded:
+            fallback_reasons.append("fine_head_unavailable")
+        if not self.cfg["calibrated"]:
+            fallback_reasons.append("classifier_not_calibrated")
+        fallback_detail = {
+            "detector": detect_payload.get("backend"),
+            "detector_loaded": bool(self.detector.loaded),
+            "detector_error": self.detector.load_error,
+            "fine_head_loaded": bool(self.fine.loaded),
+            "fine_head_backend": self.fine.backend,
+            "fine_head_error": self.fine.load_error,
+            "calibrated": self.cfg["calibrated"],
+            "reasons": fallback_reasons,
+            "note": "fallback=True 表示未走完整 v2 链路（检测/细类权重缺失）；"
+                    "检测回退为覆盖全图的单框并直接采用四分类结论。",
+        }
         return {
-            "schema_version": SCHEMA4_VERSION,
+            # ---- 契约 v2 ----
+            "schema_version": SCHEMA4_CONTRACT_VERSION,
+            "image_sha1": sha1,
+            "fallback": bool(not self.detector.loaded or not self.fine.loaded),
+            "fallback_detail": fallback_detail,
+            "coarse4": coarse4,
+            "fine": fine_payload,
+            "detections": detect_payload.get("detections") or [],
+            "n_items": int(detect_payload.get("n_items") or 0),
+            "detection_backend": detect_payload.get("backend"),
+            "detection_note": detect_payload.get("note"),
+            "decision": {"state": state, "reason": reason, "needs_review": state == "unknown",
+                         "assert_note": assert_note, "code": state,
+                         "label": (CATEGORY_ZH[CATEGORY_KEYS[category_id]]
+                                   if category_id is not None else UNKNOWN_LABEL)},
+            "decision_reason_zh": decision_reason_zh(state, conf, memory,
+                                                     self.cfg["tau_conf"]),
+            "memory": {"hit": memory_hit,
+                       "cos": (round(float(memory["cos"]), 6) if memory is not None else None),
+                       "label_zh": mem_label,
+                       "source": (memory or {}).get("sha1"),
+                       "fine": (memory or {}).get("fine"),
+                       "n_prototypes": int((memory or {}).get("n_prototypes", 0)),
+                       "source_sha1": (memory or {}).get("sha1")},
+            "guidance": guidance_for(category_id),
+            "research6": None,          # 由 app.serve 注入六类研究线结果（本模块不依赖 M10）
+            "timing_ms": {"preprocess": round((t1 - t0) * 1000.0, 3),
+                          "forward": round((t4 - t1) * 1000.0, 3),
+                          "fine": round((t3 - t2) * 1000.0, 3),
+                          "detect": round((t4 - t3) * 1000.0, 3),
+                          "total": round((time.perf_counter() - t0) * 1000.0, 3)},
+            # ---- 历史字段（冻结，向后兼容） ----
             "sha1": sha1,
             "model": {"backbone": self.cfg["backbone"], "run_id": self.cfg["run_id"],
                       "image_size": self.cfg["image_size"], "n_classes": 4,
+                      "calibrated": self.cfg["calibrated"],
+                      "tau_conf": self.cfg["tau_conf"], "tau_ent": self.cfg["tau_entropy"],
                       "thresholds": {"tau_conf": self.cfg["tau_conf"],
                                      "tau_entropy": self.cfg["tau_entropy"],
                                      "memory_accept_cos": self.cfg["memory_accept_cos"],
@@ -200,16 +339,7 @@ class Classifier4Service:
                                 "category_zh": CATEGORY_ZH[CATEGORY_KEYS[pred]],
                                 "prob": round(conf, 6)},
             },
-            "decision": {"state": state, "reason": reason, "needs_review": state == "unknown",
-                         "assert_note": assert_note,
-                         "label": (CATEGORY_ZH[CATEGORY_KEYS[category_id]]
-                                   if category_id is not None else UNKNOWN_LABEL)},
-            "memory": {"hit": memory_hit, "cos": (round(float(memory["cos"]), 6)
-                                                  if memory is not None else None),
-                       "n_prototypes": int((memory or {}).get("n_prototypes", 0)),
-                       "source_sha1": (memory or {}).get("sha1")},
             "hint": hint,
-            "guidance": guidance_for(category_id),
             "review": {"sha1": sha1, "status": "pending",
                        "image_url": f"/review/image/{sha1}", "action": action},
             "timing": {"preprocess_ms": round((t1 - t0) * 1000.0, 3),
@@ -232,4 +362,43 @@ class Classifier4Service:
             card["review_stats"] = self.store.stats()
         except Exception as exc:                                    # noqa: BLE001
             card["review_stats"] = {"error": f"{type(exc).__name__}: {exc}"}
+
+        # ---- 契约 v2 顶层字段（additive；历史字段全部保留） ----
+        card["contract_schema_version"] = SCHEMA4_CONTRACT_VERSION
+        card["calibrated"] = bool(self.cfg["calibrated"])
+        card["gbt_standard"] = taxonomy4.GB_T_STANDARD
+        card["gbt_standard_detail"] = {
+            "code": taxonomy4.GB_T_STANDARD, "name": "生活垃圾分类标志",
+            "categories": [{"key": c, "label_zh": taxonomy4.COARSE4_ZH[c],
+                            "label_en": taxonomy4.COARSE4_EN[c],
+                            "color": taxonomy4.COARSE4_COLORS[c]}
+                           for c in taxonomy4.COARSE4_CODES],
+            "note": "第 4 类 canonical key = residual（Lead 裁决，与 clf4.mapping 一致）；"
+                    "other 仅作为输入别名。",
+        }
+        card["fine_space"] = taxonomy4.fine_space()
+        card["coarse4_map"] = {row["code"]: row["coarse4"] for row in card["fine_space"]}
+        card["coverage_gaps"] = taxonomy4.coverage_gaps()
+        card["fine_head"] = self.fine.status()
+        card["detector"] = {"loaded": bool(self.detector.loaded),
+                            "backend": self.detector.backend,
+                            "checkpoint": self.detector.checkpoint,
+                            "load_error": self.detector.load_error,
+                            "classes": list(self.detector.classes),
+                            "image_size": self.detector.image_size,
+                            "config_image_size": self.detector.config_image_size,
+                            "score_threshold": self.detector.conf_thr,
+                            "max_items": self.detector.max_items,
+                            "note": "D-13 方案 1：torchvision FasterRCNN-TACO checkpoint；"
+                                    "权重缺失（含只有 _smoke）时 backend=full_image_fallback。"}
+        card["taxonomy_source"] = taxonomy4.source()
+        if self.fine.loaded:
+            card["fine_head_meta"] = self.fine.load_meta()
+        card["known_limitations"] = list(card.get("known_limitations") or []) + [
+            "多目标检测权重缺失时，detections 退化为覆盖全图的单框（n_items=1），"
+            "不构成真实的多目标检测能力（见 detector 字段与 fallback_detail）。",
+            "细类（12 类）为附录实验；权重缺失时 fine=null，接口不报错、页面自动隐藏细类。",
+            "第 4 类 canonical key 为 residual（其他垃圾）；other 仅为输入别名。",
+            "recovered_accuracy 口径见 /review/stats 的 definitions（记忆自动恢复准确率）。",
+        ]
         return card

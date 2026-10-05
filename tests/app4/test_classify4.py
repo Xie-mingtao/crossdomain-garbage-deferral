@@ -77,7 +77,8 @@ def service(c4_cfg):
 def test_service_loads_and_classifies(service):
     assert service.loaded, service.load_error
     out = service.classify(_jpg((200, 60, 60)))
-    assert out["schema_version"] == "1.0.0"
+    assert out["schema_version"] == 2          # 契约 v2（additive；历史字段见 test_classify4_v2）
+    assert out["image_sha1"] == out["sha1"]
     assert out["prediction"]["confidence"] > 0
     assert len(out["prediction"]["topk"]) == 4
     assert out["decision"]["state"] in ("accept", "unknown", "accept_memory")
@@ -170,7 +171,7 @@ def test_route_classify_and_review_closed_loop(client):
                     content_type="multipart/form-data")
     assert r.status_code == 200
     body = r.get_json()
-    assert body["schema_version"] == "1.0.0" and "request_id" in body
+    assert body["schema_version"] == 2 and "request_id" in body
     sha1 = body["sha1"]
     r2 = client.get(f"/review/image/{sha1}")
     assert r2.status_code == 200 and r2.mimetype == "image/jpeg"

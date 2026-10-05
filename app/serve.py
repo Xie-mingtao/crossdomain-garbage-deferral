@@ -58,7 +58,9 @@ from analysis.lib.config import code_commit, project_path
 from analysis.lib.probs import predictive_entropy, to_probs
 from analysis.lib.runlog import RunLogger
 from analysis.validate_artifact import CLASS_NAMES
-from app.classify4 import SCHEMA4_VERSION, Classifier4NotLoaded, Classifier4Service
+from app.classify4 import (SCHEMA4_CONTRACT_VERSION, SCHEMA4_VERSION, Classifier4NotLoaded,
+                            Classifier4Service)
+from app import taxonomy4
 from app.review_store import ReviewStore, ReviewStoreError
 
 SCHEMA_VERSION = "1.0.0"
@@ -162,14 +164,53 @@ def load_app_config(path: str | Path) -> dict:
         "memory_hint_cos": float(c4.get("memory_hint_cos", 0.95)),
         "calibrated": bool(c4.get("calibrated", False)),
         "review_dir": str(c4.get("review_dir") or "artifacts/review"),
+        # ---- 契约 v2（细类附录头 / 多目标检测，缺省即降级，全部可选） ----
+        "fine_enabled": bool(c4.get("fine_enabled", True)),
+        "fine_onnx_path": str(c4.get("fine_onnx_path") or ""),
+        "fine_run_id": str(c4.get("fine_run_id") or ""),
+        "fine_fallback_run": str(c4.get("fine_fallback_run") or ""),
+        "fine_topk": int(c4.get("fine_topk") or 3),
+        "fine_models_dir": str(c4.get("fine_models_dir") or "artifacts/clf4/models"),
+        "fine_runs_dir": str(c4.get("fine_runs_dir") or "artifacts/clf4/runs"),
+        # D-13 方案 1：PyTorch checkpoint（tools/eval_detect4 同款，不走 ONNX/YOLO）。
+        # 配置键以 configs/app.yaml 为准（detect_*）；括号里的 detector_* 为兼容别名。
+        # 只认配置里的确切路径，_smoke 等变体一律不参与（缺失即单框回退）。
+        "detector_enabled": bool(c4.get("detect_enabled", c4.get("detector_enabled", True))),
+        "detector_checkpoint_path": str(
+            c4.get("detect_weights") or c4.get("detector_checkpoint_path")
+            or "artifacts/clf4/models/detect4_taco.pt"),
+        "detector_image_size": int(c4.get("detect_image_size")
+                                   or c4.get("detector_image_size") or 320),
+        "detector_device": str(c4.get("detector_device") or "cpu"),
+        "detector_conf": float(c4.get("detect_score_threshold",
+                                      c4.get("detector_conf", 0.25))),
+        "detector_iou": float(c4.get("detector_iou", 0.5)),
+        "detector_max_items": int(c4.get("detect_max_items")
+                                  or c4.get("detector_max_items") or 20),
+        "research6": bool(c4.get("research6", True)),
+        "export_dir": str(c4.get("export_dir") or ""),
+        # 画像维度：须与四分类 ONNX 的 embedding 宽度一致（GCNet-EB3 = 1536）。
+        # 不一致时原型记忆会静默为空（reviewed_embeddings 会按维度过滤），故显式配置。
+        "embed_dim": int(c4.get("embed_dim") or 1536),
     }
-    for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos"):
+    for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "detector_conf",
+                "detector_iou"):
         if not (0.0 <= classifier4[key] <= 1.0):
             raise ConfigError(f"classifier4.{key} 必须在 [0,1]，得到 {classifier4[key]!r}")
     if classifier4["tau_entropy"] <= 0.0:
         raise ConfigError(f"classifier4.tau_entropy 必须 > 0，得到 {classifier4['tau_entropy']!r}")
     if classifier4["image_size"] <= 0:
         raise ConfigError(f"classifier4.image_size 必须 > 0，得到 {classifier4['image_size']!r}")
+    if classifier4["fine_topk"] <= 0:
+        raise ConfigError(f"classifier4.fine_topk 必须 > 0，得到 {classifier4['fine_topk']!r}")
+    if classifier4["detector_max_items"] <= 0:
+        raise ConfigError(
+            f"classifier4.detect_max_items 必须 > 0，得到 {classifier4['detector_max_items']!r}")
+    if classifier4["detector_image_size"] <= 0:
+        raise ConfigError(
+            f"classifier4.detect_image_size 必须 > 0，得到 {classifier4['detector_image_size']!r}")
+    if classifier4["embed_dim"] <= 0:
+        raise ConfigError(f"classifier4.embed_dim 必须 > 0，得到 {classifier4['embed_dim']!r}")
 
     return {
         "model": {"method": method, "run_id": run_id, "onnx_path": onnx_path,
@@ -352,6 +393,33 @@ class ModelService:
                        "total_ms": round(total_ms, 3)},
         }
 
+    def research_probs(self, image_bytes: bytes) -> dict | None:
+        """六类研究线的概率画像（/classify 的 research6 字段）；未装载返回 None。
+
+        本方法**不影响 /predict 的任何行为**（独立前向，独立返回体）。
+        """
+        if not self.loaded:
+            return None
+        model_cfg = self.cfg["model"]
+        img = decode_image(image_bytes)
+        x = preprocess_image(img, model_cfg["image_size"])
+        logits = self._run_logits(x)[0]
+        p_raw = to_probs(logits)
+        p_cal = to_probs(logits, self.T)
+        cls = int(np.argmax(p_raw))
+        return {
+            "run_id": model_cfg["run_id"], "method": model_cfg["method"],
+            "raw_top1": {"class_id": cls, "class_name": CLASS_NAMES[cls],
+                         "confidence_raw": round(float(p_raw[cls]), 6)},
+            "classes": list(CLASS_NAMES),
+            "calibrated_probs": {CLASS_NAMES[i]: round(float(p_cal[i]), 6)
+                                 for i in range(len(CLASS_NAMES))},
+            "confidence_calibrated": round(float(p_cal[cls]), 6),
+            "entropy": round(float(predictive_entropy(p_cal[None, :])[0]), 6),
+            "T": self.T,
+            "note": "六类研究线（TrashNet）结果，仅作研究面板对照，不参与四分类决策。",
+        }
+
     # ---------- 模型卡 ----------
 
     def _evaluation_summary(self) -> dict | None:
@@ -429,7 +497,8 @@ def create_app(cfg: dict, log_name: str = "serve"):
     c4cfg = cfg.get("classifier4") or {}
     if c4cfg.get("enabled", True):
         try:
-            store4 = ReviewStore(c4cfg.get("review_dir") or "artifacts/review")
+            store4 = ReviewStore(c4cfg.get("review_dir") or "artifacts/review",
+                                 embed_dim=int(c4cfg.get("embed_dim") or 1536))
             service4 = Classifier4Service(c4cfg, store4, preprocess_image, decode_image)
             service4_error = service4.load_error
         except Exception as exc:                                # noqa: BLE001
@@ -567,22 +636,43 @@ def create_app(cfg: dict, log_name: str = "serve"):
         return None
 
     def _parse_category4(value):
-        """接受 0..3、category key（recyclable…）或中文类名；非法返回 None。"""
-        from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH
-        if value is None or isinstance(value, bool):
+        """接受 0..3、recyclable/hazardous/kitchen/residual（+别名 other）或中英文名。
+
+        非法返回 None。canonical 第 4 类 = residual（Lead 裁决）；other 仅作输入别名。
+        """
+        try:
+            return taxonomy4.coarse4_index(value)
+        except Exception:                                           # noqa: BLE001
+            from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH
+            if value is None or isinstance(value, bool):
+                return None
+            if isinstance(value, int):
+                return value if 0 <= value < len(CATEGORY_KEYS) else None
+            s = str(value).strip()
+            if s in CATEGORY_KEYS:
+                return CATEGORY_KEYS.index(s)
+            if s == "other":
+                return 3
+            for i, key in enumerate(CATEGORY_KEYS):
+                if s == CATEGORY_ZH[key]:
+                    return i
             return None
-        if isinstance(value, int):
-            return value if 0 <= value < len(CATEGORY_KEYS) else None
+
+    def _parse_fine4(value):
+        """细类：接受 code（shoes）、中文名或数字索引；空/未知原样保留字符串。"""
+        if value is None:
+            return None
         s = str(value).strip()
+        if not s:
+            return None
         if s.isdigit():
+            codes = taxonomy4.fine_codes()
             i = int(s)
-            return i if 0 <= i < len(CATEGORY_KEYS) else None
-        if s in CATEGORY_KEYS:
-            return CATEGORY_KEYS.index(s)
-        for i, key in enumerate(CATEGORY_KEYS):
-            if s == CATEGORY_ZH[key]:
-                return i
-        return None
+            return codes[i] if 0 <= i < len(codes) else s
+        for row in taxonomy4.fine_space():
+            if s == row["code"] or s == row["label_zh"]:
+                return row["code"]
+        return s
 
     @app.post("/classify")
     def classify4():
@@ -606,11 +696,21 @@ def create_app(cfg: dict, log_name: str = "serve"):
             return _error("invalid_image", str(exc), 400, rid)
         except Classifier4NotLoaded as exc:
             return _error("classifier_not_loaded", str(exc), 422, rid)
+        # ---- 契约 v2：注入六类研究线结果（失败 -> null，不影响四分类结论） ----
+        if service.loaded and (cfg.get("classifier4") or {}).get("research6", True):
+            try:
+                body["research6"] = service.research_probs(data)
+            except Exception as exc:                                # noqa: BLE001
+                body["research6"] = None
+                body.setdefault("fallback_detail", {})["research6_error"] = (
+                    f"{type(exc).__name__}: {exc}")
         out = {"request_id": rid, **body}
         logger.log("classify", request_id=rid, sha1=body["sha1"],
                    state=body["decision"]["state"],
                    category_zh=body["prediction"]["category_zh"],
                    conf=body["prediction"]["confidence"],
+                   n_items=body.get("n_items"),
+                   fallback=body.get("fallback"),
                    total_ms=body["timing"]["total_ms"])
         return jsonify(out)
 
@@ -625,20 +725,34 @@ def create_app(cfg: dict, log_name: str = "serve"):
         sha1 = str(payload.get("sha1") or "").strip()
         if not sha1:
             return _error("invalid_review", "缺少 sha1", 400, rid)
-        cat = _parse_category4(payload.get("category_id", payload.get("category")))
+        # 契约 v2 用 coarse4（同时兼容历史的 category_id / category）
+        raw_cat = payload.get("coarse4", payload.get("category_id", payload.get("category")))
+        cat = _parse_category4(raw_cat)
         if cat is None:
             return _error("invalid_review",
-                          "category 必须是 0..3 / recyclable|hazardous|kitchen|residual / 中文类名",
+                          "coarse4 必须是 0..3 / recyclable|hazardous|kitchen|residual"
+                          "（other 为别名）/ 中文类名",
                           400, rid)
+        dets = payload.get("detections")
+        if dets is not None and not isinstance(dets, list):
+            return _error("invalid_review", "detections 必须是数组", 400, rid)
         try:
-            res = store4.submit_review(sha1, cat, human_fine=payload.get("fine"),
+            res = store4.submit_review(sha1, cat, human_fine=_parse_fine4(payload.get("fine")),
                                        note=payload.get("note"),
-                                       reviewer=payload.get("reviewer"))
+                                       reviewer=payload.get("reviewer"),
+                                       detections=dets, decision=payload.get("decision"))
         except ReviewStoreError as exc:
             return _error("invalid_review", str(exc), 400, rid)
-        res.update({"schema_version": SCHEMA4_VERSION, "request_id": rid,
-                    "stats": store4.stats()})
-        logger.log("review", request_id=rid, sha1=sha1, category=cat, action=res["action"])
+        res.update({
+            "ok": True, "schema_version": SCHEMA4_CONTRACT_VERSION, "request_id": rid,
+            "record_id": res.get("record_id", sha1), "created": bool(res.get("created")),
+            "prototypes_rebuilt": bool(res.get("prototypes_rebuilt")),
+            "n_prototypes": int(res.get("n_prototypes") or 0),
+            "coarse4": taxonomy4.coarse4_code(cat),
+            "stats": store4.stats(),
+        })
+        logger.log("review", request_id=rid, sha1=sha1, coarse4=taxonomy4.coarse4_code(cat),
+                   action=res["action"], created=res["created"])
         return jsonify(res)
 
     @app.get("/review/queue")
@@ -647,19 +761,22 @@ def create_app(cfg: dict, log_name: str = "serve"):
         if store4 is None:
             return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
         status = (request.args.get("status") or "").strip() or None
-        if status not in (None, "pending", "reviewed"):
-            return _error("invalid_request", "status 必须是 pending|reviewed", 400, rid)
+        # 契约 v2：pending|confirmed（历史 reviewed 仍接受）；invalid -> 400
+        try:
+            norm_status = store4.normalize_status(status)
+        except ReviewStoreError as exc:
+            return _error("invalid_request", str(exc), 400, rid)
         try:
             limit = int(request.args.get("limit", 50))
         except ValueError:
             return _error("invalid_request", "limit 必须是整数", 400, rid)
         limit = max(1, min(limit, 200))
-        rows = store4.queue(status=status, limit=limit)
+        rows = store4.queue(status=norm_status, limit=limit)
+        total = store4.queue_total(norm_status)
         items = []
         from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH
         for r in rows:
             item = dict(r)
-            item.pop("topk", None)
             try:
                 item["topk"] = json.loads(r["topk"]) if r.get("topk") else None
             except Exception:                                   # noqa: BLE001
@@ -669,9 +786,24 @@ def create_app(cfg: dict, log_name: str = "serve"):
                                    ("human_category", "human_category_zh")):
                 v = r.get(field)
                 item[idx_key] = CATEGORY_ZH[CATEGORY_KEYS[v]] if v is not None else None
+            # ---- 契约 v2 字段名（与历史字段并存） ----
+            item["model_coarse4"] = taxonomy4.coarse4_code(r.get("predicted_category"))
+            item["model_coarse4_zh"] = taxonomy4.coarse4_info(
+                item["model_coarse4"])["label_zh"] if item["model_coarse4"] else None
+            item["model_fine"] = r.get("predicted_fine")
+            item["human_coarse4"] = taxonomy4.coarse4_code(r.get("human_category"))
+            item["human_coarse4_zh"] = item["human_category_zh"]
+            item["human_fine"] = r.get("human_fine")
+            item["decision"] = r.get("decision")
+            item["image_sha1"] = r["sha1"]
+            try:
+                item["detections"] = (json.loads(r["detections"])
+                                      if r.get("detections") else None)
+            except Exception:                                   # noqa: BLE001
+                item["detections"] = None
             items.append(item)
-        return jsonify({"schema_version": SCHEMA4_VERSION, "request_id": rid,
-                        "count": len(items), "items": items})
+        return jsonify({"schema_version": SCHEMA4_CONTRACT_VERSION, "request_id": rid,
+                        "count": len(items), "total": total, "items": items})
 
     @app.get("/review/image/<sha1>")
     def review_image(sha1: str):
@@ -689,8 +821,52 @@ def create_app(cfg: dict, log_name: str = "serve"):
         rid = _rid()
         if store4 is None:
             return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
-        return jsonify({"schema_version": SCHEMA4_VERSION, "request_id": rid,
-                        "stats": store4.stats()})
+        st = store4.stats()
+        out = {"schema_version": SCHEMA4_CONTRACT_VERSION, "request_id": rid, "stats": st}
+        # 契约 v2：同名指标同时提到顶层（UI 两种读法都可用）
+        for key in ("n_total", "n_confirmed", "n_pending", "defer_rate", "memory_hit_rate",
+                    "recovered_accuracy", "by_coarse4", "by_fine", "n_prototypes"):
+            out[key] = st.get(key)
+        # 4x4 混淆矩阵（行 = 模型预测 coarse4，列 = 人工确认 coarse4，
+        # 顺序 [recyclable, hazardous, kitchen, residual]，仅统计已确认记录，空则全 0）
+        out["confusion"] = st.get("confusion") or [[0] * 4 for _ in range(4)]
+        out["confusion_labels"] = st.get("confusion_labels") or [
+            "recyclable", "hazardous", "kitchen", "residual"]
+        return jsonify(out)
+
+    @app.get("/review/export")
+    def review_export():
+        """已确认纠正样本导出（再训练输入）。契约 v2：format=jsonl -> text/plain JSONL。"""
+        rid = _rid()
+        if store4 is None:
+            return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
+        fmt = (request.args.get("format") or "jsonl").strip().lower()
+        if fmt != "jsonl":
+            return _error("invalid_request", "format 仅支持 jsonl（导出即为 JSONL）", 400, rid)
+        status = request.args.get("status") or "reviewed"
+        try:
+            text = store4.export_jsonl(status=status)
+        except ReviewStoreError as exc:
+            return _error("invalid_request", str(exc), 400, rid)
+        # 落一份快照到 review_dir/exports（持久、可追溯；可用 classifier4.export_dir 覆盖）
+        snapshot = None
+        try:
+            base = (cfg.get("classifier4") or {}).get("export_dir") or ""
+            out_dir = project_path(base) if base else (Path(store4.root) / "exports")
+            out_dir.mkdir(parents=True, exist_ok=True)
+            snapshot = out_dir / "review_corrections.jsonl"
+            snapshot.write_text(text, encoding="utf-8")
+        except Exception as exc:                                    # noqa: BLE001
+            snapshot = None
+            logger.log("review_export_snapshot_failed", level="warning", request_id=rid,
+                       msg=f"{type(exc).__name__}: {exc}")
+        resp = app.response_class(text, mimetype="text/plain")
+        resp.headers["Content-Disposition"] = 'attachment; filename="review_corrections.jsonl"'
+        if snapshot is not None:
+            resp.headers["X-Export-Path"] = str(snapshot)
+        logger.log("review_export", request_id=rid, n_lines=text.count(chr(10)),
+                   path=(str(snapshot) if snapshot else None))
+        return resp
 
     @app.get("/classifier_card")
     def classifier_card():
@@ -740,7 +916,13 @@ def main(argv: list[str] | None = None) -> int:
                   "T": service.T, "load_error": service.load_error,
                   "classifier4_loaded": bool(service4 and service4.loaded),
                   "classifier4_run_id": (cfg.get("classifier4") or {}).get("run_id"),
-                  "classifier4_error": service4_error}
+                  "classifier4_error": service4_error,
+                  "contract_schema_version": SCHEMA4_CONTRACT_VERSION,
+                  "fine_head_loaded": bool(service4 and service4.fine.loaded),
+                  "fine_head_error": (service4.fine.load_error if service4 else None),
+                  "detector_loaded": bool(service4 and service4.detector.loaded),
+                  "detector_error": (service4.detector.load_error if service4 else None),
+                  "taxonomy_source": taxonomy4.source()}
         print(json.dumps(status, indent=2, ensure_ascii=False))
         return 0 if service.loaded else 2
 
