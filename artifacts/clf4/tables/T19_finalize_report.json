@@ -1,0 +1,72 @@
+{
+  "started_at": "2026-10-05T10:14:00Z",
+  "steps": [
+    {
+      "step": "calibrate:gcnet_eb3-s0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "step": "calibrate:gcnet_eb3-s1",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "step": "calibrate:gcnet_eb3-s2",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "step": "wire_config:gcnet_eb3-s0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "step": "export_fine:gcnet_eb3-s0-fine",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "step": "clf4.evaluate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "step": "eval_clf4_cross",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "ok": true,
+  "calibrated_runs": [
+    "gcnet_eb3-s0",
+    "gcnet_eb3-s1",
+    "gcnet_eb3-s2"
+  ],
+  "best_seed_by_test_macro_f1": {
+    "run": "gcnet_eb3-s0",
+    "test_macro_f1": 0.985042,
+    "all": {
+      "gcnet_eb3-s0": 0.985042,
+      "gcnet_eb3-s2": 0.978519,
+      "gcnet_eb3-s1": 0.974418
+    }
+  },
+  "fine": {
+    "run": "gcnet_eb3-s0-fine",
+    "val_macro_f1": 0.9683659453814838,
+    "candidates": {
+      "gcnet_eb3-s0-fine": 0.9683659453814838
+    },
+    "onnx": "artifacts/clf4/models/gcnet_eb3-fine.onnx",
+    "exported": true,
+    "config": {
+      "changed": [
+        "fine_run_id"
+      ],
+      "previous_fine_run_id": null,
+      "note": "已回填"
+    }
+  },
+  "finished_at": "2026-10-05T10:17:42Z"
+}

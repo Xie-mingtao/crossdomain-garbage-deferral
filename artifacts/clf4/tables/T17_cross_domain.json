@@ -490,6 +490,251 @@
         }
       },
       "drop_accuracy": -0.047445
+    },
+    {
+      "run_id": "gcnet_eb3-s2",
+      "model": "gcnet_eb3",
+      "in_domain": {
+        "split": "garbage12/test",
+        "n": 2330,
+        "accuracy": 0.985837,
+        "macro_f1": 0.978519,
+        "macro_f1_present": 0.978519,
+        "accuracy_majority_baseline": 0.703004,
+        "accuracy_lift_over_majority": 0.282833,
+        "classes_present": [
+          "recyclable",
+          "hazardous",
+          "kitchen",
+          "residual"
+        ],
+        "classes_absent": [],
+        "pred_counts": [
+          1624,
+          154,
+          149,
+          403
+        ],
+        "per_class": {
+          "recyclable": {
+            "support": 1638,
+            "present": true,
+            "precision": 0.995074,
+            "recall": 0.986569,
+            "f1": 0.990803
+          },
+          "hazardous": {
+            "support": 142,
+            "present": true,
+            "precision": 0.922078,
+            "recall": 1.0,
+            "f1": 0.959459
+          },
+          "kitchen": {
+            "support": 148,
+            "present": true,
+            "precision": 0.986577,
+            "recall": 0.993243,
+            "f1": 0.989899
+          },
+          "residual": {
+            "support": 402,
+            "present": true,
+            "precision": 0.972705,
+            "recall": 0.975124,
+            "f1": 0.973913
+          }
+        },
+        "confusion_matrix": [
+          [
+            1616,
+            11,
+            1,
+            10
+          ],
+          [
+            0,
+            142,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            147,
+            1
+          ],
+          [
+            8,
+            1,
+            1,
+            392
+          ]
+        ]
+      },
+      "cross_domain": {
+        "dataset": "TrashNet",
+        "split": "test",
+        "n": 379,
+        "accuracy": 0.944591,
+        "macro_f1": 0.243207,
+        "macro_f1_present": 0.486413,
+        "accuracy_majority_baseline": 0.94723,
+        "accuracy_lift_over_majority": -0.002639,
+        "classes_present": [
+          "recyclable",
+          "residual"
+        ],
+        "classes_absent": [
+          "hazardous",
+          "kitchen"
+        ],
+        "pred_counts": [
+          377,
+          1,
+          1,
+          0
+        ],
+        "per_class": {
+          "recyclable": {
+            "support": 359,
+            "present": true,
+            "precision": 0.949602,
+            "recall": 0.997214,
+            "f1": 0.972826
+          },
+          "hazardous": {
+            "support": 0,
+            "present": false,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "kitchen": {
+            "support": 0,
+            "present": false,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "residual": {
+            "support": 20,
+            "present": true,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            358,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            19,
+            0,
+            1,
+            0
+          ]
+        ],
+        "selective": {
+          "in_domain": {
+            "tau_conf": 0.563211,
+            "n": 2330,
+            "defer_rate": 0.098283,
+            "n_deferred": 229,
+            "accuracy_on_kept": 0.990005,
+            "accuracy_on_deferred": 0.947598,
+            "errors_caught_rate": 0.363636,
+            "n_errors": 33,
+            "mean_conf_correct": 0.673357,
+            "mean_conf_wrong": 0.686904,
+            "mean_entropy_correct": 0.897037,
+            "mean_entropy_wrong": 0.846365,
+            "per_class": {
+              "recyclable": {
+                "n": 1638,
+                "defer_rate": 0.133089,
+                "accuracy": 0.986569,
+                "mean_conf": 0.580172
+              },
+              "hazardous": {
+                "n": 142,
+                "defer_rate": 0.0,
+                "accuracy": 1.0,
+                "mean_conf": 0.960951
+              },
+              "kitchen": {
+                "n": 148,
+                "defer_rate": 0.013514,
+                "accuracy": 0.993243,
+                "mean_conf": 0.942991
+              },
+              "residual": {
+                "n": 402,
+                "defer_rate": 0.022388,
+                "accuracy": 0.975124,
+                "mean_conf": 0.853303
+              }
+            }
+          },
+          "cross_domain": {
+            "tau_conf": 0.563211,
+            "n": 379,
+            "defer_rate": 0.150396,
+            "n_deferred": 57,
+            "accuracy_on_kept": 0.950311,
+            "accuracy_on_deferred": 0.912281,
+            "errors_caught_rate": 0.238095,
+            "n_errors": 21,
+            "mean_conf_correct": 0.578581,
+            "mean_conf_wrong": 0.566647,
+            "mean_entropy_correct": 1.109298,
+            "mean_entropy_wrong": 1.115112,
+            "per_class": {
+              "recyclable": {
+                "n": 359,
+                "defer_rate": 0.147632,
+                "accuracy": 0.997214,
+                "mean_conf": 0.578238
+              },
+              "hazardous": {
+                "n": 0,
+                "defer_rate": null,
+                "accuracy": null,
+                "mean_conf": null
+              },
+              "kitchen": {
+                "n": 0,
+                "defer_rate": null,
+                "accuracy": null,
+                "mean_conf": null
+              },
+              "residual": {
+                "n": 20,
+                "defer_rate": 0.2,
+                "accuracy": 0.0,
+                "mean_conf": 0.572218
+              }
+            }
+          }
+        }
+      },
+      "drop_accuracy": -0.041246
     }
   ]
 }

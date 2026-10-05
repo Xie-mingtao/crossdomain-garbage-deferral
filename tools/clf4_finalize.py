@@ -107,20 +107,41 @@ def key_blank(text: str, key: str) -> bool:
     return m.group(2).split("#", 1)[0].strip().strip('"').strip("'") == ""
 
 
-def backfill_fine(run_id: str, onnx_rel: str, dry: bool) -> dict:
+def current_fine_run_id(cfg_path: Path | None = None):
+    # 注意：不要把 CONFIG 写成默认参数值——默认参数在导入时绑定，
+    # 会让 monkeypatch(F, "CONFIG", tmp) 失效（本文件单测踩到过）。
+    cfg_path = cfg_path or CONFIG
+    m = re.search(r"^\s*fine_run_id:\s*(.*?)\s*$", cfg_path.read_text(encoding="utf-8"), re.M)
+    if not m:
+        return None
+    v = m.group(1).split("#", 1)[0].strip().strip('"').strip("'")
+    return v or None
+
+
+def backfill_fine(run_id: str, onnx_rel: str, dry: bool, sync_run_id: bool = False) -> dict:
+    """回填 fine_run_id / fine_onnx_path。
+
+    - 空字段：填上；
+    - `sync_run_id=True`：本次**真的重新导出了** ONNX，则把 fine_run_id 同步成实际导出
+      的来源 run——否则会出现「配置写 s0-fine、ONNX 实际来自 s1-fine」的溯源错位，
+      这正是本项目最忌讳的"文档与产物不一致"。旧值会记进报告；
+    - 其余情况不动（人工填的值优先）。
+    """
     from tools.wire_clf4_config import patch_config
     text = CONFIG.read_text(encoding="utf-8")
+    cur = current_fine_run_id()
     updates = {}
-    if key_blank(text, "fine_run_id"):
+    if key_blank(text, "fine_run_id") or (sync_run_id and cur != run_id):
         updates["fine_run_id"] = run_id
     if key_blank(text, "fine_onnx_path"):
         updates["fine_onnx_path"] = onnx_rel
     if not updates:
-        return {"changed": [], "note": "fine_run_id / fine_onnx_path 已非空，人工值优先，不回填"}
+        return {"changed": [], "previous_fine_run_id": cur,
+                "note": "fine_run_id / fine_onnx_path 已是目标值，未改动"}
     if dry:
-        return {"changed": sorted(updates), "note": "dry-run"}
+        return {"changed": sorted(updates), "previous_fine_run_id": cur, "note": "dry-run"}
     CONFIG.write_text(patch_config(text, "classifier4", updates), encoding="utf-8")
-    return {"changed": sorted(updates), "note": "已回填"}
+    return {"changed": sorted(updates), "previous_fine_run_id": cur, "note": "已回填"}
 
 
 def main(argv=None) -> int:
@@ -177,17 +198,22 @@ def main(argv=None) -> int:
     if fr:
         pick = max(fr, key=lambda d: (val_macro_f1(d) or 0.0))
         onnx_abs = REPO / FINE_ONNX_REL
-        need_export = args.force_fine or not onnx_abs.is_file()
+        cur_fine = current_fine_run_id()
+        need_export = args.force_fine or (not onnx_abs.is_file()) or (cur_fine != pick.name)
         if need_export:
             rc = sh([py, "-m", "clf4.export_onnx", "--model", MAIN_MODEL,
                      "--weights", (pick / "best.pt").as_posix(), "--n-classes", "12",
                      "--out", FINE_ONNX_REL], args.dry_run)
             rec("export_fine:" + pick.name, rc == 0)
         else:
-            rec("export_fine", True, "已存在，跳过（--force-fine 可强制重导）")
-        report["fine"] = {"run": pick.name, "val_macro_f1": val_macro_f1(pick),
-                          "onnx": FINE_ONNX_REL,
-                          "config": backfill_fine(pick.name, FINE_ONNX_REL, args.dry_run)}
+            rec("export_fine", True, "ONNX 与 configs 已对应最优 seed，跳过")
+        report["fine"] = {
+            "run": pick.name, "val_macro_f1": val_macro_f1(pick),
+            "candidates": {d.name: val_macro_f1(d) for d in fr},
+            "onnx": FINE_ONNX_REL, "exported": bool(need_export),
+            "config": backfill_fine(pick.name, FINE_ONNX_REL, args.dry_run,
+                                    sync_run_id=need_export),
+        }
     else:
         report["fine"] = {"run": None,
                           "note": "尚无 12 类附录 run：队列跑到 gcnet_eb3 的 -fine 阶段后重跑本脚本"}

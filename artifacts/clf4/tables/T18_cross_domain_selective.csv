@@ -1,3 +1,4 @@
 run_id,model,in_n,in_defer_rate,in_errors_caught_rate,in_mean_conf_correct,in_mean_conf_wrong,cross_n,cross_defer_rate,cross_errors_caught_rate,cross_mean_conf_correct,cross_mean_conf_wrong,cross_n_errors,conf_sign_flip_wrong_more_confident
 gcnet_eb3-s0,gcnet_eb3,2330,0.104292,0.32,0.668951,0.655876,379,0.147757,0.227273,0.57348,0.59921,22,1
 gcnet_eb3-s1,gcnet_eb3,2330,0.091416,0.378378,0.668131,0.623659,379,0.124011,0.291667,0.575115,0.576803,24,1
+gcnet_eb3-s2,gcnet_eb3,2330,0.098283,0.363636,0.673357,0.686904,379,0.150396,0.238095,0.578581,0.566647,21,0

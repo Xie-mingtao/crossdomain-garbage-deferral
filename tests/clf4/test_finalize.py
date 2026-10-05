@@ -129,3 +129,36 @@ def test_backfill_fine_dry_run_does_not_write(tmp_path, monkeypatch):
     res = F.backfill_fine("gcnet_eb3-s0-fine", "artifacts/clf4/models/gcnet_eb3-fine.onnx", dry=True)
     assert res["changed"] == ["fine_run_id"] and res["note"] == "dry-run"
     assert cfg.read_text(encoding="utf-8") == CFG
+
+
+def test_current_fine_run_id_reads_and_normalises(tmp_path, monkeypatch):
+    cfg = tmp_path / "app.yaml"
+    cfg.write_text(CFG, encoding="utf-8")
+    monkeypatch.setattr(F, "CONFIG", cfg)
+    assert F.current_fine_run_id() is None                 # 空字符串 -> None
+    cfg.write_text(CFG.replace('fine_run_id: ""', 'fine_run_id: "gcnet_eb3-s2-fine"'),
+                   encoding="utf-8")
+    assert F.current_fine_run_id() == "gcnet_eb3-s2-fine"
+
+
+def test_backfill_fine_syncs_when_onnx_was_reexported(tmp_path, monkeypatch):
+    """重新导出后，配置里的 run 必须跟着走，避免"配置写 s0、ONNX 实际是 s1"。"""
+    cfg = tmp_path / "app.yaml"
+    cfg.write_text(CFG.replace('fine_run_id: ""', 'fine_run_id: "gcnet_eb3-s0-fine"'),
+                   encoding="utf-8")
+    monkeypatch.setattr(F, "CONFIG", cfg)
+    res = F.backfill_fine("gcnet_eb3-s1-fine", "artifacts/clf4/models/gcnet_eb3-fine.onnx",
+                          dry=False, sync_run_id=True)
+    assert res["changed"] == ["fine_run_id"]
+    assert res["previous_fine_run_id"] == "gcnet_eb3-s0-fine"
+    assert "gcnet_eb3-s1-fine" in cfg.read_text(encoding="utf-8")
+
+
+def test_backfill_fine_keeps_value_when_config_already_matches(tmp_path, monkeypatch):
+    cfg = tmp_path / "app.yaml"
+    cfg.write_text(CFG.replace('fine_run_id: ""', 'fine_run_id: "gcnet_eb3-s1-fine"'),
+                   encoding="utf-8")
+    monkeypatch.setattr(F, "CONFIG", cfg)
+    res = F.backfill_fine("gcnet_eb3-s1-fine", "artifacts/clf4/models/gcnet_eb3-fine.onnx",
+                          dry=False, sync_run_id=True)
+    assert res["changed"] == []

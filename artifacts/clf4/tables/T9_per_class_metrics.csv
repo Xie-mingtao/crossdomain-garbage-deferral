@@ -1,5 +1,5 @@
 model,category_id,category,category_zh,precision_mean,recall_mean,f1_mean,support_mean,n_seeds
-gcnet_eb3,0,recyclable,可回收物,0.996911,0.985653,0.991249,1638.0,2
-gcnet_eb3,1,hazardous,有害垃圾,0.950354,1.0,0.974411,142.0,2
-gcnet_eb3,2,kitchen,厨余垃圾,0.963879,0.989865,0.976689,148.0,2
-gcnet_eb3,3,residual,其他垃圾,0.968215,0.985075,0.976571,402.0,2
+gcnet_eb3,0,recyclable,可回收物,0.996299,0.985958,0.9911,1638.0,3
+gcnet_eb3,1,hazardous,有害垃圾,0.940928,1.0,0.969427,142.0,3
+gcnet_eb3,2,kitchen,厨余垃圾,0.971445,0.990991,0.981092,148.0,3
+gcnet_eb3,3,residual,其他垃圾,0.969712,0.981758,0.975685,402.0,3

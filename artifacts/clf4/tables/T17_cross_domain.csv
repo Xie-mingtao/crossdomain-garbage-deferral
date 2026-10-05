@@ -1,3 +1,4 @@
 run_id,model,in_acc,in_macro_f1,cross_acc,cross_acc_majority_baseline,cross_acc_lift_over_majority,cross_macro_f1_all4,cross_macro_f1_present,cross_n_classes_present,cross_classes_present,delta_acc,cross_defer_rate,cross_acc_on_kept,cross_errors_caught_rate,indomain_defer_rate,indomain_errors_caught_rate
 gcnet_eb3-s0,gcnet_eb3,0.98927,0.985042,0.941953,0.94723,-0.005277,0.242857,0.485714,2,recyclable|residual,-0.047317,0.147757,0.947368,0.227273,0.104292,0.32
 gcnet_eb3-s1,gcnet_eb3,0.98412,0.974418,0.936675,0.94723,-0.010554,0.242156,0.484311,2,recyclable|residual,-0.047445,0.124011,0.948795,0.291667,0.091416,0.378378
+gcnet_eb3-s2,gcnet_eb3,0.985837,0.978519,0.944591,0.94723,-0.002639,0.243207,0.486413,2,recyclable|residual,-0.041246,0.150396,0.950311,0.238095,0.098283,0.363636

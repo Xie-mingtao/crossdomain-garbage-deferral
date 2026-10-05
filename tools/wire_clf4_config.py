@@ -138,7 +138,9 @@ def patch_config(text, section, updates, comment=None):
     out = "\n".join(lines) + "\n"
     if comment:
         banner = "\n".join(comment)
-        out = out.replace("# ---- M12", banner + "\n# ---- M12", 1)
+        # 幂等：重复运行（收口流水线会反复调用）不得把 banner 叠加成多份
+        if comment[0] not in out:
+            out = out.replace("# ---- M12", banner + "\n# ---- M12", 1)
     return out
 
 

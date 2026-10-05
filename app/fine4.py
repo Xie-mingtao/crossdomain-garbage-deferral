@@ -97,9 +97,18 @@ class FineHead:
         return self._explicit
 
     def _torch_candidates(self) -> list:
+        """torch 兜底候选（按 `*-fine` 命名约定过滤）。
+
+        为什么必须过滤（2026-10-05 实测踩到）：`fine_run_id` 为空时
+        `self.run_id` 会退回配置里的 `run_id`，而那是**四类粗模型**的 run。
+        于是兜底会拿 4 类 head 去 load 12 类模型，报出难懂的
+        `size mismatch for head.3.weight: [4,1536] vs [12,1536]`。
+        细类 run 的命名约定就是 `<model>-s<seed>-fine`（见 docs\\28 §6），
+        不满足该约定的候选一律不试；一个都没有时再按 glob 找 `*-fine/best.pt`。
+        """
         cands = []
         for rid in (self.fallback_run, self.run_id):
-            if rid:
+            if rid and str(rid).endswith("-fine"):
                 cands.append(self.runs_dir / rid / "best.pt")
         if cands:
             return cands
