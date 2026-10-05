@@ -154,7 +154,11 @@ def save_figure(cross: dict, out_png: Path) -> None:
     cm = np.asarray(cross["confusion_matrix"], dtype=float)
     fig, ax = plt.subplots(figsize=(5.2, 4.4), dpi=140)
     im = ax.imshow(cm, cmap="Oranges")
-    labels = [CATEGORY_ZH[k] for k in CATEGORY_KEYS]
+    # 图上标签一律用英文：matplotlib 默认字体（DejaVu Sans）无 CJK 字形，
+    # 用中文会退化成方框（实测警告 "Glyph 21487 missing"）。
+    en = {"recyclable": "Recyclable", "hazardous": "Hazardous",
+          "kitchen": "Kitchen", "residual": "Residual"}
+    labels = [en.get(k, k) for k in CATEGORY_KEYS]
     ax.set_xticks(range(4), labels, fontsize=8)
     ax.set_yticks(range(4), labels, fontsize=8)
     ax.set_xlabel("Predicted", fontsize=9)

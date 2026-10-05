@@ -25,20 +25,25 @@ server:
   port: 5000
   max_content_mb: 10
 
+# 标定来源：artifacts/clf4/runs/gcnet_eb3-s0（val n=2330，目标复核率 10.0%）
+#   tau_conf=0.5592  tau_entropy=1.1526
+#   val: coverage=0.900429 selective_acc=0.983317
+#   test: accuracy=0.98927 review_rate=0.103863
+# 重跑：python -m tools.wire_clf4_config --run artifacts/clf4/runs/gcnet_eb3-s0
 # ---- M12 四分类分支（GB/T 19095-2019；与上面 msp 六类主线互不影响） ----
 # 阈值先给默认值；val 集标定后回填并把 calibrated 改成 true。
 classifier4:
   enabled: true
-  onnx_path: artifacts/clf4/models/gcnet_eb3.onnx
-  run_id: ""                        # 训练完成后填 gcnet_eb3-s<seed>（T8 最优 seed）
-  backbone: gcnet_eb3
+  onnx_path: "artifacts/clf4/models/gcnet_eb3.onnx"
+  run_id: "gcnet_eb3-s0"   # 训练完成后填 gcnet_eb3-s<seed>（T8 最优 seed）
+  backbone: "gcnet_eb3"
   image_size: 224
-  tau_conf: 0.60                    # conf4 < 它 -> 需要人工复核
-  tau_entropy: 1.20                 # entropy4（ln4 约 1.386）> 它 -> 需要人工复核
+  tau_conf: 0.559178   # conf4 < 它 -> 需要人工复核
+  tau_entropy: 1.15263   # entropy4（ln4 约 1.386）> 它 -> 需要人工复核
   memory_accept_cos: 0.90           # 原型记忆最近邻 >= 它 -> 采用记忆标签
   memory_hint_cos: 0.95             # 未弃权但记忆强烈不一致 -> 附提示 chip
   memory_margin: 0.02               # D-17 二级守卫：(cos1 - cos2) < 它 -> 视为"与次近邻过近"，不采信记忆（退化画像保护）
-  calibrated: false                 # 标定后改 true（模型卡会如实标注）
+  calibrated: true   # 标定后改 true（模型卡会如实标注）
   review_dir: artifacts/review      # 含用户上传图，已 gitignore
   # ---- 细粒度（D-12）：12 细类附录头，回答「具体是什么东西」；权重缺失时 fine=null ----
   fine_enabled: true

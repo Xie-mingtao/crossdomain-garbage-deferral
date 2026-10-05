@@ -1,0 +1,27 @@
+{
+  "runs": [
+    {
+      "n_test": 2330,
+      "tau_conf": 0.559178,
+      "n_deferred": 242,
+      "review_trigger_rate": 0.103863,
+      "n_memory_hit": 66,
+      "memory_hit_rate": 0.272727,
+      "memory_suggestion_accuracy": 1.0,
+      "model_accuracy_on_deferred": 0.966942,
+      "model_accuracy_on_test": 0.98927,
+      "auto_handled_rate": 0.924464,
+      "memory_auto_errors": 0,
+      "system_accuracy_oracle_human": 1.0,
+      "note": "system_accuracy_oracle_human 恒为 1.0（人工=oracle 的建模假设）；可比较的是 review_trigger_rate / memory_hit_rate / memory_suggestion_accuracy。",
+      "run_dir": "artifacts\\clf4\\runs\\gcnet_eb3-s0",
+      "model": "gcnet_eb3",
+      "target_defer_rate": 0.1,
+      "prototype_fraction": 0.1,
+      "n_prototypes": 1086,
+      "accept_cos": 0.9,
+      "val_split": "val（仅用于标定 tau）",
+      "test_split": "test（只评一次）"
+    }
+  ]
+}

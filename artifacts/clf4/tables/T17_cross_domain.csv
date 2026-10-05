@@ -1,0 +1,2 @@
+run_id,model,in_acc,in_macro_f1,cross_acc,cross_macro_f1,delta_acc
+gcnet_eb3-s0,gcnet_eb3,0.98927,0.985042,0.941953,0.242857,-0.047317

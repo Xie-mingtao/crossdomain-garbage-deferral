@@ -1,0 +1,15 @@
+{
+  "n_models": 1,
+  "n_runs": 2,
+  "tables": [
+    "T8_model_comparison.csv",
+    "T9_per_class_metrics.csv"
+  ],
+  "figures": [
+    "F8_1_model_comparison.png",
+    "F8_2_confusion_main.png",
+    "F8_3_training_curves.png",
+    "F8_4_per_class_f1.png"
+  ],
+  "best_model": "gcnet_eb3"
+}

@@ -1,0 +1,40 @@
+{
+  "runs": [
+    {
+      "run_dir": "artifacts/clf4/runs/gcnet_eb3-s0",
+      "run_id": "gcnet_eb3-s0",
+      "model": "gcnet_eb3",
+      "backbone": "gcnet_eb3",
+      "image_size": 224,
+      "best_val_macro_f1": 0.9717576329263372,
+      "target_defer_rate": 0.1,
+      "target_entropy_rate": 0.05,
+      "tau_conf": 0.559178,
+      "tau_entropy": 1.152632,
+      "val": {
+        "n": 2330,
+        "n_kept": 2098,
+        "coverage": 0.900429,
+        "review_trigger_rate": 0.099571,
+        "accuracy_all": 0.980258,
+        "selective_accuracy": 0.983317,
+        "accuracy_with_oracle_human": 1.0,
+        "macro_f1_all": 0.971758,
+        "macro_f1_kept": 0.978066
+      },
+      "test": {
+        "n": 2330,
+        "n_kept": 2088,
+        "coverage": 0.896137,
+        "review_trigger_rate": 0.103863,
+        "accuracy_all": 0.98927,
+        "selective_accuracy": 0.991858,
+        "accuracy_with_oracle_human": 1.0,
+        "macro_f1_all": 0.985042,
+        "macro_f1_kept": 0.989157
+      },
+      "onnx_path": "artifacts/clf4/models/gcnet_eb3.onnx",
+      "calibrated": true
+    }
+  ]
+}
