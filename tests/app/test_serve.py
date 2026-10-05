@@ -275,6 +275,7 @@ class TestMeta:
         assert card["training_data"]["classes"] == CLASS_NAMES
         assert any("单模型 ONNX" in s for s in card["known_limitations"])
         assert card["deferral"]["threshold"] == 0.0
+        assert "temperature_fit" in card
 
     def test_index_served(self, trained):
         cfg_path, cfg = trained
@@ -304,3 +305,48 @@ class TestMeta:
         assert main(["--config", str(cfg_path), "--check"]) == 0
         bad = _cfg(tmp_path, onnx=tmp_path / "missing.onnx")
         assert main(["--config", str(bad), "--check"]) == 2
+
+
+# ---------- 研究面板口径：离线拟合温度（仅供展示，不参与任何推理） ----------
+
+
+def _bare_service(run_id):
+    """不装载 ONNX 的空壳服务，用于单测私有方法（避开 onnxruntime）。"""
+    from app.serve import ModelService
+
+    svc = ModelService.__new__(ModelService)
+    svc.cfg = {"model": {"run_id": run_id}}
+    return svc
+
+
+def test_peek_fitted_temperature_reads_artifact(tmp_path, monkeypatch):
+    from app import serve
+
+    run_id = "demo-run-s0"
+    p = tmp_path / "artifacts" / "temperatures" / (run_id + ".json")
+    p.parent.mkdir(parents=True)
+    p.write_text(json.dumps({"members": [{"T_src": 1.5, "T_tgt_oracle": 2.5, "note": "x"}]}),
+                 encoding="utf-8")
+    monkeypatch.setattr(serve, "project_path", lambda q: tmp_path / q)
+    out = _bare_service(run_id)._peek_fitted_temperature()
+    assert out["primary"] == "src"                      # src 为源域口径，优先于 oracle
+    assert out["T"] == 1.5
+    assert out["settings"] == {"src": 1.5, "tgt_oracle": 2.5}
+    assert out["source"].endswith(run_id + ".json")
+
+
+def test_peek_fitted_temperature_missing_or_bad(tmp_path, monkeypatch):
+    from app import serve
+
+    monkeypatch.setattr(serve, "project_path", lambda q: tmp_path / q)
+    assert _bare_service("absent-s0")._peek_fitted_temperature() is None
+    p = tmp_path / "artifacts" / "temperatures" / "bad-s0.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("not json", encoding="utf-8")
+    assert _bare_service("bad-s0")._peek_fitted_temperature() is None
+    p.write_text(json.dumps({"members": [{"note": "no T"}]}), encoding="utf-8")
+    assert _bare_service("bad-s0")._peek_fitted_temperature() is None
+    p.write_text(json.dumps({"members": [{"T_src": -1.0}]}), encoding="utf-8")
+    assert _bare_service("bad-s0")._peek_fitted_temperature() is None
+    p.write_text(json.dumps({"members": [{"T_src": "nan"}]}), encoding="utf-8")
+    assert _bare_service("bad-s0")._peek_fitted_temperature() is None

@@ -318,6 +318,12 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
    11. 面板③ 研究面板
    ========================================================================== */
 .research-top{display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
+/* 口径标签：把"这是另一个模型"钉在标题下，而不是埋在页脚小字 */
+.scope-tag{margin:0;padding:9px 11px;border-radius:12px;font-size:var(--fs-12);line-height:1.65;
+  color:var(--ink-2);background:rgba(232,240,255,.55);border:1px solid rgba(37,99,235,.16)}
+.scope-tag b{color:var(--ink)}
+.tech-hint{line-height:1.6}
+.tech-hint b{color:var(--ink-2)}
 .state{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-chip);
   font-size:var(--fs-13);font-weight:var(--fw-6);background:rgba(110,122,147,.14);color:var(--c-residual-ink)}
 .state.is-accept{background:var(--o1);color:var(--o5)}
@@ -348,6 +354,7 @@ body::after{width:46vw;height:46vw;right:-10vw;top:4vh;
   background:var(--surface-2);border:1px solid var(--glass-line);box-shadow:var(--sh-edge)}
 .metric-k{font-size:var(--fs-12);color:var(--ink-3)}
 .metric-v{font-size:var(--fs-15);font-weight:var(--fw-7);color:var(--ink)}
+.metric-h{font-size:var(--fs-12);color:var(--ink-3);line-height:1.5}
 .timing{display:flex;flex-direction:column;gap:2px}
 .timing-row{display:flex;align-items:center;gap:var(--s8);font-size:var(--fs-12);color:var(--ink-3)}
 .timing-row b{margin-left:auto;color:var(--ink);font-weight:var(--fw-6);font-variant-numeric:tabular-nums}
@@ -423,6 +430,7 @@ select:focus,input[type="text"]:focus{outline:none;border-color:var(--o3);
   letter-spacing:-.01em;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
 .stat.is-blue{background:var(--surface-2);border-color:rgba(27,34,51,.10)}
 .stat-k{font-size:var(--fs-12);color:var(--ink-3);line-height:1.35}
+.stat-h{font-size:var(--fs-12);color:var(--ink-3);line-height:1.5}
 .confirmed{display:flex;align-items:center;gap:var(--s8);padding:9px 12px;border-radius:12px;
   background:rgba(232,240,255,.6);border:1px solid rgba(37,99,235,.16);font-size:var(--fs-12)}
 .confirmed-k{color:var(--ink-3)}
@@ -510,6 +518,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         </label>
       </div>
       <div class="chips" id="chips" aria-label="模型卡"></div>
+      <p class="sub tech-hint">状态条读法：<b>run_id</b>＝本次所用模型版本；<b>backbone</b>＝骨干网络；<b>T</b>＝温度校准强度；<b>tau_conf</b>＝弃权阈值；<b>calibrated</b>＝阈值是否已在验证集上标定。</p>
     </div>
   </header>
 
@@ -633,6 +642,7 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         </div>
         <div class="chips chips-tight" id="fineTopk"></div>
       </div>
+      <p class="sub tech-hint">读法：环内数字＝模型对四大类结论的把握；<b>细类</b>＝具体是什么东西；<b>top-3</b>＝最可能的三个细类及其把握（0–1）。判定依据里的阈值含义见右侧 03 面板。</p>
       <div class="guess-row" id="guessRow" hidden>
         <span class="chip is-warn">模型猜测（已降级，仅供参考）<b id="guessText">–</b></span>
       </div>
@@ -669,26 +679,34 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <h2 id="hResearch">研究面板 · 六类弃权</h2>
         <span class="head-note" id="researchHead">等待识别</span>
       </div>
+      <p class="scope-tag"><b>论文研究线 · TrashNet 六类独立模型</b>（EfficientNet-B0）。它和左侧的 GCNet-EB3 四分类是<b>两个不同的模型</b>：各自独立出结论、互不覆盖，所以会出现「细类说金属、这里说玻璃」——那不是错误，而是两个模型的分歧，正是本面板要观测的信号。 用途：把离线实验里的「过度自信 → 温度校准 → 阈值弃权」三步搬到可交互界面，用来验证同一套方法在真实请求下可复现。</p>
       <div class="research-top">
         <span class="state" id="decisionBadge">等待识别</span>
         <span class="chip" id="rawTop1Chip">raw_top1 <b>–</b></span>
       </div>
+      <p class="sub tech-hint">徽章三态：<b>接受</b>＝置信度达标，直接采纳；<b>记忆命中</b>＝人工确认过的原型记忆自动答对；<b>弃权</b>＝模型不敢表态，转人工补充。</p>
       <div class="dual-head">
         <span class="lg lg-raw"><i aria-hidden="true"></i>校准前 raw</span>
         <span class="lg lg-cal"><i aria-hidden="true"></i>校准后 calibrated</span>
       </div>
+      <p class="sub tech-hint">每条分上下两根：上＝未校准概率 raw，下＝温度校准后的概率 calibrated。当温度 T=1（当前服务配置）时两根必然重合，说明没有施加温度校准——这是配置口径，不是故障。</p>
       <div class="dual-bars" id="dualBars"></div>
       <div class="metric-grid">
-        <div class="metric"><span class="metric-k">预测熵</span><span class="metric-v mono" id="entropyValue">–</span></div>
-        <div class="metric"><span class="metric-k">温度 T</span><span class="metric-v mono" id="tValue">–</span></div>
-        <div class="metric"><span class="metric-k">τ_conf 弃权阈值</span><span class="metric-v mono" id="tauConf">–</span></div>
-        <div class="metric"><span class="metric-k">τ_ent 熵阈值</span><span class="metric-v mono" id="tauEnt">–</span></div>
+        <div class="metric"><span class="metric-k">预测熵</span><span class="metric-v mono" id="entropyValue">–</span>
+          <span class="metric-h">概率分布有多「散」。越接近 0 越笃定；高于熵阈值就说明模型自己也没底。</span></div>
+        <div class="metric"><span class="metric-k">温度 T</span><span class="metric-v mono" id="tValue">–</span>
+          <span class="metric-h" id="tHint">校准强度。大于 1 会把过度自信的概率压平；等于 1 表示没有施加校准。</span></div>
+        <div class="metric"><span class="metric-k">τ_conf 弃权阈值</span><span class="metric-v mono" id="tauConf">–</span>
+          <span class="metric-h">置信度的下限。低于它就不敢下结论，转人工。</span></div>
+        <div class="metric"><span class="metric-k">τ_ent 熵阈值</span><span class="metric-v mono" id="tauEnt">–</span>
+          <span class="metric-h">熵的上限。高于它说明分布太散，同样转人工。</span></div>
       </div>
       <div class="timing">
         <div class="timing-row"><span>预处理 preprocess</span><b id="tPre">–</b></div>
         <div class="timing-row"><span>前向 forward</span><b id="tFwd">–</b></div>
         <div class="timing-row"><span>端到端 total</span><b id="tTotal">–</b></div>
       </div>
+      <p class="sub tech-hint">耗时分解：预处理＝解码 + 缩放 + 归一化；前向＝ONNX 推理；端到端＝两段相加再加网络收发。</p>
       <p class="sub" id="researchNote">六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash），与上方 GB/T 四分类不同口径；本面板只呈现校准前后概率与弃权决策。</p>
     </section>
 
@@ -738,9 +756,12 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         <span class="head-note" id="statsHead">–</span>
       </div>
       <div class="stat-row">
-        <div class="stat"><span class="stat-n mono" id="statDefer">–</span><span class="stat-k">弃权率 defer_rate</span></div>
-        <div class="stat"><span class="stat-n mono" id="statMem">–</span><span class="stat-k">记忆命中率 memory_hit</span></div>
-        <div class="stat is-blue"><span class="stat-n mono" id="statRecovered">–</span><span class="stat-k">追回准确率 recovered</span></div>
+        <div class="stat"><span class="stat-n mono" id="statDefer">–</span><span class="stat-k">弃权率 defer_rate</span>
+          <span class="stat-h">模型主动送人工的比例，越高越保守。</span></div>
+        <div class="stat"><span class="stat-n mono" id="statMem">–</span><span class="stat-k">记忆命中率 memory_hit</span>
+          <span class="stat-h">弃权样本里，被原型记忆自动答对的比例。</span></div>
+        <div class="stat is-blue"><span class="stat-n mono" id="statRecovered">–</span><span class="stat-k">追回准确率 recovered</span>
+          <span class="stat-h">人工确认后，记忆自动恢复且判对的比例。</span></div>
       </div>
       <div class="confirmed">
         <span class="confirmed-k">人工确认样本 n_confirmed</span>
@@ -934,13 +955,14 @@ function pickGuidance(raw, coarse) {
 }
 function pickResearch6(raw, p6) {
   const r = (raw && raw.research6) || null;
-  let cal = null, rawP = null, entropy = null, T = null, top1 = null, note = "";
+  let cal = null, rawP = null, entropy = null, T = null, top1 = null, note = "", tFit = null;
   if (r && typeof r === "object") {
     cal = (r.calibrated_probs && typeof r.calibrated_probs === "object") ? r.calibrated_probs : null;
     rawP = (r.raw_probs && typeof r.raw_probs === "object") ? r.raw_probs : null;
     entropy = numOrNull(r.entropy);
     T = numOrNull(r.T);
     if (T === null) { T = numOrNull(r.temperature); }
+    tFit = (r.temperature_fit && typeof r.temperature_fit === "object") ? r.temperature_fit : null;
     const rt = r.raw_top1;
     let rawTopConf = numOrNull(r.raw_top1_conf);
     if (rt && typeof rt === "object") {
@@ -974,8 +996,21 @@ function pickResearch6(raw, p6) {
   const calTop = names.length ? names[0] : null;
   return {
     names: names.slice(0, 6), cal: cal || {}, raw: rawP || {}, rawAvailable: !!rawP,
-    entropy: entropy, T: T, top1: top1, calTop: calTop, note: note, present: !!(cal && Object.keys(cal).length)
+    entropy: entropy, T: T, top1: top1, calTop: calTop, note: note, tFit: tFit, present: !!(cal && Object.keys(cal).length)
   };
+}
+/* 温度 T 说明 = 静态口径 + 该 run 的离线拟合值；服务口径与论文口径分开陈述 */
+function setTHint(r6) {
+  const el = $("tHint");
+  if (!el) { return; }
+  if (el.dataset.base === undefined) { el.dataset.base = el.textContent; }
+  const base = el.dataset.base;
+  const fit = (r6 && r6.tFit) || null;
+  if (!fit || typeof fit.T !== "number") { el.textContent = base; return; }
+  const all = fit.settings || {};
+  const parts = Object.keys(all).map((k) => "T_" + k + "=" + fmt(all[k], 3));
+  el.textContent = base + " 本 run 实测拟合值：" + parts.join(" / ")
+    + "（" + (fit.primary || "src") + " 为源域口径；tgt_oracle 借目标域标签，仅作上限分析）。";
 }
 function pickTiming(raw) {
   const t = raw.timing_ms || raw.timing || {};
@@ -1005,7 +1040,8 @@ function adaptClassify(raw, p6) {
     guess: pickGuess(raw), detections: dets, nItems: nRaw === null ? Math.max(1, dets.length || 1) : nRaw,
     guidance: pickGuidance(raw, coarse), research6: pickResearch6(raw, p6), timing: pickTiming(raw),
     fallback: raw.fallback === true,
-    fallbackNote: ((raw.fallback_detail || {}).note || raw.detection_note || "")
+    fallbackNote: ((raw.fallback_detail || {}).note || raw.detection_note || ""),
+    fallbackDetail: (raw.fallback_detail && typeof raw.fallback_detail === "object") ? raw.fallback_detail : null
   };
 }
 function firstNum() {
@@ -1071,7 +1107,7 @@ function adaptQueue(q) {
 /* ==========================================================================
    4. 离线演示数据（?demo=1 或后端不可达时使用；四个样例覆盖全部状态）
    ========================================================================== */
-const BASE_RESEARCH_NOTE = "六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash），与上方 GB/T 四分类不同口径；本面板只呈现校准前后概率与弃权决策。";
+const BASE_RESEARCH_NOTE = "六类 = TrashNet 口径（cardboard / glass / metal / paper / plastic / trash）；本面板只为对照与弃权分析，不参与四分类决策。";
 const DEMO_CARD = {
   schema_version: 2, run_id: "gcnet_eb3-s0", backbone: "efficientnet_b3+gcnet", calibrated: true,
   fine_space: ["battery", "biological", "brown-glass", "cardboard", "clothes", "green-glass", "metal", "paper", "plastic", "shoes", "trash", "white-glass"],
@@ -1102,7 +1138,8 @@ const DEMO_CASES = {
       research6: { raw_top1: "glass",
         raw_probs: { cardboard: 0.028, glass: 0.412, metal: 0.061, paper: 0.083, plastic: 0.371, trash: 0.045 },
         calibrated_probs: { cardboard: 0.019, glass: 0.573, metal: 0.052, paper: 0.061, plastic: 0.262, trash: 0.033 },
-        entropy: 0.71, T: 1.12 },
+        entropy: 0.71, T: 1.12,
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
       timing_ms: { preprocess: 12, forward: 88, total: 110 }
     }
   },
@@ -1127,7 +1164,8 @@ const DEMO_CASES = {
       research6: { raw_top1: "trash",
         raw_probs: { cardboard: 0.088, glass: 0.112, metal: 0.196, paper: 0.074, plastic: 0.168, trash: 0.362 },
         calibrated_probs: { cardboard: 0.061, glass: 0.083, metal: 0.204, paper: 0.052, plastic: 0.142, trash: 0.458 },
-        entropy: 1.05, T: 1.12 },
+        entropy: 1.05, T: 1.12,
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
       timing_ms: { preprocess: 11, forward: 86, total: 107 }
     }
   },
@@ -1156,7 +1194,8 @@ const DEMO_CASES = {
       research6: { raw_top1: "metal",
         raw_probs: { cardboard: 0.031, glass: 0.164, metal: 0.352, paper: 0.044, plastic: 0.121, trash: 0.288 },
         calibrated_probs: { cardboard: 0.022, glass: 0.121, metal: 0.418, paper: 0.031, plastic: 0.092, trash: 0.316 },
-        entropy: 0.94, T: 1.12 },
+        entropy: 0.94, T: 1.12,
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
       timing_ms: { preprocess: 14, forward: 96, total: 126 }
     }
   },
@@ -1175,7 +1214,8 @@ const DEMO_CASES = {
       research6: { raw_top1: "trash",
         raw_probs: { cardboard: 0.141, glass: 0.132, metal: 0.118, paper: 0.153, plastic: 0.171, trash: 0.285 },
         calibrated_probs: { cardboard: 0.152, glass: 0.141, metal: 0.128, paper: 0.166, plastic: 0.169, trash: 0.244 },
-        entropy: 1.42, T: 1.12 },
+        entropy: 1.42, T: 1.12,
+        temperature_fit: { source: "artifacts/temperatures/25d7e8fa2e30-s0.json", primary: "src", T: 1.3354, settings: { src: 1.3354, tgt_oracle: 2.7166 } } },
       timing_ms: { preprocess: 11, forward: 84, total: 104 }
     }
   }
@@ -1307,7 +1347,17 @@ function renderResult(res) {
   let hint = unknown
     ? "模型已弃权：请到审核台补充正确类别（提交后写入原型记忆，同图下次直接命中）。"
     : (res.memory.hit ? "结论来自人工确认的原型记忆，仍可再次改判。" : "可直接采纳；点击左侧按钮可改判。");
-  if (res.fallback) { hint += " 细类 / 检测权重未装载，已降级为兜底口径。"; }
+  if (res.fallback) {
+    /* 后端 fallback 是"检测缺失 OR 细类缺失"的合并布尔量，这里必须分开报，
+       否则细类明明加载成功也会被写成"细类未装载"（2026-10-05 实测踩到）。 */
+    const fd = res.fallbackDetail || {};
+    const missing = [];
+    if (fd.fine_head_loaded === false) { missing.push("细类头"); }
+    if (fd.detector_loaded === false) { missing.push("多目标检测头"); }
+    hint += missing.length
+      ? (" 权重未装载：" + missing.join("、") + "，已回退为兜底口径（不影响四分类结论）。")
+      : " 已回退为兜底口径。";
+  }
   $("resultHint").textContent = hint;
 }
 /* 像素框 -> 归一化：用预览图真实尺寸（演示图为 400x300 画布） */
@@ -1346,7 +1396,7 @@ function renderResearch(res) {
     badge.className = "state"; badge.textContent = "等待识别";
     rawChip.innerHTML = `raw_top1 <b>–</b>`;
     $("dualBars").innerHTML = `<p class="sub">识别后显示六类「校准前 / 校准后」双条对比。</p>`;
-    $("entropyValue").textContent = "–"; $("tValue").textContent = "–";
+    $("entropyValue").textContent = "–"; $("tValue").textContent = "–"; setTHint(null);
     $("tauConf").textContent = "–"; $("tauEnt").textContent = "–";
     $("tPre").textContent = "–"; $("tFwd").textContent = "–"; $("tTotal").textContent = "–";
     $("researchHead").textContent = "等待识别";
@@ -1381,7 +1431,8 @@ function renderResearch(res) {
     }).join("");
   }
   $("entropyValue").textContent = r6.entropy === null ? "–" : fmt(r6.entropy, 3);
-  $("tValue").textContent = r6.T === null ? "–" : fmt(r6.T, 3);
+  $("tValue").textContent = r6.T === null ? "\u2013" : fmt(r6.T, 3);
+  setTHint(r6);
   const tauC = res.model.tau_conf;
   const tauE = res.model.tau_ent;
   $("tauConf").textContent = tauC === null ? "–" : fmt(tauC, 2);

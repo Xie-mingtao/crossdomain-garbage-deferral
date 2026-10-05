@@ -197,6 +197,7 @@ def test_route_classify_v2_and_research6(client):
     assert set(r6["calibrated_probs"]) == set(CLASS_NAMES)
     assert sum(r6["calibrated_probs"].values()) == pytest.approx(1.0, abs=1e-4)
     assert r6["entropy"] > 0.0 and r6["T"] == 1.0
+    assert "temperature_fit" in r6                  # 服务口径 T 与离线拟合 T 分开暴露
     assert body["timing_ms"]["total"] >= 0.0
 
 

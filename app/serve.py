@@ -275,6 +275,7 @@ class ModelService:
         self.T: float | None = None
         self.load_error: str | None = None
         self._metrics_path: Path | None = None
+        self.temperature_fit: dict | None = None
         self._load()
 
     # ---------- 装载 ----------
@@ -304,6 +305,8 @@ class ModelService:
                 self.T = 1.0
             else:
                 self.T = self._load_temperature(ts_setting)
+            # 仅供研究面板标注口径：尽力读取离线拟合 T，不参与部署推理（契约 P2/P4）
+            self.temperature_fit = self._peek_fitted_temperature()
         except ModelNotLoadedError as exc:
             self.load_error = str(exc)
             self.session = None
@@ -327,6 +330,39 @@ class ModelService:
         if not np.isfinite(T) or T <= 0.0:
             raise ModelNotLoadedError(f"温度非法：T_{ts_setting}={value!r}")
         return T
+
+    def _peek_fitted_temperature(self) -> dict | None:
+        """尽力读取该 run 的离线拟合温度，仅供研究面板标注口径；缺失返回 None。
+
+        服务口径由 ``temperature.ts_setting`` 决定（当前为 ``none`` → T=1.0，即不施加
+        温度校准）；本方法不参与任何推理，只把论文分析层实际拟合出的 T 如实呈现出来
+        （契约 P2/P4：T 仅在分析层施加、不写回 npz）。优先取 ``src``（源域验证集标定，
+        非 oracle）；``tgt_oracle`` 使用目标域标签，只作上限分析，不作为部署口径。
+        """
+        path = project_path(f"artifacts/temperatures/{self.cfg['model']['run_id']}.json")
+        if not path.is_file():
+            return None
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:                                       # noqa: BLE001
+            return None
+        members = payload.get("members") or []
+        member = members[0] if (members and isinstance(members[0], dict)) else {}
+        fits: dict[str, float] = {}
+        for key, value in member.items():
+            if not isinstance(key, str) or not key.startswith("T_"):
+                continue
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            if np.isfinite(number) and number > 0.0:
+                fits[key[2:]] = number
+        if not fits:
+            return None
+        primary = "src" if "src" in fits else sorted(fits)[0]
+        return {"source": str(path), "primary": primary, "T": fits[primary],
+                "settings": fits}
 
     @property
     def loaded(self) -> bool:
@@ -419,6 +455,7 @@ class ModelService:
             "confidence_calibrated": round(float(p_cal[cls]), 6),
             "entropy": round(float(predictive_entropy(p_cal[None, :])[0]), 6),
             "T": self.T,
+            "temperature_fit": dict(self.temperature_fit) if self.temperature_fit else None,
             "note": "六类研究线（TrashNet）结果，仅作研究面板对照，不参与四分类决策。",
         }
 
@@ -456,6 +493,7 @@ class ModelService:
             "preprocess": model_cfg["preprocess"],
             "ts_setting": self.cfg["temperature"]["ts_setting"],
             "T": self.T, "code_commit": code_commit(),
+            "temperature_fit": self.temperature_fit,
             "model_loaded": self.loaded, "load_error": self.load_error,
             "training_data": {
                 "source": "TrashNet（源域 src_train/src_val）",
