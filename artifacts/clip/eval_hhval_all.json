@@ -1,0 +1,116 @@
+{
+  "datasets": [
+    "household30:test"
+  ],
+  "n": 2332,
+  "tta": false,
+  "views": [
+    "center",
+    "center_flip",
+    "full",
+    "full_flip",
+    "wide",
+    "wide_flip"
+  ],
+  "weights": "artifacts/clip/ViT-B-32.pt",
+  "bias": [
+    1.0,
+    -2.5,
+    0.25,
+    0.75
+  ],
+  "objective": "macro_f1",
+  "fit": {
+    "datasets": [
+      "household30:val"
+    ],
+    "n": 2184,
+    "objective": "macro_f1",
+    "acc_before": 0.4689,
+    "acc_after": 0.6809,
+    "macro_f1_before": 0.4515,
+    "macro_f1_after": 0.6282,
+    "bias": [
+      1.0,
+      -2.5,
+      0.25,
+      0.75
+    ]
+  },
+  "raw": {
+    "accuracy": 0.4841,
+    "macro_f1": 0.4658,
+    "per_class": {
+      "recyclable": {
+        "zh": "可回收物",
+        "n": 1329,
+        "precision": 0.702,
+        "recall": 0.3935,
+        "f1": 0.5043,
+        "pred_n": 745
+      },
+      "hazardous": {
+        "zh": "有害垃圾",
+        "n": 79,
+        "precision": 0.1295,
+        "recall": 1.0,
+        "f1": 0.2293,
+        "pred_n": 610
+      },
+      "kitchen": {
+        "zh": "厨余垃圾",
+        "n": 310,
+        "precision": 0.5269,
+        "recall": 0.7258,
+        "f1": 0.6106,
+        "pred_n": 427
+      },
+      "residual": {
+        "zh": "其他垃圾",
+        "n": 614,
+        "precision": 0.5491,
+        "recall": 0.4919,
+        "f1": 0.5189,
+        "pred_n": 550
+      }
+    }
+  },
+  "calibrated": {
+    "accuracy": 0.6617,
+    "macro_f1": 0.6199,
+    "per_class": {
+      "recyclable": {
+        "zh": "可回收物",
+        "n": 1329,
+        "precision": 0.7252,
+        "recall": 0.7645,
+        "f1": 0.7443,
+        "pred_n": 1401
+      },
+      "hazardous": {
+        "zh": "有害垃圾",
+        "n": 79,
+        "precision": 0.8125,
+        "recall": 0.4937,
+        "f1": 0.6142,
+        "pred_n": 48
+      },
+      "kitchen": {
+        "zh": "厨余垃圾",
+        "n": 310,
+        "precision": 0.6325,
+        "recall": 0.6161,
+        "f1": 0.6242,
+        "pred_n": 302
+      },
+      "residual": {
+        "zh": "其他垃圾",
+        "n": 614,
+        "precision": 0.5112,
+        "recall": 0.4837,
+        "f1": 0.4971,
+        "pred_n": 581
+      }
+    }
+  }
+}

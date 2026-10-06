@@ -1,0 +1,50 @@
+{
+  "run": "artifacts/clf4r_lodo/runs/gcnet_eb3-s0lodo_hh",
+  "datasets": [
+    "household30:test"
+  ],
+  "n": 2332,
+  "channels": {
+    "coarse": {
+      "acc": 0.5116,
+      "macro_f1": 0.3972,
+      "per_f1": [
+        0.7002,
+        0.1721,
+        0.3551,
+        0.3613
+      ]
+    },
+    "clip": {
+      "acc": 0.6617,
+      "macro_f1": 0.6199,
+      "per_f1": [
+        0.7443,
+        0.6142,
+        0.6242,
+        0.4971
+      ]
+    }
+  },
+  "weights": {
+    "coarse": 0.5,
+    "clip": 0.25
+  },
+  "fused": {
+    "acc": 0.6171,
+    "macro_f1": 0.508,
+    "per_f1": [
+      0.743,
+      0.2826,
+      0.5676,
+      0.4388
+    ]
+  },
+  "oracle_sweep": {
+    "macro_f1": 0.6649,
+    "w_coarse": 0.25,
+    "w_knn": 0.0,
+    "w_clip": 0.75,
+    "note": "在评测域上拟合，仅作上界参考，不得引用为系统精度"
+  }
+}

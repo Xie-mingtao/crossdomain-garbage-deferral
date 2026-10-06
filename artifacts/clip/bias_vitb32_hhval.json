@@ -1,0 +1,21 @@
+{
+  "weights": "artifacts/clip/ViT-B-32.pt",
+  "tta": true,
+  "fit": {
+    "datasets": [
+      "household30:val"
+    ],
+    "n": 2184,
+    "objective": "macro_f1",
+    "acc_before": 0.4689,
+    "acc_after": 0.6799,
+    "macro_f1_before": 0.4515,
+    "macro_f1_after": 0.6269,
+    "bias": [
+      1.0,
+      -2.5,
+      0.25,
+      0.75
+    ]
+  }
+}

@@ -102,3 +102,13 @@ configs/*.bak-*
 # ---- D-39：CLIP 权重与评测缓存（权重/缓存不入库；评测结果 json 入库）----
 artifacts/clip/*
 !artifacts/clip/*.json
+# LODO (household30 excluded) run: same policy as clf4r (runs/weights excluded, tables/figures/logits kept)
+artifacts/clf4r_lodo/runs/
+artifacts/clf4r_lodo/weights/
+artifacts/clf4r_lodo/logs/
+!artifacts/clf4r_lodo/tables/
+!artifacts/clf4r_lodo/tables/**
+!artifacts/clf4r_lodo/figures/
+!artifacts/clf4r_lodo/figures/**
+!artifacts/clf4r_lodo/logits/
+!artifacts/clf4r_lodo/logits/**

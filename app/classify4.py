@@ -30,6 +30,7 @@ import numpy as np
 from analysis.lib.probs import predictive_entropy, to_probs
 from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH, GUIDANCE
 from app import taxonomy4
+from app.clip4 import clip_predict
 from app.detect4 import Detector4
 from app.fine4 import FineHead
 
@@ -156,6 +157,15 @@ class Classifier4Service:
             "fuse_w_coarse": float(cfg.get("fuse_w_coarse", 0.35)),
             "fuse_w_fine": float(cfg.get("fuse_w_fine", 0.35)),
             "fuse_w_knn": float(cfg.get("fuse_w_knn", 1.0)),
+            # ---- D-39 CLIP 零样本通道（开放词表）----
+            "clip_enabled": bool(cfg.get("clip_enabled", False)),
+            "clip_weights": str(cfg.get("clip_weights") or "artifacts/clip/ViT-B-32.pt"),
+            "clip_bias": str(cfg.get("clip_bias") or ""),
+            "clip_device": str(cfg.get("clip_device") or "cpu"),
+            "clip_topk": int(cfg.get("clip_topk") or 3),
+            "clip_novelty_cos": float(cfg.get("clip_novelty_cos", 0.0)),
+            "clip_views": str(cfg.get("clip_views") or ""),
+            "fuse_w_clip": float(cfg.get("fuse_w_clip", 0.0)),
         }
         self.store = store
         self._preprocess = preprocess_fn
@@ -313,9 +323,14 @@ class Classifier4Service:
         return out / tot if tot > 0 else np.full(4, 0.25)
 
     def _evidence(self, x, img, emb, coarse_probs):
-        """加权几何平均融合三通道；可用通道 < 2 时返回 None（不做融合）。返回 (payload, probs)。"""
+        """加权几何平均融合三通道；可用通道 < 2 时不做融合。
+
+        返回三元组 ``(payload, probs, clip)``：``clip`` 是 CLIP 的原始结果（可能为 None），
+        与 ``payload`` 是否成立**无关**——物体名（"这是什么"）与词表贴近度门在未融合时
+        也必须可用，否则配置里把 fuse_w_clip 设成 0 会连带丢掉整个开放词表能力。
+        """
         w = {"coarse": self.cfg["fuse_w_coarse"], "fine": self.cfg["fuse_w_fine"],
-             "knn": self.cfg["fuse_w_knn"]}
+             "knn": self.cfg["fuse_w_knn"], "clip": self.cfg["fuse_w_clip"]}
         parts = [(np.asarray(coarse_probs, dtype=np.float64), w["coarse"])]
         fine_probs = None
         if self.fine.loaded:
@@ -334,15 +349,29 @@ class Classifier4Service:
                              per_class=self.cfg["knn_per_class"],
                              pool_k=self.cfg["knn_pool"])[0]
             parts.append((np.asarray(knn["probs"], dtype=np.float64), w["knn"]))
+        # D-39：CLIP 零样本（开放词表）。**无论权重是否为 0 都算一次**——它的物体名与
+        # 词表贴近度是界面与新颖度门要用的独立信息，不只是打分通道。
+        clip = clip_predict(self.cfg, img)
+        if clip is not None and w["clip"] > 0.0:
+            parts.append((np.asarray(clip["probs"], dtype=np.float64), w["clip"]))
         if len(parts) < 2:
-            return None, np.asarray(coarse_probs, dtype=np.float64)
+            return None, np.asarray(coarse_probs, dtype=np.float64), clip
         from clf4.fuse import fuse_weighted
         fused = fuse_weighted(parts)      # 与评测/自检工具**同一实现**
         payload = {
-            "channels": [c for c in ("coarse", "fine", "knn")
+            "channels": [c for c in ("coarse", "fine", "knn", "clip")
                          if (c == "coarse") or (c == "fine" and fine_probs is not None)
-                         or (c == "knn" and knn is not None)],
+                         or (c == "knn" and knn is not None)
+                         or (c == "clip" and clip is not None and w["clip"] > 0.0)],
             "weights": w, "fused_probs": [round(float(v), 6) for v in fused],
+            "clip": (None if clip is None else {
+                "probs": [round(float(v), 6) for v in clip["probs"]],
+                "label": int(clip["label"]), "conf": round(float(clip["conf"]), 6),
+                "obj_best_zh": clip["obj_best_zh"], "obj_best_key": clip["obj_best_key"],
+                "obj_cos": clip["obj_cos"], "obj_top": clip["obj_top"],
+                "views": clip.get("views"),
+                "bias_applied": bool(clip["bias_applied"]),
+                "model": clip["clip_model"], "weight": w["clip"]}),
             "knn": (None if knn is None else {
                 "label": int(knn["label"]), "cos1": round(float(knn["cos1"]), 6),
                 "cos2": (None if knn["cos2"] is None else round(float(knn["cos2"]), 6)),
@@ -355,7 +384,7 @@ class Classifier4Service:
             "agreement": (knn is not None
                           and int(knn["label"]) == int(np.argmax(np.asarray(coarse_probs)))),
         }
-        return payload, fused
+        return payload, fused, clip
 
     def classify(self, image_bytes: bytes) -> dict:
         if not self.loaded:
@@ -376,10 +405,10 @@ class Classifier4Service:
                 for c in order]
 
         # ---- D-21：多证据融合（默认关闭）；关闭时 dec_* 与 coarse 完全相同 ----
-        evidence, dec_probs = None, np.asarray(probs, dtype=np.float64)
+        evidence, dec_probs, clip_meta = None, np.asarray(probs, dtype=np.float64), None
         if self.cfg["evidence_fusion"]:
             try:
-                evidence, dec_probs = self._evidence(x, img, emb, probs)
+                evidence, dec_probs, clip_meta = self._evidence(x, img, emb, probs)
             except Exception as exc:                                # noqa: BLE001
                 evidence = {"error": type(exc).__name__ + ": " + str(exc)}
                 dec_probs = np.asarray(probs, dtype=np.float64)
@@ -398,6 +427,22 @@ class Classifier4Service:
         novelty_tau = float(self.cfg["memory_novelty_cos"] or 0.0)
         if nov_cos1 is not None and novelty_tau > 0.0:
             novelty_fail = bool(float(nov_cos1) < novelty_tau)
+        # D-39 词表贴近度门：kNN 只能回答「训练池里有没有近亲」，对训练池外的全新物体
+        # 一律偏低；CLIP 词表能回答「这像不像我认识的某个东西」。二者互补：前者判"熟悉"，
+        # 后者判"可命名"。低于阈值 = 词表里也对不上 -> 明确转人工，不猜。
+        clip_obj_cos = None
+        _clip_for_gate = None
+        if isinstance(evidence, dict) and isinstance(evidence.get("clip"), dict):
+            _clip_for_gate = evidence["clip"]
+        elif isinstance(clip_meta, dict):
+            _clip_for_gate = clip_meta
+        if isinstance(_clip_for_gate, dict):
+            clip_obj_cos = _clip_for_gate.get("obj_cos")
+        clip_novelty_tau = float(self.cfg["clip_novelty_cos"] or 0.0)
+        clip_novelty_fail = bool(clip_obj_cos is not None and clip_novelty_tau > 0.0
+                                 and float(clip_obj_cos) < clip_novelty_tau)
+        if clip_novelty_fail:
+            novelty_fail = True
 
         needs_review = bool(dec_conf < self.cfg["tau_conf"]
                             or dec_entropy > self.cfg["tau_entropy"]
@@ -409,7 +454,8 @@ class Classifier4Service:
             elif dec_entropy > self.cfg["tau_entropy"]:
                 reason = "predictive_entropy_above_threshold"
             else:
-                reason = "novelty_below_threshold"
+                reason = ("clip_novelty_below_threshold" if clip_novelty_fail
+                          else "novelty_below_threshold")
 
         # ---- D-36：原型记忆（人工确认过的图）作为「过度自信」的独立证据 --------------
         # 原实现只在 needs_review 时查询记忆，于是模型**自信答错**时，人工已确认的正确
@@ -441,8 +487,9 @@ class Classifier4Service:
                 assert_note = ("memory_margin_too_small"
                                if (memory is not None and margin_ok is False
                                    and float(memory["cos"]) >= self.cfg["memory_accept_cos"])
-                               else ("novelty_below_threshold" if novelty_fail
-                                     else "deferred_to_human"))
+                               else ("clip_novelty_below_threshold" if clip_novelty_fail
+                                     else ("novelty_below_threshold" if novelty_fail
+                                           else "deferred_to_human")))
         elif (memory is not None and margin_ok is not False
               and float(self.cfg["memory_override_cos"]) > 0.0      # <=0 表示关闭覆盖
               and float(memory["cos"]) >= self.cfg["memory_override_cos"]
@@ -544,10 +591,26 @@ class Classifier4Service:
             "note": "fallback=True 表示未走完整 v2 链路（检测/细类权重缺失）；"
                     "检测回退为覆盖全图的单框并直接采用四分类结论。",
         }
+        # D-39：具体物体名——回答「不要只说纸张，要说这是什么」。CLIP 开放词表给出
+        # 最像的物体候选，即使四分类头不确定，界面也能显示「疑似：不锈钢盆」。
+        object_hint = None
+        clip_blk = None
+        if isinstance(evidence, dict) and isinstance(evidence.get("clip"), dict):
+            clip_blk = evidence["clip"]
+        elif isinstance(clip_meta, dict):
+            clip_blk = clip_meta
+        if isinstance(clip_blk, dict) and clip_blk.get("obj_best_zh"):
+            object_hint = {
+                "zh": clip_blk["obj_best_zh"], "cos": clip_blk.get("obj_cos"),
+                "source": "clip_zero_shot", "model": clip_blk.get("model"),
+                "alternatives": [o.get("zh") for o in (clip_blk.get("obj_top") or [])[1:3]],
+                "note": "CLIP 开放词表给出的具体物体候选（含训练池外的物体），供界面提示",
+            }
         return {
             # ---- 契约 v2 ----
             "schema_version": SCHEMA4_CONTRACT_VERSION,
             "image_sha1": sha1,
+            "object_hint": object_hint,
             "fallback": bool(not self.detector.loaded or not self.fine.loaded),
             "fallback_detail": fallback_detail,
             "coarse4": coarse4,

@@ -1,0 +1,22 @@
+{
+  "weights": "artifacts/clip/ViT-B-32.pt",
+  "tta": true,
+  "fit": {
+    "datasets": [
+      "garbage12:val",
+      "trashbox:val"
+    ],
+    "n": 2471,
+    "objective": "macro_f1",
+    "acc_before": 0.4868,
+    "acc_after": 0.7592,
+    "macro_f1_before": 0.527,
+    "macro_f1_after": 0.6996,
+    "bias": [
+      1.875,
+      -0.8125,
+      0.5625,
+      0.5
+    ]
+  }
+}

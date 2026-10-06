@@ -211,6 +211,18 @@ def load_app_config(path: str | Path) -> dict:
         "fuse_w_coarse": float(c4.get("fuse_w_coarse", 0.35)),
         "fuse_w_fine": float(c4.get("fuse_w_fine", 0.35)),
         "fuse_w_knn": float(c4.get("fuse_w_knn", 1.0)),
+        # ---- D-39 CLIP 零样本通道（开放词表：补训练池里没有的物体，如不锈钢盆）----
+        # 关闭时行为与 D-37 完全一致；开启后作为第 4 条证据参与加权几何平均。
+        "clip_enabled": bool(c4.get("clip_enabled", False)),
+        "clip_weights": str(c4.get("clip_weights") or "artifacts/clip/ViT-B-32.pt"),
+        "clip_bias": str(c4.get("clip_bias") or ""),
+        "clip_device": str(c4.get("clip_device") or "cpu"),
+        "clip_topk": int(c4.get("clip_topk") or 3),
+        # 词表贴近度门：CLIP 与全词表的最大余弦低于它 -> 「词表里没有这个东西」-> 转人工
+        "clip_novelty_cos": float(c4.get("clip_novelty_cos", 0.0)),
+        # D-40 多视图：逗号分隔的视图名（center/full/wide，可加 _flip）；空 = 官方单视图
+        "clip_views": str(c4.get("clip_views") or ""),
+        "fuse_w_clip": float(c4.get("fuse_w_clip", 0.0)),
     }
     for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "memory_margin",
                 "memory_override_cos", "detector_conf", "detector_iou"):
@@ -220,6 +232,11 @@ def load_app_config(path: str | Path) -> dict:
     if not (-1.0 <= classifier4["memory_novelty_cos"] <= 1.0):
         raise ConfigError(f"classifier4.memory_novelty_cos 必须在 [-1,1]，"
                           f"得到 {classifier4['memory_novelty_cos']!r}")
+    if not (-1.0 <= classifier4["clip_novelty_cos"] <= 1.0):
+        raise ConfigError(f"classifier4.clip_novelty_cos 必须在 [-1,1]，"
+                          f"得到 {classifier4['clip_novelty_cos']!r}")
+    if classifier4["clip_topk"] <= 0:
+        raise ConfigError(f"classifier4.clip_topk 必须 > 0，得到 {classifier4['clip_topk']!r}")
     if classifier4["tau_entropy"] <= 0.0:
         raise ConfigError(f"classifier4.tau_entropy 必须 > 0，得到 {classifier4['tau_entropy']!r}")
     if classifier4["image_size"] <= 0:
@@ -240,12 +257,21 @@ def load_app_config(path: str | Path) -> dict:
     for key in ("knn_k", "knn_per_class", "knn_pool"):
         if classifier4[key] <= 0:
             raise ConfigError(f"classifier4.{key} 必须 > 0，得到 {classifier4[key]!r}")
-    for key in ("fuse_w_coarse", "fuse_w_fine", "fuse_w_knn"):
+    for key in ("fuse_w_coarse", "fuse_w_fine", "fuse_w_knn", "fuse_w_clip"):
         if classifier4[key] < 0.0:
             raise ConfigError(f"classifier4.{key} 必须 >= 0，得到 {classifier4[key]!r}")
     if (classifier4["fuse_w_coarse"] + classifier4["fuse_w_fine"]
-            + classifier4["fuse_w_knn"]) <= 0.0:
-        raise ConfigError("classifier4 三个 fuse_w_* 不能全为 0")
+            + classifier4["fuse_w_knn"] + classifier4["fuse_w_clip"]) <= 0.0:
+        raise ConfigError("classifier4 四个 fuse_w_* 不能全为 0")
+    _allowed_views = {"center", "full", "wide",
+                      "center_flip", "full_flip", "wide_flip"}
+    for _v in [x.strip() for x in classifier4["clip_views"].split(",") if x.strip()]:
+        if _v not in _allowed_views:
+            raise ConfigError(f"classifier4.clip_views 含未知视图 {_v!r}；"
+                              f"允许：{sorted(_allowed_views)}")
+    if classifier4["clip_enabled"] and classifier4["clip_device"] not in ("cpu", "cuda"):
+        raise ConfigError(f"classifier4.clip_device 必须是 cpu/cuda，"
+                          f"得到 {classifier4['clip_device']!r}")
 
     return {
         "model": {"method": method, "run_id": run_id, "onnx_path": onnx_path,

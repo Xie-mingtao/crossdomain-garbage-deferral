@@ -71,6 +71,19 @@ classifier4:
   fuse_w_coarse: 0.5000
   fuse_w_fine: 1.0000
   fuse_w_knn: 0.2500
+  # ---- D-39 CLIP 零样本通道（开放词表：补训练池外的物体，如不锈钢盆/陶瓷碗）----
+  # 权重由 tools/eval_clip4 + 融合评测在**验证域**上标定后回填；0 = 不参与打分
+  # （但界面与词表贴近度门仍可用它的物体名）。
+  clip_enabled: true
+  clip_weights: artifacts/clip/ViT-B-32.pt
+  clip_bias: artifacts/clip/bias_vitb32_macrof1.json
+  clip_device: cpu
+  clip_topk: 3
+  clip_novelty_cos: 0.0000           # <=0 关闭（待 tools/calibrate_clip_novelty 回填）
+  # D-40 多视图：手机近拍照用官方 Resize+CenterCrop 会裁掉物体边缘；
+  # center/full/full_flip 在 household30:test 上优于单视图（见 docs/43）。
+  clip_views: center,full,full_flip
+  fuse_w_clip: 0.2500
   detect_image_size: 320
   detect_score_threshold: 0.35
   detect_max_items: 20

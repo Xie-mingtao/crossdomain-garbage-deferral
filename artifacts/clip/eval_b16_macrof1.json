@@ -1,0 +1,110 @@
+{
+  "datasets": [
+    "household30:test",
+    "trashbox:test"
+  ],
+  "n": 2528,
+  "tta": false,
+  "weights": "artifacts/clip/ViT-B-32.pt",
+  "bias": [
+    2.0,
+    -0.5,
+    0.5,
+    0.5
+  ],
+  "objective": "macro_f1",
+  "fit": {
+    "datasets": [
+      "garbage12:val",
+      "trashbox:val"
+    ],
+    "n": 2471,
+    "objective": "macro_f1",
+    "acc_before": 0.4832,
+    "acc_after": 0.7584,
+    "macro_f1_before": 0.5228,
+    "macro_f1_after": 0.696,
+    "bias": [
+      2.0,
+      -0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "raw": {
+    "accuracy": 0.504,
+    "macro_f1": 0.5049,
+    "per_class": {
+      "recyclable": {
+        "zh": "可回收物",
+        "n": 1380,
+        "precision": 0.7101,
+        "recall": 0.3906,
+        "f1": 0.504,
+        "pred_n": 759
+      },
+      "hazardous": {
+        "zh": "有害垃圾",
+        "n": 179,
+        "precision": 0.2391,
+        "recall": 0.9832,
+        "f1": 0.3847,
+        "pred_n": 736
+      },
+      "kitchen": {
+        "zh": "厨余垃圾",
+        "n": 310,
+        "precision": 0.5011,
+        "recall": 0.7323,
+        "f1": 0.595,
+        "pred_n": 453
+      },
+      "residual": {
+        "zh": "其他垃圾",
+        "n": 659,
+        "precision": 0.5724,
+        "recall": 0.5038,
+        "f1": 0.5359,
+        "pred_n": 580
+      }
+    }
+  },
+  "calibrated": {
+    "accuracy": 0.6357,
+    "macro_f1": 0.5443,
+    "per_class": {
+      "recyclable": {
+        "zh": "可回收物",
+        "n": 1380,
+        "precision": 0.6298,
+        "recall": 0.9109,
+        "f1": 0.7447,
+        "pred_n": 1996
+      },
+      "hazardous": {
+        "zh": "有害垃圾",
+        "n": 179,
+        "precision": 0.6033,
+        "recall": 0.6201,
+        "f1": 0.6116,
+        "pred_n": 184
+      },
+      "kitchen": {
+        "zh": "厨余垃圾",
+        "n": 310,
+        "precision": 0.791,
+        "recall": 0.5129,
+        "f1": 0.6223,
+        "pred_n": 201
+      },
+      "residual": {
+        "zh": "其他垃圾",
+        "n": 659,
+        "precision": 0.5442,
+        "recall": 0.1214,
+        "f1": 0.1985,
+        "pred_n": 147
+      }
+    }
+  }
+}
