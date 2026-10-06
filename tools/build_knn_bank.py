@@ -94,6 +94,12 @@ def eval_sha1s() -> set:
         for r in _read_csv(rw_split):
             if r.get("split") in ("val", "test") and r.get("file_sha1"):
                 out.add(str(r["file_sha1"])[:SHA1_LEN])
+    taco_csv = REPO / "data4" / "splits" / "samples_taco.csv"
+    if taco_csv.is_file():
+        # TACO crop 的 val 是"真实场景留出集"，进了库同样会把 kNN 变成查表
+        for r in _read_csv(taco_csv):
+            if r.get("split") == "val" and r.get("file_sha1"):
+                out.add(str(r["file_sha1"])[:SHA1_LEN])
     for rel in ("data4/splits/samples_trashnet.csv", "data4/splits/samples4.csv"):
         q = REPO / rel
         if not q.is_file():
@@ -123,6 +129,27 @@ def collect_garbage12(split: str = "train") -> list[dict]:
             out.append({"path": str(p), "coarse": int(r["category_id"]),
                         "fine": int(r["class_id"]), "src": f"garbage12/{split}",
                         "sha1": r.get("file_sha1", "")})
+    return out
+
+
+def collect_taco_train() -> list[dict]:
+    """TACO 派生 crop 的 **split=train** 部分（真实场景垃圾照，D-21 第二批）。
+
+    只取 train：TACO 的 val 用于真实场景留出评测，进库会把 kNN 退化成查表。
+    """
+    p = REPO / "data4" / "splits" / "samples_taco.csv"
+    if not p.is_file():
+        return []
+    out = []
+    for r in _read_csv(p):
+        if r.get("split") != "train":
+            continue
+        fp = REPO / r["rel_path"]
+        if not fp.is_file():
+            continue
+        out.append({"path": str(fp), "coarse": int(r["category_id"]),
+                    "fine": int(r["class_id"]), "src": "taco/train",
+                    "sha1": str(r.get("file_sha1") or "")[:SHA1_LEN]})
     return out
 
 
@@ -173,6 +200,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-realwaste", action="store_true",
                     help="不用 RealWaste train 入图像库（只留 garbage12/trashnet）")
     ap.add_argument("--no-trashnet", action="store_true")
+    ap.add_argument("--no-taco", action="store_true",
+                    help="不把 TACO 真实场景 crop 入图像库")
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args(argv)
@@ -188,6 +217,8 @@ def main(argv=None) -> int:
         pool += collect_trashnet("train")
     if not args.no_realwaste:
         pool += collect_realwaste_train()
+    if not args.no_taco:
+        pool += collect_taco_train()
     if args.limit:
         pool = pool[: args.limit]
     if not pool:

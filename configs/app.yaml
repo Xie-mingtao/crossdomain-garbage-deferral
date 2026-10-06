@@ -34,12 +34,12 @@ server:
 # 阈值先给默认值；val 集标定后回填并把 calibrated 改成 true。
 classifier4:
   enabled: true
-  onnx_path: "artifacts/clf4/models/gcnet_eb3.onnx"
-  run_id: "gcnet_eb3-s0"   # 训练完成后填 gcnet_eb3-s<seed>（T8 最优 seed）
+  onnx_path: "artifacts/clf4/models/gcnet_eb3r.onnx"   # D-21 第二批：真实照并池重训
+  run_id: "gcnet_eb3-s0r"   # r = 真实照并池重训（artifacts/clf4r/runs/gcnet_eb3-s0）
   backbone: "gcnet_eb3"
   image_size: 224
-  tau_conf: 0.559178   # conf4 < 它 -> 需要人工复核
-  tau_entropy: 1.15263   # entropy4（ln4 约 1.386）> 它 -> 需要人工复核
+  tau_conf: 0.9309     # D-21 第二批：在融合证据分数上按目标复核率 10% 重标定
+  tau_entropy: 0.5232  # 同上，按目标拒识率 5% 标定（tools.calibrate_evidence）
   memory_accept_cos: 0.90           # 原型记忆最近邻 >= 它 -> 采用记忆标签
   memory_hint_cos: 0.95             # 未弃权但记忆强烈不一致 -> 附提示 chip
   memory_margin: 0.02               # D-17 二级守卫：(cos1 - cos2) < 它 -> 视为"与次近邻过近"，不采信记忆（退化画像保护）
@@ -48,11 +48,24 @@ classifier4:
   # ---- 细粒度（D-12）：12 细类附录头，回答「具体是什么东西」；权重缺失时 fine=null ----
   fine_enabled: true
   fine_run_id: "gcnet_eb3-s0-fine"   # 训练完成后填 gcnet_eb3-s<seed>-fine
-  fine_onnx_path: artifacts/clf4/models/gcnet_eb3-fine.onnx
+  fine_onnx_path: artifacts/clf4/models/gcnet_eb3r-fine.onnx
   fine_fallback_run: gcnet_eb3-s0-fine
   # ---- 多目标检测（D-13）：TACO 微调的 FasterRCNN-MobileNetV3-320，5 类=背景+四大类 ----
   detect_enabled: true
   detect_weights: artifacts/clf4/models/detect4_taco.pt
+  # ---- D-21 多证据融合（coarse 0.35 + fine 0.35 + knn 1.0，加权几何平均）----
+  # 实测（2026-10-06，realwaste_split/test n=713）：fuse_all acc 0.9691 / bal 0.9326；
+  # 阈值由 tools.calibrate_evidence 在 val 上按目标复核率 10% 拟合（不许用 test 拟合）。
+  evidence_fusion: true
+  knn_enabled: true
+  knn_bank: artifacts/clf4/knn/bank_r.npz    # 15234 张训练池画像（已排除全部评测集 sha1）
+  knn_mode: balanced
+  knn_k: 15
+  knn_per_class: 3
+  knn_pool: 100
+  fuse_w_coarse: 0.35
+  fuse_w_fine: 0.35
+  fuse_w_knn: 1.0
   detect_image_size: 320
   detect_score_threshold: 0.35
   detect_max_items: 20

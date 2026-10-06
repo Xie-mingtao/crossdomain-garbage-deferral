@@ -193,6 +193,11 @@ class EmbeddingBank:
                 sc = scores[row].copy()
                 if mode == "balanced":
                     sc = np.where(sc < -0.999, sc.min(), sc)
+                # 参照点=本图最高分。**不要**试图把参照点换成绝对相似度常数：
+                # softmax 对"所有 logit 同加一个常数"不变，因此那种写法数学上是空操作
+                # （2026-10-06 实测：NLL 曲面沿 (ref, T) 出现平坦脊，拟合值在两个边界
+                # 之间乱跳而概率完全相同）。要让"绝对相似度"进入置信度，只能把它做成
+                # 第 5 个 null 类或独立的开放集门限，见 docs/37 §7。
                 m = sc.max()
                 w = np.exp((sc - m) / max(temperature, 1e-6))
                 probs = w.astype(np.float64)
@@ -222,6 +227,8 @@ class EmbeddingBank:
                 "probs": [float(x) for x in probs],
                 "topk_labels": ([int(x) for x in labs[0]] if mode == "vote" else []),
                 "topk_cos": ([float(x) for x in cos[row]] if cos is not None else []),
+                "scores": ([float(x) for x in scores[row]]
+                           if scores is not None else []),
                 "fine_top": fine_top,
                 "neighbor_id": (int(ii[0]) if ii is not None and len(ii) else None),
                 "mode": mode,

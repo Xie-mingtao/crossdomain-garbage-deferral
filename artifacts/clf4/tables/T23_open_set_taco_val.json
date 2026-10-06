@@ -1,0 +1,679 @@
+{
+ "dataset": "taco",
+ "split": "val",
+ "n": 539,
+ "tta": false,
+ "onnx": "artifacts/clf4/models/gcnet_eb3r.onnx",
+ "fine_onnx": "artifacts/clf4/models/gcnet_eb3r-fine.onnx",
+ "bank": "artifacts/clf4/knn/bank_r.npz",
+ "knn_k": 15,
+ "knn_mode": "balanced",
+ "knn_per_class": 3,
+ "knn_pool": 100,
+ "weights": {
+  "coarse": 0.35,
+  "fine": 0.35,
+  "knn": 1.0
+ },
+ "tau_conf": 0.9309,
+ "tau_entropy": 0.5232,
+ "elapsed_s": 15.3,
+ "channels": {
+  "coarse": {
+   "n": 539,
+   "accuracy": 0.7680890538033395,
+   "balanced_accuracy": 0.504460938671465,
+   "macro_f1": 0.38430147058823527,
+   "macro_f1_present": 0.5124019607843137,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.806282722513089,
+     "recall": 0.6581196581196581,
+     "f1": 0.7247058823529412
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.7738095238095238,
+     "recall": 0.8552631578947368,
+     "f1": 0.8125
+    }
+   ],
+   "confusion": [
+    [
+     154,
+     3,
+     1,
+     76
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     36,
+     4,
+     4,
+     260
+    ]
+   ]
+  },
+  "fine_map": {
+   "n": 539,
+   "accuracy": 0.7699443413729128,
+   "balanced_accuracy": 0.5232699805068226,
+   "macro_f1": 0.3856896075179657,
+   "macro_f1_present": 0.5142528100239543,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.6797385620915033,
+     "recall": 0.8888888888888888,
+     "f1": 0.7703703703703704
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.8922413793103449,
+     "recall": 0.680921052631579,
+     "f1": 0.7723880597014925
+    }
+   ],
+   "confusion": [
+    [
+     208,
+     1,
+     0,
+     25
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     97,
+     0,
+     0,
+     207
+    ]
+   ]
+  },
+  "fuse_cf": {
+   "n": 539,
+   "accuracy": 0.7884972170686456,
+   "balanced_accuracy": 0.5270186684660368,
+   "macro_f1": 0.393900397572714,
+   "macro_f1_present": 0.525200530096952,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.7380952380952381,
+     "recall": 0.7948717948717948,
+     "f1": 0.7654320987654322
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.8356643356643356,
+     "recall": 0.7861842105263158,
+     "f1": 0.8101694915254237
+    }
+   ],
+   "confusion": [
+    [
+     186,
+     1,
+     0,
+     47
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     65,
+     0,
+     0,
+     239
+    ]
+   ]
+  },
+  "knn": {
+   "n": 539,
+   "accuracy": 0.7606679035250464,
+   "balanced_accuracy": 0.507619208277103,
+   "macro_f1": 0.3796884983188964,
+   "macro_f1_present": 0.5062513310918618,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.7108433734939759,
+     "recall": 0.7564102564102564,
+     "f1": 0.732919254658385
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.8062283737024222,
+     "recall": 0.7664473684210527,
+     "f1": 0.7858347386172007
+    }
+   ],
+   "confusion": [
+    [
+     177,
+     1,
+     0,
+     56
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     71,
+     0,
+     0,
+     233
+    ]
+   ]
+  },
+  "knn_vote": {
+   "n": 539,
+   "accuracy": 0.7606679035250464,
+   "balanced_accuracy": 0.5066351776878092,
+   "macro_f1": 0.3797681008964521,
+   "macro_f1_present": 0.5063574678619361,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.71900826446281,
+     "recall": 0.7435897435897436,
+     "f1": 0.7310924369747899
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.8,
+     "recall": 0.7763157894736842,
+     "f1": 0.7879799666110183
+    }
+   ],
+   "confusion": [
+    [
+     174,
+     1,
+     0,
+     59
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     67,
+     0,
+     1,
+     236
+    ]
+   ]
+  },
+  "fuse_all": {
+   "n": 539,
+   "accuracy": 0.7810760667903525,
+   "balanced_accuracy": 0.5219766831608936,
+   "macro_f1": 0.39014786914975236,
+   "macro_f1_present": 0.5201971588663364,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.7301587301587301,
+     "recall": 0.7863247863247863,
+     "f1": 0.757201646090535
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.8286713286713286,
+     "recall": 0.7796052631578947,
+     "f1": 0.8033898305084745
+    }
+   ],
+   "confusion": [
+    [
+     184,
+     1,
+     0,
+     49
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     67,
+     0,
+     0,
+     237
+    ]
+   ]
+  },
+  "fuse_w": {
+   "n": 539,
+   "accuracy": 0.7717996289424861,
+   "balanced_accuracy": 0.5155101964312491,
+   "macro_f1": 0.3854135049802013,
+   "macro_f1_present": 0.5138846733069351,
+   "majority_baseline": 0.5640074211502782,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 234,
+     "precision": 0.7211155378486056,
+     "recall": 0.7735042735042735,
+     "f1": 0.7463917525773195
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 304,
+     "precision": 0.818815331010453,
+     "recall": 0.7730263157894737,
+     "f1": 0.7952622673434857
+    }
+   ],
+   "confusion": [
+    [
+     181,
+     1,
+     0,
+     52
+    ],
+    [
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     69,
+     0,
+     0,
+     235
+    ]
+   ]
+  }
+ },
+ "decisions": {
+  "coarse": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 1.0,
+   "unknown_rate": 1.0,
+   "memory_rate": 0.0,
+   "final_coverage": 0.0,
+   "final_accuracy": 0.0,
+   "state_counts": {
+    "accept": 0,
+    "accept_memory": 0,
+    "unknown": 539
+   },
+   "end_to_end_accuracy": 0.0
+  },
+  "fine_map": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 0.8051948051948052,
+   "unknown_rate": 0.8051948051948052,
+   "memory_rate": 0.0,
+   "final_coverage": 0.19480519480519481,
+   "final_accuracy": 0.9047619047619048,
+   "state_counts": {
+    "accept": 105,
+    "accept_memory": 0,
+    "unknown": 434
+   },
+   "end_to_end_accuracy": 0.17625231910946196
+  },
+  "fuse_cf": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 0.9981447124304267,
+   "unknown_rate": 0.9981447124304267,
+   "memory_rate": 0.0,
+   "final_coverage": 0.0018552875695732839,
+   "final_accuracy": 1.0,
+   "state_counts": {
+    "accept": 1,
+    "accept_memory": 0,
+    "unknown": 538
+   },
+   "end_to_end_accuracy": 0.0018552875695732839
+  },
+  "knn": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 0.6549165120593692,
+   "unknown_rate": 0.6549165120593692,
+   "memory_rate": 0.0,
+   "final_coverage": 0.3450834879406308,
+   "final_accuracy": 0.9408602150537635,
+   "state_counts": {
+    "accept": 186,
+    "accept_memory": 0,
+    "unknown": 353
+   },
+   "end_to_end_accuracy": 0.3246753246753247
+  },
+  "knn_vote": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 0.3525046382189239,
+   "unknown_rate": 0.3525046382189239,
+   "memory_rate": 0.0,
+   "final_coverage": 0.647495361781076,
+   "final_accuracy": 0.8853868194842407,
+   "state_counts": {
+    "accept": 349,
+    "accept_memory": 0,
+    "unknown": 190
+   },
+   "end_to_end_accuracy": 0.5732838589981447
+  },
+  "fuse_all": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 0.640074211502783,
+   "unknown_rate": 0.6326530612244898,
+   "memory_rate": 0.0074211502782931356,
+   "final_coverage": 0.3673469387755102,
+   "final_accuracy": 0.9444444444444444,
+   "state_counts": {
+    "accept": 194,
+    "accept_memory": 4,
+    "unknown": 341
+   },
+   "end_to_end_accuracy": 0.3469387755102041
+  },
+  "fuse_w": {
+   "tau_conf": 0.9309,
+   "tau_entropy": 0.5232,
+   "defer_rate": 0.6586270871985158,
+   "unknown_rate": 0.6586270871985158,
+   "memory_rate": 0.0,
+   "final_coverage": 0.34137291280148424,
+   "final_accuracy": 0.9402173913043478,
+   "state_counts": {
+    "accept": 184,
+    "accept_memory": 0,
+    "unknown": 355
+   },
+   "end_to_end_accuracy": 0.3209647495361781
+  }
+ },
+ "sweep": {
+  "fuse_w": [
+   {
+    "tau_conf": 0.3,
+    "coverage": 1.0,
+    "selective_accuracy": 0.7717996289424861
+   },
+   {
+    "tau_conf": 0.35,
+    "coverage": 1.0,
+    "selective_accuracy": 0.7717996289424861
+   },
+   {
+    "tau_conf": 0.4,
+    "coverage": 1.0,
+    "selective_accuracy": 0.7717996289424861
+   },
+   {
+    "tau_conf": 0.45,
+    "coverage": 1.0,
+    "selective_accuracy": 0.7717996289424861
+   },
+   {
+    "tau_conf": 0.5,
+    "coverage": 1.0,
+    "selective_accuracy": 0.7717996289424861
+   },
+   {
+    "tau_conf": 0.55,
+    "coverage": 0.9387755102040817,
+    "selective_accuracy": 0.7944664031620553
+   },
+   {
+    "tau_conf": 0.6,
+    "coverage": 0.8812615955473099,
+    "selective_accuracy": 0.8231578947368421
+   },
+   {
+    "tau_conf": 0.65,
+    "coverage": 0.8033395176252319,
+    "selective_accuracy": 0.8406466512702079
+   },
+   {
+    "tau_conf": 0.7,
+    "coverage": 0.7142857142857143,
+    "selective_accuracy": 0.8701298701298701
+   },
+   {
+    "tau_conf": 0.75,
+    "coverage": 0.640074211502783,
+    "selective_accuracy": 0.8956521739130435
+   },
+   {
+    "tau_conf": 0.8,
+    "coverage": 0.5528756957328386,
+    "selective_accuracy": 0.9093959731543624
+   },
+   {
+    "tau_conf": 0.85,
+    "coverage": 0.4489795918367347,
+    "selective_accuracy": 0.9297520661157025
+   },
+   {
+    "tau_conf": 0.9,
+    "coverage": 0.3803339517625232,
+    "selective_accuracy": 0.9463414634146341
+   }
+  ]
+ },
+ "same_source_as_training": false,
+ "source_scope": "域外真实照片",
+ "note": "RealWaste 不含有害垃圾类，指标不代表有害垃圾识别能力；accuracy 必须与多数类基线、macro-F1、平衡准确率同读。",
+ "primary_channel": "fuse_w"
+}

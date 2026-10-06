@@ -1,0 +1,201 @@
+{
+ "built_at": "2026-10-06 12:05:58",
+ "onnx": "artifacts/clf4/models/gcnet_eb3r.onnx",
+ "fine_onnx": "artifacts/clf4/models/gcnet_eb3r-fine.onnx",
+ "bank": "artifacts/clf4/knn/bank_r.npz",
+ "weights": {
+  "coarse": 0.35,
+  "fine": 0.35,
+  "knn": 1.0
+ },
+ "knn": {
+  "k": 15,
+  "mode": "balanced",
+  "per_class": 3,
+  "pool": 100
+ },
+ "target_review_rate": 0.1,
+ "target_reject_rate": 0.05,
+ "tau_conf": 0.930909040764112,
+ "tau_entropy": 0.5232227750455138,
+ "calibration_detail": {
+  "channels": [
+   "coarse",
+   "fine",
+   "knn"
+  ],
+  "onnx": "artifacts/clf4/models/gcnet_eb3r.onnx",
+  "fine_onnx": "artifacts/clf4/models/gcnet_eb3r-fine.onnx",
+  "bank": "artifacts/clf4/knn/bank_r.npz",
+  "bank_size": 15234
+ },
+ "test_detail": {
+  "channels": [
+   "coarse",
+   "fine",
+   "knn"
+  ],
+  "onnx": "artifacts/clf4/models/gcnet_eb3r.onnx",
+  "fine_onnx": "artifacts/clf4/models/gcnet_eb3r-fine.onnx",
+  "bank": "artifacts/clf4/knn/bank_r.npz",
+  "bank_size": 15234
+ },
+ "calib": {
+  "coverage": 0.898876404494382,
+  "covered_accuracy": 0.9875,
+  "covered_balanced_accuracy": 0.9596615041827062,
+  "covered_macro_f1": 0.7264651701920678,
+  "end_to_end_accuracy": 0.9634831460674157,
+  "all_coverage_metrics": {
+   "n": 712,
+   "accuracy": 0.9634831460674157,
+   "balanced_accuracy": 0.93484116965942,
+   "macro_f1": 0.6992301618634031,
+   "macro_f1_present": 0.9323068824845375,
+   "majority_baseline": 0.7176966292134831,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 511,
+     "precision": 0.9783889980353635,
+     "recall": 0.974559686888454,
+     "f1": 0.9764705882352942
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 127,
+     "precision": 0.984375,
+     "recall": 0.9921259842519685,
+     "f1": 0.988235294117647
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 74,
+     "precision": 0.8266666666666667,
+     "recall": 0.8378378378378378,
+     "f1": 0.8322147651006713
+    }
+   ],
+   "confusion": [
+    [
+     498,
+     0,
+     1,
+     12
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     126,
+     1
+    ],
+    [
+     11,
+     0,
+     1,
+     62
+    ]
+   ]
+  },
+  "deferred_n": 72
+ },
+ "test": {
+  "coverage": 0.8863955119214586,
+  "covered_accuracy": 0.9873417721518988,
+  "covered_balanced_accuracy": 0.94855386159734,
+  "covered_macro_f1": 0.724593648412103,
+  "end_to_end_accuracy": 0.9691444600280504,
+  "all_coverage_metrics": {
+   "n": 713,
+   "accuracy": 0.9691444600280504,
+   "balanced_accuracy": 0.9325592520113068,
+   "macro_f1": 0.7054951310019915,
+   "macro_f1_present": 0.940660174669322,
+   "majority_baseline": 0.7166900420757363,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 511,
+     "precision": 0.9766990291262136,
+     "recall": 0.9843444227005871,
+     "f1": 0.9805068226120858
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 127,
+     "precision": 0.9769230769230769,
+     "recall": 1.0,
+     "f1": 0.9883268482490272
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 75,
+     "precision": 0.8970588235294118,
+     "recall": 0.8133333333333334,
+     "f1": 0.8531468531468531
+    }
+   ],
+   "confusion": [
+    [
+     503,
+     0,
+     1,
+     7
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     127,
+     0
+    ],
+    [
+     12,
+     0,
+     2,
+     61
+    ]
+   ]
+  },
+  "deferred_n": 81
+ },
+ "coarse_only_test": {
+  "accuracy": 0.9551192145862553,
+  "balanced_accuracy": 0.9298282235268536,
+  "macro_f1": 0.6900262826023112
+ },
+ "elapsed_s": 47.4
+}

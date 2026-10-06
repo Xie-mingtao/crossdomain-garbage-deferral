@@ -224,8 +224,30 @@ def rows_realwaste_split(split: str = "test") -> list[dict]:
     return out
 
 
+def rows_taco(split: str = "val") -> list[dict]:
+    """TACO 派生 crop（真实场景垃圾照，D-21 第二批）。
+
+    这是"任意真实照片"最接近的可用代理：图来自户外真实场景、按标注框裁成单目标，
+    划分按**源图**分组，与训练池零内容重叠（构建时已校验）。
+    """
+    csv_path = REPO / "data4" / "splits" / "samples_taco.csv"
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"samples_taco.csv 不存在：{csv_path}")
+    out = []
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            if split != "all" and r["split"] != split:
+                continue
+            p = REPO / r["rel_path"]
+            if not p.is_file():
+                continue
+            out.append({"path": str(p), "coarse": int(r["category_id"]),
+                        "orig": r.get("orig_class", ""), "assign": r["split"]})
+    return out
+
+
 DATASETS = {"realwaste": rows_realwaste, "realwaste_split": rows_realwaste_split,
-            "trashnet": rows_trashnet, "garbage12": rows_garbage12}
+            "trashnet": rows_trashnet, "garbage12": rows_garbage12, "taco": rows_taco}
 
 
 # ------------------------------------------------------------------ 推理
@@ -322,29 +344,19 @@ def sweep(y: np.ndarray, probs: np.ndarray, taus) -> list[dict]:
 
 
 def fuse_weighted(pairs) -> np.ndarray:
-    """**带权**几何平均融合：``pairs=[(probs, weight), ...]``，权重仅相对比例有意义。
+    """带权几何平均融合；**实现见 clf4.fuse**（唯一副本，服务端同源）。
 
-    唯一实现，服务端 `app/classify4.py::_evidence`、评测工具与 `tools/demo_check`
-    都调用同一口径，避免"评测好看、线上不一致"。输入必须是 (N,C) 的归一化概率。
+    历史：本函数原在此处实现，app/classify4.py 又抄了一份；2026-10-06 合并到
+    clf4/fuse.py，避免「离线评测」与「线上服务」两套公式漂移。
     """
-    ps = [(np.asarray(p, dtype=np.float64), float(w)) for p, w in pairs]
-    if not ps:
-        raise ValueError("fuse_weighted 至少需要一个通道")
-    for p, _ in ps:
-        if p.ndim != 2:
-            raise ValueError(f"通道概率必须是二维 (N,C)，实得 {p.shape}")
-    acc = np.ones(ps[0][0].shape, dtype=np.float64)
-    wsum = 0.0
-    for p, w in ps:
-        acc *= np.clip(p, 1e-9, 1.0) ** w
-        wsum += w
-    acc = acc ** (1.0 / wsum)
-    return acc / acc.sum(axis=1, keepdims=True)
+    from clf4.fuse import fuse_weighted as _impl
+    return _impl(pairs)
 
 
 def fuse(*prob_list: np.ndarray) -> np.ndarray:
-    """等权几何平均（`fuse_weighted` 的等权简写）；输入为已归一化的概率。"""
-    return fuse_weighted([(p, 1.0) for p in prob_list])
+    """等权几何平均（``fuse_weighted`` 的等权简写）。"""
+    from clf4.fuse import fuse as _impl
+    return _impl(*prob_list)
 
 
 def fine_to_coarse(p12: np.ndarray) -> np.ndarray:

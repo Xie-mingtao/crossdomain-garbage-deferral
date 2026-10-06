@@ -194,6 +194,19 @@ def load_app_config(path: str | Path) -> dict:
         # 画像维度：须与四分类 ONNX 的 embedding 宽度一致（GCNet-EB3 = 1536）。
         # 不一致时原型记忆会静默为空（reviewed_embeddings 会按维度过滤），故显式配置。
         "embed_dim": int(c4.get("embed_dim") or 1536),
+        # ---- D-21 多证据融合（coarse + fine + 嵌入 kNN）：此前漏过白名单，
+        # 导致 configs/app.yaml 写了 evidence_fusion=true 却被静默降级为单通道（D-22）。
+        # 键名与 configs/app.yaml 的 classifier4 段严格一致。
+        "evidence_fusion": bool(c4.get("evidence_fusion", False)),
+        "knn_enabled": bool(c4.get("knn_enabled", True)),
+        "knn_bank": str(c4.get("knn_bank") or "artifacts/clf4/knn/bank.npz"),
+        "knn_mode": str(c4.get("knn_mode") or "balanced"),
+        "knn_k": int(c4.get("knn_k") or 15),
+        "knn_per_class": int(c4.get("knn_per_class") or 3),
+        "knn_pool": int(c4.get("knn_pool") or 100),
+        "fuse_w_coarse": float(c4.get("fuse_w_coarse", 0.35)),
+        "fuse_w_fine": float(c4.get("fuse_w_fine", 0.35)),
+        "fuse_w_knn": float(c4.get("fuse_w_knn", 1.0)),
     }
     for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "memory_margin",
                 "detector_conf", "detector_iou"):
@@ -213,6 +226,18 @@ def load_app_config(path: str | Path) -> dict:
             f"classifier4.detect_image_size 必须 > 0，得到 {classifier4['detector_image_size']!r}")
     if classifier4["embed_dim"] <= 0:
         raise ConfigError(f"classifier4.embed_dim 必须 > 0，得到 {classifier4['embed_dim']!r}")
+    if classifier4["knn_mode"] not in ("vote", "balanced", "centroid"):
+        raise ConfigError(
+            f"classifier4.knn_mode 必须是 vote/balanced/centroid，得到 {classifier4['knn_mode']!r}")
+    for key in ("knn_k", "knn_per_class", "knn_pool"):
+        if classifier4[key] <= 0:
+            raise ConfigError(f"classifier4.{key} 必须 > 0，得到 {classifier4[key]!r}")
+    for key in ("fuse_w_coarse", "fuse_w_fine", "fuse_w_knn"):
+        if classifier4[key] < 0.0:
+            raise ConfigError(f"classifier4.{key} 必须 >= 0，得到 {classifier4[key]!r}")
+    if (classifier4["fuse_w_coarse"] + classifier4["fuse_w_fine"]
+            + classifier4["fuse_w_knn"]) <= 0.0:
+        raise ConfigError("classifier4 三个 fuse_w_* 不能全为 0")
 
     return {
         "model": {"method": method, "run_id": run_id, "onnx_path": onnx_path,

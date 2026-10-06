@@ -245,13 +245,8 @@ class Classifier4Service:
             parts.append((np.asarray(knn["probs"], dtype=np.float64), w["knn"]))
         if len(parts) < 2:
             return None, np.asarray(coarse_probs, dtype=np.float64)
-        acc = np.ones(4, dtype=np.float64)
-        wsum = 0.0
-        for p, ww in parts:
-            acc *= np.clip(p, 1e-9, 1.0) ** ww
-            wsum += ww
-        fused = acc ** (1.0 / wsum)
-        fused = fused / fused.sum()
+        from clf4.fuse import fuse_weighted
+        fused = fuse_weighted(parts)      # 与评测/自检工具**同一实现**
         payload = {
             "channels": [c for c in ("coarse", "fine", "knn")
                          if (c == "coarse") or (c == "fine" and fine_probs is not None)

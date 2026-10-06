@@ -1,0 +1,72 @@
+{
+ "schema": "knn_calibration/1.0.0",
+ "built_at": "2026-10-06 12:03:42",
+ "onnx": "artifacts/clf4/models/gcnet_eb3r.onnx",
+ "bank": "artifacts/clf4/knn/bank_r.npz",
+ "fit": {
+  "dataset": "realwaste_split",
+  "split": "val",
+  "n": 712,
+  "best": {
+   "ref_cos": 0.85,
+   "temperature": 0.32,
+   "nll": 0.138279
+  },
+  "before_maxcentring": {
+   "nll": 0.4637,
+   "ece": 0.3104,
+   "mean_conf": 0.6475
+  }
+ },
+ "reports": {
+  "realwaste_split:test": {
+   "after": {
+    "n": 713,
+    "acc": 0.9635,
+    "nll": 0.1513,
+    "ece": 0.0339,
+    "mean_conf": 0.9341,
+    "mean_top_cos": 0.8164,
+    "abstain_at_0.5": 0.0056,
+    "abstain_at_0.6": 0.0771
+   },
+   "before_maxcentring": {
+    "nll": 0.4738,
+    "mean_conf": 0.6426
+   }
+  },
+  "taco:val": {
+   "after": {
+    "n": 539,
+    "acc": 0.7607,
+    "nll": 0.5478,
+    "ece": 0.1024,
+    "mean_conf": 0.6926,
+    "mean_top_cos": 0.7862,
+    "abstain_at_0.5": 0.0334,
+    "abstain_at_0.6": 0.6252
+   },
+   "before_maxcentring": {
+    "nll": 0.7266,
+    "mean_conf": 0.517
+   }
+  },
+  "garbage12:test": {
+   "after": {
+    "n": 2330,
+    "acc": 0.988,
+    "nll": 0.0531,
+    "ece": 0.0215,
+    "mean_conf": 0.9668,
+    "mean_top_cos": 0.8964,
+    "abstain_at_0.5": 0.0004,
+    "abstain_at_0.6": 0.0498
+   },
+   "before_maxcentring": {
+    "nll": 0.3998,
+    "mean_conf": 0.6761
+   }
+  }
+ },
+ "elapsed_s": 63.4
+}
