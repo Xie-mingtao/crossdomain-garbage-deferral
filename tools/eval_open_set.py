@@ -246,8 +246,41 @@ def rows_taco(split: str = "val") -> list[dict]:
     return out
 
 
+def rows_samples4v3(dataset_tag: str, split: str = "test") -> list[dict]:
+    """D-24 扩样数据集的划分（household30 / trashbox），来源 data4/splits/samples4v3.csv。
+
+    这两个数据集的 test 划分**从未进入训练池**（clf4.train 只读 train/val），
+    因此是"模型没见过的真实照片"最直接的诚实评测集。
+    """
+    p = REPO / "data4" / "splits" / "samples4v3.csv"
+    if not p.is_file():
+        raise FileNotFoundError(f"samples4v3.csv 不存在：{p}（先跑 python -m tools.build_pool_v3）")
+    out = []
+    with p.open("r", encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            if r.get("dataset") != dataset_tag:
+                continue
+            if split != "all" and r.get("split") != split:
+                continue
+            fp = REPO / r["rel_path"]
+            if not fp.is_file():
+                continue
+            out.append({"path": str(fp), "coarse": int(r["category_id"]),
+                        "orig": r.get("orig_class", ""), "assign": r.get("split", "")})
+    return out
+
+
+def rows_household30(split: str = "test") -> list[dict]:
+    return rows_samples4v3("household30", split)
+
+
+def rows_trashbox(split: str = "test") -> list[dict]:
+    return rows_samples4v3("trashbox", split)
+
+
 DATASETS = {"realwaste": rows_realwaste, "realwaste_split": rows_realwaste_split,
-            "trashnet": rows_trashnet, "garbage12": rows_garbage12, "taco": rows_taco}
+            "trashnet": rows_trashnet, "garbage12": rows_garbage12, "taco": rows_taco,
+            "household30": rows_household30, "trashbox": rows_trashbox}
 
 
 # ------------------------------------------------------------------ 推理

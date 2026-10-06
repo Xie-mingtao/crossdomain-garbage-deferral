@@ -100,6 +100,12 @@ def eval_sha1s() -> set:
         for r in _read_csv(taco_csv):
             if r.get("split") == "val" and r.get("file_sha1"):
                 out.add(str(r["file_sha1"])[:SHA1_LEN])
+    v3 = REPO / "data4" / "splits" / "samples4v3.csv"
+    if v3.is_file():
+        # D-24：household30 / trashbox 的 val/test 与既有评测集同权，一律不得入图像库
+        for r in _read_csv(v3):
+            if r.get("split") in ("val", "test") and r.get("file_sha1"):
+                out.add(str(r["file_sha1"])[:SHA1_LEN])
     for rel in ("data4/splits/samples_trashnet.csv", "data4/splits/samples4.csv"):
         q = REPO / rel
         if not q.is_file():
@@ -191,6 +197,28 @@ def collect_realwaste_train() -> list[dict]:
     return out
 
 
+def collect_samples_csv(path: str | Path, split: str = "train") -> list[dict]:
+    """从任意 samples CSV（如 data4/splits/samples4v3.csv）取某一划分的行。
+
+    D-24：v3 训练池把 garbage12/trashnet/realwaste/taco 与 household30/trashbox 合到一张表，
+    用本函数即可一次建库，不必逐个数据集写 collector。
+    """
+    q = Path(path)
+    if not q.is_file():
+        return []
+    out = []
+    for r in _read_csv(q):
+        if r.get("split") != split:
+            continue
+        fp = REPO / r["rel_path"]
+        if not fp.is_file():
+            continue
+        out.append({"path": str(fp), "coarse": int(r["category_id"]),
+                    "fine": int(r["class_id"]), "src": f'{r["dataset"]}/{split}',
+                    "sha1": str(r.get("file_sha1") or "")[:SHA1_LEN]})
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="构建画像嵌入库")
     ap.add_argument("--onnx", default=DEFAULT_ONNX)
@@ -204,6 +232,9 @@ def main(argv=None) -> int:
                     help="不把 TACO 真实场景 crop 入图像库")
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--samples", default="",
+                    help="用单个 samples CSV（如 data4/splits/samples4v3.csv）独占建库；"
+                         "给出时不再跑 garbage12/trashnet/realwaste/taco 各 collector")
     args = ap.parse_args(argv)
 
     onnx = REPO / args.onnx
@@ -212,13 +243,17 @@ def main(argv=None) -> int:
         return 2
 
     pool: list[dict] = []
-    pool += collect_garbage12("train")
-    if not args.no_trashnet:
-        pool += collect_trashnet("train")
-    if not args.no_realwaste:
-        pool += collect_realwaste_train()
-    if not args.no_taco:
-        pool += collect_taco_train()
+    if args.samples:
+        pool += collect_samples_csv(args.samples, "train")
+        print(f"[i] --samples {args.samples} 提供 {len(pool)} 张（独占建库模式）")
+    else:
+        pool += collect_garbage12("train")
+        if not args.no_trashnet:
+            pool += collect_trashnet("train")
+        if not args.no_realwaste:
+            pool += collect_realwaste_train()
+        if not args.no_taco:
+            pool += collect_taco_train()
     if args.limit:
         pool = pool[: args.limit]
     if not pool:
