@@ -220,10 +220,16 @@ def train_one(args) -> dict:
     if args.aug_profile != "base":
         from clf4.data import build_transforms
         train_tf = build_transforms(args.image_size, train=True, profile=args.aug_profile)
+    sampler = None
+    if args.balanced_sampler:
+        from clf4.data import class_balanced_sampler
+        sampler = class_balanced_sampler(train_rows, key=target_key, n_classes=n_classes,
+                                        seed=args.seed)
+        print(f"[{run_id}] 均衡采样已开启（每类等概率，num_samples={len(train_rows)}）", flush=True)
     train_loader, _ = make_loader(train_rows, raw_root=args.raw, image_size=args.image_size,
                                   train=True, batch_size=args.batch,
                                   num_workers=args.num_workers, seed=args.seed, fine=args.fine,
-                                  transform=train_tf)
+                                  transform=train_tf, sampler=sampler)
     val_loader, _ = make_loader(val_rows, raw_root=args.raw, image_size=args.image_size,
                                 train=False, batch_size=args.batch,
                                 num_workers=args.num_workers, shuffle=False, fine=args.fine)
@@ -438,6 +444,9 @@ def build_argparser() -> argparse.ArgumentParser:
                     help="训练期增强档；base = 冻结原协议，strong = 混入真实照片时用（D-21）")
     ap.add_argument("--fine", action="store_true",
                     help="12 细类附录实验（n_classes=12，run_id 加 -fine 后缀）")
+    ap.add_argument("--balanced-sampler", action="store_true",
+                    help="D-33 均衡采样：按 1/类频 采样，使每类等概率（改采样分布，"
+                         "与 --class-weights 改损失不同；二者可同时开启做消融）")
     ap.add_argument("--tag", default="",
                     help="run_id 后缀，用于区分同模型同 seed 的不同数据版本/复跑（如 v3 得 gcnet_eb3-s0v3）；"
                          "配 --out 共用 runs/ 根目录，避免目录嵌套")

@@ -75,6 +75,26 @@ def inverse_frequency_weights(rows, n_classes: int = 4, normalize: bool = True,
     return w
 
 
+def class_balanced_sampler(rows, key: str = "category_id", n_classes: int = 4, seed: int = 0):
+    """每类等概率采样的 ``WeightedRandomSampler``（D-33 均衡采样消融）。
+
+    与 ``inverse_frequency_weights`` 的**损失加权**改的是目标函数不同，这里改的是
+    **采样分布**：每个 epoch 抽到的类分布近似均匀，少数类（有害/厨余）每轮见到的次数
+    与多数类相当。两者可以同时开启，用于区分"损失加权"和"采样加权"各自的贡献。
+
+    权重取 ``1 / count_c``，缺失类权重 0（不采）。
+    """
+    import torch
+    from torch.utils.data import WeightedRandomSampler
+
+    counts = Counter(int(r[key]) for r in rows)
+    w = [0.0 if counts.get(int(r[key]), 0) == 0 else 1.0 / counts[int(r[key])] for r in rows]
+    g = torch.Generator()
+    g.manual_seed(seed)
+    return WeightedRandomSampler(torch.tensor(w, dtype=torch.double), num_samples=len(rows),
+                                 replacement=True, generator=g)
+
+
 def fine_class_counts(rows) -> dict:
     c = Counter(r["fine_class"] for r in rows)
     return {f: c.get(f, 0) for f in FINE_CLASSES}
@@ -166,7 +186,7 @@ class Garbage4Dataset:
 
 def make_loader(rows, raw_root=DEFAULT_RAW_ROOT, image_size=DEFAULT_IMAGE_SIZE, train=False,
                 batch_size: int = 32, num_workers: int = 4, shuffle: bool | None = None,
-                fine: bool = False, seed: int = 0, transform=None):
+                fine: bool = False, seed: int = 0, transform=None, sampler=None):
     """构造 DataLoader（shuffle 默认 = train）。返回 (loader, dataset)。
 
     ``transform`` 显式给出时直接使用（用于 strong 增强档），否则按 ``train`` 取 base 档。
@@ -177,11 +197,13 @@ def make_loader(rows, raw_root=DEFAULT_RAW_ROOT, image_size=DEFAULT_IMAGE_SIZE, 
                          transform=transform)
     if shuffle is None:
         shuffle = train
+    if sampler is not None:
+        shuffle = False          # sampler 与 shuffle 互斥（PyTorch 会直接报错）
     gen = None
     if shuffle:
         import torch
         gen = torch.Generator()
         gen.manual_seed(seed)
     loader = DataLoader(ds, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers,
-                        pin_memory=True, drop_last=False, generator=gen)
+                        pin_memory=True, drop_last=False, generator=gen, sampler=sampler)
     return loader, ds
