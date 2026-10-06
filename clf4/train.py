@@ -94,6 +94,29 @@ def macro_f1_from_confmat(cm: np.ndarray) -> float:
     return float(f1[present].mean()) if present.any() else 0.0
 
 
+def drop_unlabeled(rows, key: str = "class_id", min_label: int = 0):
+    """Return (kept, n_dropped): drop rows whose integer label is < min_label.
+
+    The 12-class fine head can only consume rows that carry a fine-grained
+    label. Several pool sources ship class_id = -1 meaning "no fine label"
+    (see clf4.data.load_samples); feeding those to CrossEntropyLoss makes the
+    CUDA kernel assert t >= 0 and t < n_classes and kills the whole process
+    AFTER training already succeeded -- that is exactly what killed the
+    2026-10-06 gcnet_eb3-s0v3-fine run. train/val were filtered but test was
+    not, so this helper puts every split on one code path.
+    """
+    kept, dropped = [], 0
+    for r in rows:
+        try:
+            ok = int(r[key]) >= min_label
+        except (KeyError, TypeError, ValueError):
+            ok = False
+        if ok:
+            kept.append(r)
+        else:
+            dropped += 1
+    return kept, dropped
+
 def evaluate_split(model, loader, device: str, n_classes: int = 4):
     """返回 (loss_sum, n, logits, labels)。
 
@@ -108,6 +131,11 @@ def evaluate_split(model, loader, device: str, n_classes: int = 4):
     loss_sum, n = 0.0, 0
     with torch.no_grad():
         for x, y, _idx in loader:
+            if int(y.min()) < 0:
+                raise Train4Error(
+                    "evaluate_split got label < 0 (batch labels="
+                    f"{sorted(set(int(v) for v in y.tolist()))[:6]}); an eval split "
+                    "still contains rows without a valid class label")
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
             with _amp_ctx(device, False):
                 out = model(x)
@@ -188,6 +216,8 @@ def train_one(args) -> dict:
         if n_drop:
             train_rows = [r for r in train_rows if int(r["class_id"]) >= 0]
             val_rows = [r for r in val_rows if int(r["class_id"]) >= 0]
+        # NOTE: the same guard is re-applied to the test split further down
+        # (drop_unlabeled); never remove one without the other.
             print(f"[fine] 细类头过滤无标签样本 {n_drop} 张（class_id<0）",
                   flush=True)
     cfg = {"model": args.model, "seed": args.seed, "image_size": args.image_size,
@@ -250,6 +280,21 @@ def train_one(args) -> dict:
     history = {"train_loss": [], "val_loss": [], "val_acc": [], "val_macro_f1": [], "phase": []}
     best = {"macro_f1": -1.0, "epoch": -1, "state": None}
     epochs_run = 0
+    if args.resume:
+        _ck = out_dir / "best.pt"
+        if not _ck.is_file():
+            raise Train4Error(f"--resume needs an existing checkpoint: {_ck}")
+        _pl = torch.load(_ck, map_location="cpu", weights_only=False)
+        _meta = _pl.get("meta", {})
+        model.load_state_dict(_pl["state_dict"])
+        model.to(device)
+        best = {"macro_f1": float(_meta.get("best_val_macro_f1", -1.0)),
+                "epoch": int(_meta.get("best_epoch", -1)), "state": None}
+        epochs_run = max(0, best["epoch"])
+        args.epochs1, args.epochs2 = 0, 0
+        log["resumed_from"] = _ck.as_posix()
+        print(f"[{run_id}] --resume: training skipped, reusing {_ck.name} "
+              f"(best_val_macro_f1={best['macro_f1']:.4f} @ ep{best['epoch']})", flush=True)
     for epoch in range(1, args.epochs1 + 1):
         tr = _train_epoch(model, train_loader, crit, opt, scaler, device, args)
         va_loss, va_n, va_logits, va_labels = evaluate_split(model, val_loader, device)
@@ -311,6 +356,11 @@ def train_one(args) -> dict:
     # 由 tools/eval_open_set 消费）。此时跳过 test 派生产物，只保留 val。
     try:
         test_rows = filter_split(rows, "test")
+        if args.fine:
+            test_rows, _n_te_drop = drop_unlabeled(test_rows, "class_id")
+            if _n_te_drop:
+                print(f"[fine] dropped {_n_te_drop} test rows with class_id<0 "
+                      "(no fine-grained label)", flush=True)
     except Data4Error:
         test_rows = []
         log["test_split"] = "absent"
@@ -367,6 +417,10 @@ def _train_epoch(model, loader, crit, opt, scaler, device: str, args) -> dict:
     model.train()
     loss_sum, n, correct = 0.0, 0, 0
     for x, y, _idx in loader:
+        if int(y.min()) < 0:
+            raise Train4Error(
+                "_train_epoch got label < 0 (batch labels="
+                f"{sorted(set(int(v) for v in y.tolist()))[:6]})")
         x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
         opt.zero_grad(set_to_none=True)
         with _amp_ctx(device, args.amp):
@@ -435,6 +489,8 @@ def build_argparser() -> argparse.ArgumentParser:
     ap.add_argument("--no-class-weights", dest="class_weights", action="store_false", default=True)
     ap.add_argument("--no-pretrained", action="store_true")
     ap.add_argument("--no-amp", dest="amp", action="store_false", default=True)
+    ap.add_argument("--resume", action="store_true",
+                    help="reuse runs/<run_id>/best.pt, skip training, redo val/test export")
     ap.add_argument("--limit-train", type=int, default=0, help="冒烟用：只用前 N 个训练样本")
     ap.add_argument("--smoke", action="store_true", help="每阶段 1 个 epoch、1 个 batch")
     ap.add_argument("--init-weights", default="",

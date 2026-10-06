@@ -160,3 +160,43 @@
 3. ~~Colab / Kaggle 账号状态~~ → ✅ **已完成**（2026-10-03）：Colab T4 与 Kaggle T4 均验证通过，Kaggle 手机验证完成；**遗留一项**：Kaggle 磁盘配额未验证（M04 阶段 B 需 ~775 MB），请在 Kaggle 端跑 `!df -h /kaggle/working /kaggle/input` 并回填 docs\16 §2.3；
 4. ~~RealWaste 许可条款与规模~~ → ✅ 已完成（CC BY 4.0；实测 4752 与官方一致，见 docs\18 §7）；
 5. DeepSeek 的角色：默认**转为独立评审**（见上节）；若继续参与实现，请指定互斥的写集。
+
+## 2026-10-06 晚（Codex 续作）— v3 链修复与部署
+
+**一句话**：修掉 v3 重训链的路径缺陷（D-32），v3 粗分类头已完成并评测（**同分布留出** 0.9601/0.9745，
+较 D-21 的 0.6724/0.3878），12 类细类头训练中；**跨域（真正新照片）验证因网络被重置而本轮无法取得**。
+
+**已提交并推送（origin/main）**
+
+| commit | 内容 |
+| --- | --- |
+| `44c3129` | D-32：`clf4.train --tag` + `run_id_for()`；`tools/retrain_v3.ps1` 重写（单一 root + 每步存在性断言 + 细类头可降级）；新增 `tools/predict_file.py`；T30_v3 结果 |
+| `c2ce25c` | D-33：均衡采样 `--balanced-sampler` + 4 例单测；新增 `docs\42` |
+| `117675c` | `retrain_v3.ps1 -SkipBank` |
+
+**当前产物**
+
+- 粗分类头 `artifacts/clf4r/runs/gcnet_eb3-s0v3/best.pt`（val macro-F1 0.9312 @ ep18，28,696 train / 5,934 val）
+- ONNX `artifacts/clf4/models/gcnet_eb3v3.onnx`（双输出，Δlogits 5.1e-06）
+- kNN 库 `artifacts/clf4/knn/bank_v3.npz`（23,999 条）
+- 细类头 `artifacts/clf4r/runs/gcnet_eb3-s0v3-fine/`（训练中；日志 `artifacts/clf4r/logs/fine_v3.log`）
+
+**服务状态**：5080 仍跑 **D-21 模型**（`/healthz` -> `25d7e8fa2e30-s0`）。切 v3 需等细类头完成后执行：
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File D:\wood\tools\retrain_v3.ps1 -Tag v3 -SkipPool -SkipTrain -SkipBank
+
+**测试基线**：730 -> **731**（`test_run_id_for_tag_matches_retrain_script_contract`）；再 +4（`tests\clf4\test_clf4_sampler.py`）。
+不得低于该数。
+
+**被阻塞（不猜）**
+
+- **跨域外部数据集**：Kaggle `https://www.kaggle.com/api/v1/datasets/download/` 连续 6 次被对端重置
+  （`WinError 10054`），`raw.githubusercontent.com` 同样被重置；`api.github.com` 与 Kaggle 数据集页可达但取不到归档。
+  -> 跨域数字缺失，**不得用同分布留出数字代替**（见 `docs\42` §5）。
+- 本机 `Start-Process` 因环境同时存在 `Path`/`PATH` 两个键而抛 `ArgumentException`；`schtasks` 在沙箱内被拒绝、提权后可用；
+  `DataLoader` 的 `num_workers>0` 在沙箱内 `WinError 5`。长任务 → 提权 `schtasks`，或轮询式 exec 会话。
+
+**下一步**：① 细类头完成 -> 导出 `gcnet_eb3v3-fine.onnx` -> 重标定（`--search-weights` 会重搜融合权重；
+D-25 的 `knn 0.00` 是在旧库上定的，v3 库覆盖广得多）-> 回填 `configs/app.yaml` -> 重启并复核；
+② 网络恢复后补外部跨域集，或用「留一数据集」协议（把某一数据集整个排除出训练池再训练）取得跨域数字；
+③ 跑 `--balanced-sampler` 消融。

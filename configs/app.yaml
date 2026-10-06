@@ -34,25 +34,25 @@ server:
 # 阈值先给默认值；val 集标定后回填并把 calibrated 改成 true。
 classifier4:
   enabled: true
-  onnx_path: artifacts/clf4/models/gcnet_eb3r.onnx
-  run_id: gcnet_eb3-s0r
+  onnx_path: artifacts/clf4/models/gcnet_eb3v3.onnx
+  run_id: gcnet_eb3-s0v3
   backbone: "gcnet_eb3"
   image_size: 224
-  tau_conf: 0.3000
-  tau_entropy: 1.1372
+  tau_conf: 0.5200
+  tau_entropy: 1.1018
   memory_accept_cos: 0.90           # 原型记忆最近邻 >= 它 -> 采用记忆标签
   memory_hint_cos: 0.95             # 未弃权但记忆强烈不一致 -> 附提示 chip
   memory_margin: 0.02               # D-17 二级守卫：(cos1 - cos2) < 它 -> 视为"与次近邻过近"，不采信记忆（退化画像保护）
   # D-28 新颖度门：kNN 库 top-1 余弦（上传图与库内最近训练图的相似度）低于它 -> 「无法识别」转人工。
   # 阈值由 tools/calibrate_evidence --novelty-quantile 在标定域上按分位点拟合并随 --write-config 回填。
   # 0.0 = 关闭（默认；关闭时行为与 D-21 之前完全一致）。
-  memory_novelty_cos: 0.7000
+  memory_novelty_cos: 0.6804
   calibrated: true
   review_dir: artifacts/review      # 含用户上传图，已 gitignore
   # ---- 细粒度（D-12）：12 细类附录头，回答「具体是什么东西」；权重缺失时 fine=null ----
   fine_enabled: true
-  fine_run_id: gcnet_eb3-s0-fine
-  fine_onnx_path: artifacts/clf4/models/gcnet_eb3r-fine.onnx
+  fine_run_id: gcnet_eb3-s0v3-fine
+  fine_onnx_path: artifacts/clf4/models/gcnet_eb3v3-fine.onnx
   fine_fallback_run: gcnet_eb3-s0-fine
   # ---- 多目标检测（D-13）：TACO 微调的 FasterRCNN-MobileNetV3-320，5 类=背景+四大类 ----
   detect_enabled: true
@@ -62,14 +62,14 @@ classifier4:
   # 阈值由 tools.calibrate_evidence 在 val 上按目标复核率 10% 拟合（不许用 test 拟合）。
   evidence_fusion: true
   knn_enabled: true
-  knn_bank: artifacts/clf4/knn/bank_r.npz
+  knn_bank: artifacts/clf4/knn/bank_v3.npz
   knn_mode: balanced
   knn_k: 15
   knn_per_class: 3
   knn_pool: 100
-  fuse_w_coarse: 0.2500
-  fuse_w_fine: 0.5000
-  fuse_w_knn: 0.0000
+  fuse_w_coarse: 0.5000
+  fuse_w_fine: 1.0000
+  fuse_w_knn: 0.2500
   detect_image_size: 320
   detect_score_threshold: 0.35
   detect_max_items: 20

@@ -29,9 +29,13 @@ $PORT = 5080
 Set-Location 'D:\wood'
 
 function W($m) {
+  # Write-Host (NOT Write-Output): W() is called from inside Run(), and anything
+  # written to the pipeline is appended to Run()'s return value. That made $rc an
+  # array, so `if ($rc -ne 0)` evaluated to a non-empty array (truthy) and the chain
+  # aborted with a bogus "FATAL: coarse ONNX export exit=0" at 2026-10-06 20:51.
   $line = "[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m
   Add-Content -Path $LOG -Value $line -Encoding UTF8
-  Write-Output $line
+  Write-Host $line
 }
 function Run($exe, $argline) {
   W ("run {0} {1}" -f $exe, $argline)
