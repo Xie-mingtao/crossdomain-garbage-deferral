@@ -1,0 +1,36 @@
+{
+ "built_at": "2026-10-06 15:47:36",
+ "schema": "cascade_eval/1.0.0",
+ "dataset": "taco",
+ "split": "val",
+ "n": 539,
+ "detector": {
+  "backend": "torch",
+  "loaded": true,
+  "image_size": 320,
+  "min_score": 0.35,
+  "min_area": 0.02,
+  "margin": 0.08,
+  "n_used_box": 331,
+  "n_fallback_full": 208
+ },
+ "weights": {
+  "coarse": 0.25,
+  "fine": 0.5
+ },
+ "accuracy": {
+  "fused_full_image": 0.8033395176252319,
+  "fused_top_box_crop": 0.7977736549165121,
+  "coarse_full_image": 0.7680890538033395,
+  "coarse_top_box_crop": 0.7625231910946196,
+  "fine_full_image": 0.7699443413729128,
+  "fine_top_box_crop": 0.764378478664193
+ },
+ "agreement": {
+  "pred_same": 0.9239332096474954,
+  "crop_fixes": 18,
+  "crop_breaks": 21
+ },
+ "detect_seconds": 33.7,
+ "note": "crop 列在检测不可用/框过小/框面积 < min_area 时**退回整图**，因此该消融不会因为检测漏检而变差；n_fallback_full 即退回次数。本结果是单次运行的一次性观测，不构成统计显著结论。"
+}

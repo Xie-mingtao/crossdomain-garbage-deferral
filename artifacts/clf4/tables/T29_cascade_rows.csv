@@ -1,0 +1,714 @@
+path,y,use,pred_full,pred_crop,ok_full,ok_crop
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_102.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_115.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_121.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_125.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_128.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_129.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_13.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_132.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_135.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_147.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_149.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_162.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_164.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_165.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_167.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_170.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_171.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_181.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_183.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_187.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_197.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_201.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_209.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_221.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_222.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_225.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_23.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_230.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_231.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_237.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_239.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_253.jpg,0,crop,0,2,1,0
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_256.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_258.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_264.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_28.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_285.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_291.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_293.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_296.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_3.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_300.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_301.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_302.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_310.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_320.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_326.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_328.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_334.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_347.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_349.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_368.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_369.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_376.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_378.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_382.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_407.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_408.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_428.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_440.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_446.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_449.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_450.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_461.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_49.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_56.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_59.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_71.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Cardboard\Cardboard_99.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_100.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_124.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_125.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_137.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_140.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_146.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_151.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_158.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_159.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_160.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_177.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_180.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_188.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_189.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_19.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_192.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_193.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_203.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_207.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_212.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_23.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_233.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_235.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_241.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_246.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_251.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_27.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_271.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_273.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_277.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_285.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_290.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_297.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_299.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_308.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_312.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_317.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_321.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_325.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_337.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_341.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_35.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_357.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_358.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_362.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_364.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_369.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_377.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_391.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_396.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_397.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_400.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_404.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_406.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_42.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_54.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_6.jpg,2,crop,2,0,1,0
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_61.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_78.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_83.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Food Organics\Food Organics_97.jpg,2,crop,2,3,1,0
+D:\wood\data\raw\realwaste\Glass\Glass_105.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_108.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_111.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_118.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_121.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_123.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_127.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_129.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_132.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_133.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_138.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_143.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_145.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_166.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_172.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_178.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_180.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_202.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_221.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_232.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_233.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_238.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_239.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_25.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_250.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_269.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_27.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_275.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_29.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_293.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_298.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_304.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_313.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_315.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_316.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_318.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_325.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_334.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_337.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_338.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_339.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_346.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_350.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_352.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_359.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_363.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_364.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_365.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_369.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_375.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_378.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_379.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_386.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_396.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_407.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_41.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_55.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_6.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_61.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_72.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_79.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_84.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Glass\Glass_86.jpg,0,crop,0,1,1,0
+D:\wood\data\raw\realwaste\Metal\Metal_1.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_109.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_110.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_114.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_118.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_138.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_142.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Metal\Metal_145.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_164.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_174.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_175.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_178.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_19.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_191.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_20.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_200.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_206.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_226.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_232.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_253.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_256.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_257.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_264.jpg,0,crop,3,3,0,0
+D:\wood\data\raw\realwaste\Metal\Metal_277.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_281.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_283.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_289.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_290.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_291.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_307.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_31.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_317.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_32.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_323.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_324.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Metal\Metal_325.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Metal\Metal_334.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_338.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_339.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_36.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_360.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_368.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_372.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_374.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_377.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_378.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_388.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_400.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_401.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_402.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_433.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_437.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_438.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_44.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_445.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_45.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_461.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_464.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_473.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_480.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_482.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_483.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_486.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_487.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_488.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_490.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_493.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_499.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_50.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_504.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_514.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_518.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_52.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_531.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_533.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_537.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_54.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_543.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Metal\Metal_545.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_549.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_550.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_551.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_555.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_561.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Metal\Metal_565.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_567.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_568.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_57.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_571.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_575.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_576.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_587.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_601.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_623.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_626.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_627.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_633.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_635.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_64.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_654.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_665.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_667.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_674.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_684.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_692.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_693.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_696.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_708.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_716.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_725.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_729.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_74.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_751.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_757.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_762.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_771.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_777.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_86.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Metal\Metal_94.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_100.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_109.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_133.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_14.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_158.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_162.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_163.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_172.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_176.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_177.jpg,3,crop,0,3,0,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_194.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_196.jpg,3,crop,0,3,0,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_198.jpg,3,full,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_200.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_213.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_220.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_225.jpg,3,crop,3,2,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_227.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_23.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_239.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_243.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_254.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_269.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_283.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_289.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_299.jpg,3,crop,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_305.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_307.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_312.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_316.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_322.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_333.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_334.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_34.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_349.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_354.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_36.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_369.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_37.jpg,3,crop,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_373.jpg,3,crop,0,3,0,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_377.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_379.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_384.jpg,3,full,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_391.jpg,3,crop,3,2,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_393.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_401.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_410.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_412.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_413.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_415.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_422.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_425.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_430.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_432.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_433.jpg,3,crop,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_441.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_442.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_447.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_45.jpg,3,crop,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_455.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_463.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_47.jpg,3,full,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_471.jpg,3,crop,2,2,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_473.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_484.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_51.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_59.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_60.jpg,3,crop,3,2,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_61.jpg,3,crop,3,0,1,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_69.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_77.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_84.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_89.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_9.jpg,3,crop,0,0,0,0
+D:\wood\data\raw\realwaste\Miscellaneous Trash\Miscellaneous Trash_99.jpg,3,crop,3,3,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_105.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_107.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_109.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_111.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_114.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_115.jpg,0,crop,3,3,0,0
+D:\wood\data\raw\realwaste\Paper\Paper_127.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_133.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_142.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_146.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_16.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_161.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_187.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_19.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_192.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_194.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_196.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_199.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_201.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_208.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_209.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_218.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_229.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_230.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_233.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_237.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_24.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_242.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_25.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_253.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_256.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_274.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_28.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_283.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_287.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_291.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_292.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_308.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_314.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_324.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_329.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_331.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_34.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_340.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_341.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_342.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_349.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_357.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_358.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_367.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_369.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_376.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_385.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_409.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_42.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_421.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_429.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_432.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_438.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_441.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_443.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_450.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_451.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_453.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_479.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_483.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_495.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_65.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_71.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_72.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_73.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_75.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_8.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_93.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Paper\Paper_94.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_106.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_11.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_112.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_113.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_119.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_129.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_146.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_149.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_16.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_162.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_169.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_177.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Plastic\Plastic_178.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_185.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_19.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_198.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_2.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_203.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_21.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Plastic\Plastic_210.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_213.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_217.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_221.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_226.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_239.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_245.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_249.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_250.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_252.jpg,0,crop,0,1,1,0
+D:\wood\data\raw\realwaste\Plastic\Plastic_253.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_257.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_266.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_268.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_271.jpg,0,full,3,3,0,0
+D:\wood\data\raw\realwaste\Plastic\Plastic_272.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_274.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_287.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_300.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_303.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_316.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_317.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_325.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_334.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_344.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_345.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_361.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_366.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_368.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_377.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_379.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_389.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_39.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_391.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_394.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_399.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_402.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_405.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_422.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_426.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_427.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_429.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_433.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_440.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_442.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_457.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_459.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_461.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_472.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_500.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_516.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_538.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_54.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_554.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_557.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_559.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_563.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_568.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_572.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_581.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_585.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_587.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_590.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_60.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_616.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_617.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_634.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_637.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_647.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_649.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_653.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_660.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_663.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_666.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_669.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_67.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_678.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_681.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_688.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Plastic\Plastic_692.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_704.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_71.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_715.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_72.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_720.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_721.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_73.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_744.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_755.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_756.jpg,0,crop,2,0,0,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_757.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_758.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_763.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_77.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_771.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_777.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_788.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_791.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_794.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_80.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_802.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_812.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_826.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_846.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_849.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_852.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_855.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_868.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_87.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_873.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_876.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_88.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_883.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_894.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_901.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_916.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_919.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_921.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Plastic\Plastic_98.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_1.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_101.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_102.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_105.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_108.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_116.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_117.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_12.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_122.jpg,0,full,3,3,0,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_127.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_130.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_140.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_141.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_142.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_160.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_168.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_17.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_170.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_172.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_175.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_176.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_177.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_178.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_181.jpg,0,crop,3,0,0,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_197.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_20.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_211.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_217.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_226.jpg,0,full,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_227.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_240.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_273.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_275.jpg,0,crop,3,3,0,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_284.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_292.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_299.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_310.jpg,0,crop,3,3,0,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_36.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_40.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_43.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_5.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_52.jpg,0,crop,0,3,1,0
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_64.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_65.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_7.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_71.jpg,0,crop,0,0,1,1
+D:\wood\data\raw\realwaste\Textile Trash\Textile Trash_84.jpg,0,crop,3,0,0,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_10.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_110.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_131.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_136.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_14.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_147.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_157.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_161.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_166.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_178.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_201.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_204.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_208.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_212.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_215.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_218.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_223.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_250.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_251.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_256.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_259.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_265.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_266.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_271.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_275.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_281.jpg,2,crop,2,3,1,0
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_284.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_297.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_307.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_309.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_315.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_317.jpg,2,crop,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_330.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_337.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_344.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_348.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_349.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_355.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_36.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_367.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_374.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_376.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_377.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_38.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_382.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_390.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_399.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_411.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_416.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_42.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_422.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_431.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_45.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_46.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_5.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_56.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_59.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_63.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_65.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_69.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_75.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_77.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_80.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_90.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_92.jpg,2,full,2,2,1,1
+D:\wood\data\raw\realwaste\Vegetation\Vegetation_99.jpg,2,full,2,2,1,1

@@ -77,3 +77,4 @@
 | 2026-10-06 | Codex | **D-28**：新增 kNN 余弦「新颖度门」（`cos1 < memory_novelty_cos` -> 无法识别转人工），与融合打分解耦；`tools/calibrate_evidence` 新增 `--novelty-quantile`（默认 0.05，仅在标定域拟合）并随 `--write-config` 回填；实测 `memory_novelty_cos=0.7000`、权重 0.25/0.50/0.00、tau 0.30/1.1372；报告域 realwaste 0.9691 / taco 0.7955 | D-28 / M12-clf4 |
 | 2026-10-06 | Codex | **D-27**：`--write-config` 一并回填 `onnx_path/fine_onnx_path/knn_bank/run_id/fine_run_id`（新增 `replace_in_section`，只在 classifier4 段内替换）；`tools/retrain_v3.ps1` 重写为 ASCII-only 并补 `--search-weights`；`app/serve.py` 白名单补 `memory_novelty_cos` | D-27 |
 | 2026-10-06 | Codex | `detect4_taco.pt` 训练完成并接入服务（`detector.loaded=true`）；`docs/37` §6.4 遗留项销项、新增 §7（D-28） | D-13 / D-28 |
+| 2026-10-06 | Codex | **D-29 负结果**：检测框裁剪后分类在 RealWaste test 0.9719->0.9341（修 6/破 33）、TACO 0.8033->0.7978（修 18/破 21），两个数据集均无增益，故**不采用**；检测器定位为「定位与引导，不参与分类决策」。新增 `tools/eval_cascade.py` + T29/T29b 产物 + `docs/33` §13 | D-29 |
