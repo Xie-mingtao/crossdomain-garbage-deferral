@@ -17,7 +17,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tools.calibrate_evidence import evaluate, parse_spec, pick_operating_point, prep
+from tools.calibrate_evidence import (evaluate, parse_spec, pick_operating_point, prep,
+                                          search_weights, weighted_from_parts)
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -119,7 +120,8 @@ def test_calibration_uses_the_same_formula_as_serving():
     """口径纪律：标定与部署必须共用 fuse_weighted（等权 fuse 是历史缺陷）。"""
     src = io.open(REPO / "tools" / "calibrate_evidence.py", encoding="utf-8").read()
     assert "from clf4.fuse import fuse_weighted" in src
-    assert "fuse_weighted(parts)" in src
+    assert "fuse_weighted(" in src
+    # 等权 fuse 是历史缺陷来源（标定用等权、服务用加权），必须一处都不用
     assert " fuse(" not in src and "fuse(*" not in src
 
 
@@ -129,3 +131,54 @@ def test_parse_spec():
     assert parse_spec("garbage12") == ("garbage12", "all", None)
     with pytest.raises(ValueError):
         parse_spec("nope:val")
+
+# ----------------------------------------------------------- D-25 权重搜索
+def _parts():
+    """两条通道的合成证据：coarse 与 knn，用来验证加权/搜索的数值行为。"""
+    import numpy as np
+    a = np.array([[0.7, 0.1, 0.1, 0.1], [0.1, 0.7, 0.1, 0.1]], dtype=np.float64)
+    b = np.array([[0.6, 0.2, 0.1, 0.1], [0.2, 0.6, 0.1, 0.1]], dtype=np.float64)
+    return [("coarse", a), ("knn", b)]
+
+
+def test_weighted_from_parts_skips_zero_weight_channels():
+    import numpy as np
+    parts = _parts()
+    only_coarse = weighted_from_parts(parts, {"coarse": 1.0, "knn": 0.0})
+    assert np.allclose(only_coarse, parts[0][1])
+
+
+def test_weighted_from_parts_rejects_all_zero():
+    with pytest.raises(ValueError):
+        weighted_from_parts(_parts(), {"coarse": 0.0, "knn": 0.0})
+
+
+def test_weighted_from_parts_matches_fuse_weighted():
+    import numpy as np
+    from clf4.fuse import fuse_weighted
+    parts = _parts()
+    w = {"coarse": 0.25, "knn": 1.0}
+    got = weighted_from_parts(parts, w)
+    exp = fuse_weighted([(parts[0][1], 0.25), (parts[1][1], 1.0)])
+    assert np.allclose(got, exp)
+
+
+def test_search_weights_picks_balanced_when_tied():
+    """两通道证据等价时，搜索应给出「平手偏好均衡」的结果，而不是把某一路清零。"""
+    import numpy as np
+    y = np.array([0, 1, 0, 1, 2, 3, 2, 3], dtype=np.int64)
+    p = np.eye(4, dtype=np.float64)[y]
+    parts = [("coarse", p.copy()), ("knn", p.copy())]
+    w, tau_c, tau_e, feasible, stats, info = search_weights(
+        [("d1", parts, y)], [0.0, 0.5, 1.0], floor=0.80, min_cov=0.20, verbose=False)
+    assert feasible is True
+    assert w["coarse"] > 0 and w["knn"] > 0
+    assert stats[0]["selective_accuracy"] == pytest.approx(1.0)
+
+
+def test_search_weights_never_uses_report_domains():
+    """源码级断言：search_weights 只接受标定域，报告域在后段单独计算。"""
+    import io
+    src = io.open(REPO / "tools" / "calibrate_evidence.py", encoding="utf-8").read()
+    seg = src[src.index("def search_weights"):src.index("def main(")]
+    assert "report" not in seg.lower()

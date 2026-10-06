@@ -86,28 +86,100 @@ def load_rows(spec: str):
     return rows, name
 
 
-def fused_probs(rows, onnx, fine_onnx, bank_path, weights, kk, mode, per_class, pool):
-    """返回 (融合概率, 四分类头概率, detail)。缺通道即如实降级，绝不静默换口径。"""
+def channel_parts(rows, onnx, fine_onnx, bank_path, kk, mode, per_class, pool):
+    """一次前向取出各证据通道的概率（不融合），供权重搜索复用。
+
+    返回 (parts, detail)：``parts = [(通道名, 概率 (N,4)), ...]``；缺通道如实降级。
+    """
     p4, emb = run_onnx(str(REPO / onnx), rows, progress=False)
-    parts = [(p4.astype(np.float64), weights["coarse"])]
+    parts: list[tuple[str, np.ndarray]] = [("coarse", p4.astype(np.float64))]
     detail = {"channels": ["coarse"], "onnx": onnx}
     if fine_onnx and (REPO / fine_onnx).is_file():
         p12, _ = run_onnx(str(REPO / fine_onnx), rows, progress=False)
-        parts.append((fine_to_coarse(p12).astype(np.float64), weights["fine"]))
+        parts.append(("fine", fine_to_coarse(p12).astype(np.float64)))
         detail["channels"].append("fine")
         detail["fine_onnx"] = fine_onnx
     if bank_path and (REPO / bank_path).is_file() and emb is not None:
         from clf4.knn import EmbeddingBank
         bank = EmbeddingBank.load(REPO / bank_path)
         q = bank.query(emb, k=kk, mode=mode, per_class=per_class, pool_k=pool)
-        parts.append((np.array([x["probs"] for x in q], dtype=np.float64), weights["knn"]))
+        parts.append(("knn", np.array([x["probs"] for x in q], dtype=np.float64)))
         detail["channels"].append("knn")
         detail["bank"] = bank_path
         detail["bank_size"] = len(bank)
+    return parts, detail
+
+
+def weighted_from_parts(parts, weights: dict):
+    """按权重融合；权重 <=0 的通道直接不参与（等价于关闭该通道）。"""
+    lst = [(p, float(weights.get(n, 0.0))) for n, p in parts if float(weights.get(n, 0.0)) > 0]
+    if not lst:
+        raise ValueError("所有权重都为 0")
+    if len(lst) == 1:
+        return lst[0][0]
+    return fuse_weighted(lst).astype(np.float64)
+
+
+def fused_probs(rows, onnx, fine_onnx, bank_path, weights, kk, mode, per_class, pool):
+    """返回 (融合概率, 四分类头概率, detail)。缺通道即如实降级，绝不静默换口径。"""
+    parts, detail = channel_parts(rows, onnx, fine_onnx, bank_path, kk, mode, per_class, pool)
+    p4 = parts[0][1]
     if len(parts) < 2:
         detail["note"] = "可用通道 < 2，未融合，退化为四分类头"
         return p4.astype(np.float64), p4.astype(np.float64), detail
-    return fuse_weighted(parts).astype(np.float64), p4.astype(np.float64), detail
+    return weighted_from_parts(parts, weights), p4.astype(np.float64), detail
+
+
+def _ent_grid(preps):
+    ent = np.concatenate([q["ent"] for q in preps])
+    g = sorted({float(np.quantile(ent, q)) for q in (0.30, 0.50, 0.70, 0.85, 0.95, 0.98, 0.995, 1.0)})
+    g.append(float(ent.max()) + 1e-9)          # 熵门不生效
+    return sorted(set(g)), ent
+
+
+def search_weights(parts_by_domain, grid_vals, floor, min_cov, verbose=True):
+    """在**标定域**上搜索融合权重（绝不使用报告集）。返回 (weights, tau_conf, tau_ent, feasible, stats, info)。
+
+    目标：池化自主准确率最大（按样本数加权），约束：每个域 selective_accuracy >= floor
+    且 coverage >= min_cov。候选按「越均衡越先试」排序，因此平手时自然偏向均衡权重。
+    """
+    import itertools
+
+    chans = [n for n, _ in parts_by_domain[0][1]]
+    conf_grid = [float(t) for t in GRID]
+    cands = []
+    for combo in itertools.product(grid_vals, repeat=len(chans)):
+        if sum(1 for v in combo if v > 0) < 2 or sum(combo) <= 0:
+            continue
+        w = dict(zip(chans, combo))
+        cands.append(w)
+    cands.sort(key=lambda w: (max(w.values()) - min(w.values()), tuple(w.values())))
+    if verbose:
+        print(f"[i] 权重搜索：{len(cands)} 个候选 x {len(conf_grid)} 个 tau_conf（标定域内）")
+
+    best = None
+    best_fallback = None
+    for w in cands:
+        preps, _ = [], None
+        for name, parts, y in parts_by_domain:
+            preps.append(prep(weighted_from_parts(parts, w), y))
+        ent_grid, _ = _ent_grid(preps)
+        tc, te, feas, stats = pick_operating_point(preps, conf_grid, ent_grid, floor, min_cov)
+        if feas:
+            n_tot = sum(s["n"] for s in stats)
+            pooled = sum(s["autonomous_accuracy"] * s["n"] for s in stats) / n_tot
+            key = (round(pooled, 9), round(min(s["coverage"] for s in stats), 9),
+                   -round(max(w.values()) - min(w.values()), 9))
+            if best is None or key > best[0]:
+                best = (key, dict(w), float(tc), float(te), stats, round(pooled, 6))
+        else:
+            worst = min((s["selective_accuracy"] or 0.0) for s in stats)
+            if best_fallback is None or worst > best_fallback[0]:
+                best_fallback = (worst, dict(w), float(tc), float(te), stats, None)
+    if best is not None:
+        return best[1], best[2], best[3], True, best[4], {"pooled_autonomous_accuracy": best[5]}
+    w, tc, te, stats, _ = best_fallback
+    return w, tc, te, False, stats, {"pooled_autonomous_accuracy": None}
 
 
 def prep(probs, y):
@@ -200,6 +272,10 @@ def main(argv=None) -> int:
     ap.add_argument("--w-knn", type=float, default=1.0)
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--write-config", action="store_true")
+    ap.add_argument("--search-weights", action="store_true",
+                    help="acc-floor 口径下额外在标定域搜索融合权重（不看报告集）")
+    ap.add_argument("--weight-grid", default="0,0.25,0.5,0.75,1.0",
+                    help="权重候选值，逗号分隔")
     args = ap.parse_args(argv)
 
     if not (REPO / args.onnx).is_file():
@@ -212,25 +288,46 @@ def main(argv=None) -> int:
 
     calib_specs = [s.strip() for s in args.calib.split(",") if s.strip()]
     report_specs = [s.strip() for s in args.report.split(",") if s.strip()]
-    calib_domains, calib_detail = [], None
-    for spec in calib_specs:
-        rows, name = load_rows(spec)
-        probs, _, detail = fused_probs(rows, args.onnx, args.fine_onnx, args.bank,
-                                       weights, **kw)
-        y = np.array([r["coarse"] for r in rows], dtype=np.int64)
-        calib_domains.append((name, probs, y))
-        calib_detail = calib_detail or detail
-        print(f"[i] 标定域 {name:<22} n={len(y)}")
+    weight_search_info = None
+    if args.search_weights and args.objective == "acc-floor":
+        # 权重搜索路径：每域只前向一次，取各通道概率，再在权重网格上复用
+        parts_by_domain, calib_detail = [], None
+        for spec in calib_specs:
+            rows, name = load_rows(spec)
+            parts, detail = channel_parts(rows, args.onnx, args.fine_onnx, args.bank, **kw)
+            y = np.array([r["coarse"] for r in rows], dtype=np.int64)
+            parts_by_domain.append((name, parts, y))
+            calib_detail = calib_detail or detail
+            print(f"[i] 标定域 {name:<22} n={len(y)}  通道={detail['channels']}")
+        grid_vals = [float(x) for x in args.weight_grid.split(",") if x.strip()]
+        weights, tau_conf, tau_ent, feasible, calib_stats, weight_search_info = search_weights(
+            parts_by_domain, grid_vals, args.min_selective_accuracy, args.min_coverage)
+        calib_domains = [(n, weighted_from_parts(p, weights), y) for n, p, y in parts_by_domain]
+        preps = [prep(p, y) for _, p, y in calib_domains]
+        print(f"[i] 搜索到权重 {weights}  tau_conf={tau_conf:.6f}  tau_entropy={tau_ent:.6f}  "
+              f"可行={feasible}")
+    else:
+        calib_domains, calib_detail = [], None
+        for spec in calib_specs:
+            rows, name = load_rows(spec)
+            probs, _, detail = fused_probs(rows, args.onnx, args.fine_onnx, args.bank,
+                                           weights, **kw)
+            y = np.array([r["coarse"] for r in rows], dtype=np.int64)
+            calib_domains.append((name, probs, y))
+            calib_detail = calib_detail or detail
+            print(f"[i] 标定域 {name:<22} n={len(y)}")
 
-    preps = [prep(p, y) for _, p, y in calib_domains]
-    ent_c = np.concatenate([q["ent"] for q in preps])
-    conf_c = np.concatenate([q["conf"] for q in preps])
+        preps = [prep(p, y) for _, p, y in calib_domains]
+        ent_c = np.concatenate([q["ent"] for q in preps])
+        conf_c = np.concatenate([q["conf"] for q in preps])
 
-    if args.objective == "review":
+    if weight_search_info is None and args.objective == "review":
         tau_conf = float(np.quantile(conf_c, args.target_review))
         tau_ent = float(np.quantile(ent_c, 1.0 - args.target_reject))
         feasible = True
         calib_stats = [evaluate(q, tau_conf, tau_ent) for q in preps]
+    elif weight_search_info is not None:
+        pass                      # 搜索路径已定 tau 与统计量
     else:
         # 熵阈值候选：从「几乎全弃权」到「完全不设熵门」的单调网格
         ent_grid = sorted({float(np.quantile(ent_c, q))
@@ -260,6 +357,7 @@ def main(argv=None) -> int:
         "feasible": bool(feasible),
         "onnx": args.onnx, "fine_onnx": args.fine_onnx, "bank": args.bank,
         "weights": weights,
+        "weight_search": weight_search_info,
         "knn": {"k": args.knn_k, "mode": args.knn_mode,
                 "per_class": args.knn_per_class, "pool": args.knn_pool},
         "target_review_rate": args.target_review,
@@ -297,6 +395,13 @@ def main(argv=None) -> int:
         txt2 = re.sub(r"(?m)^(  tau_conf:).*$", lambda m: f"{m.group(1)} {tau_conf:.4f}", txt)
         txt2 = re.sub(r"(?m)^(  tau_entropy:).*$", lambda m: f"{m.group(1)} {tau_ent:.4f}", txt2)
         txt2 = re.sub(r"(?m)^(  calibrated:).*$", lambda m: f"{m.group(1)} true", txt2)
+        if weight_search_info is not None:
+            # D-25：权重搜索的结果必须一并回填，否则"标定用 A 权重、服务用 B 权重"
+            # 就重现 D-22 那类口径漂移（标出来的 tau 属于另一条分数分布）。
+            for key, wk in (("fuse_w_coarse", "coarse"), ("fuse_w_fine", "fine"),
+                            ("fuse_w_knn", "knn")):
+                val = weights.get(wk, 0.0)
+                txt2 = re.sub(rf"(?m)^(  {key}:).*$", lambda m, v=val: f"{m.group(1)} {float(v):.4f}", txt2)
         if txt2 == txt:
             print("[!] 配置未匹配到 tau_conf/tau_entropy/calibrated，未写入", file=sys.stderr)
             return 2
