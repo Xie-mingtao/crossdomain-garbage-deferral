@@ -1,7 +1,28 @@
 # HANDOFF —— 状态交接（接手方开工前必读）
 
-- 更新时间：2026-10-06（**clf4 四分类产品线**已是主线交付：GCNet-EB3 四分类 + 12 细类 + kNN 原型记忆 + TACO 多目标检测 + 零 CDN 玻璃拟态 Dashboard；**710 用例全绿、5 skipped**（跑测试加 `-p no:cacheprovider`）。六类论文线 M01–M13 仍冻结可用，`/predict` 一字未改）
-- 当前阶段：**W1 数据层已闭环**（TrashNet / RealWaste / garbage12 / TACO / TrashBox 全部就位）；**clf4 进行中**：household30（964 MB，MIT）续传下载 → 解压 → `tools/build_pool_v3.py` → 并池重训 → 重建 kNN 库 → 重跑融合权重搜索 → 重启服务
+- 更新时间：2026-10-06 16:45（**暂停点**）。**clf4 四分类产品线**是主线交付：GCNet-EB3 四分类 + 12 细类 + kNN 原型记忆 + TACO 多目标检测 + 零 CDN 玻璃拟态 Dashboard；测试 **≥719 通过 / 5 skipped**（跑测试加 `-p no:cacheprovider`，且需 `require_escalated`）。六类论文线 M01–M13 仍冻结可用，`/predict` 一字未改。HEAD = `98dd3b4`（已 push）
+- 当前阶段：**W1 数据层已闭环**（TrashNet / RealWaste / garbage12 / TACO / TrashBox 全部就位）；**clf4 v3 并池重训中**。
+
+## ⏸ 暂停点（2026-10-06 16:45）——接手先读这一节
+
+用户要求「完成现在的任务后暂停」。停在这里，**后台仍在跑两件事**（都是可续的任务）：
+
+| 后台任务 | 位置 / 日志 | 说明 |
+| --- | --- | --- |
+| **v3 并池重训链 7 步** | 计划任务 `wood_retrain_v3` → `tools\retrain_v3.cmd` → `tools\retrain_v3.ps1`；日志 `artifacts\clf4r\logs\retrain_v3.log` | 16:25 启动。粗分类 3+18 epoch（batch 24 / strong 增强 / cuda）→ 细类头 → 导出 `gcnet_eb3v3.onnx` + `-fine.onnx` → 重建 `bank_v3.npz` → `tools\calibrate_evidence.py --search-weights --write-config` 回填 `configs\app.yaml` → 重启 5080 服务。**预计 1.5–2.5 h** |
+| **TrashBox 定向抓取** | `logs\fetch_trashbox_gh.log`，PID 16832 | 抓缺口子类（金属/医疗/塑料等）；已完成 metal/spray cans、plastic/cigarette butt，进行中 medical/syringe |
+
+**接手第一件事**（按序）：
+
+1. 看 `artifacts\clf4r\logs\retrain_v3.log` 是否走到第 7 步并出现 `完成`；然后**逐行核对 `configs\app.yaml`** 已回填 `onnx_path` / `fine_onnx_path` / `knn_bank` / `run_id` / `fine_run_id` / `memory_novelty_cos` / `fuse_w_*` / `tau_*` / `calibrated`。
+2. 重启 5080 服务并验 `/healthz`；用用户实拍不锈钢盆图跑一次端到端（`tools\e2e_acceptance.py` 或直接 `/classify`）。
+3. **重跑 `tools\eval_tta.py` 得 v3 的「新照片」数字**（唯一判定改进是否真实的依据）：
+   `python -m tools.eval_tta --run artifacts/clf4r/runs/gcnet_eb3-s0v3 --views none,hflip --domain household30:test --domain trashbox:test --device cuda --tag T30_v3 --save-logits`
+   基线（D-21 模型，**修正 resize 口径后**）：`household30:test` acc **0.6732** / macro-F1 0.4991；`trashbox:test` acc **0.3878**。
+4. 若 TrashBox 抓完：`tools\build_pool_v3.py` → 再重训 → 重建库 → 重标定（同上链路，`retrain_v3.ps1` 可复用）。
+5. **尚未开始**（下一步候选）：寻找**完全未进训练池**的外部数据集做「真正的新照片」证据（Kaggle `sumn2u/garbage-classification-v2` MIT 1.1 GB、`zlatan599/garbage-dataset-classification` MIT 127 MB、`farzadnekouei/trash-type-image-dataset` 43 MB、`techsash/waste-classification-data` CC BY-SA 447 MB 均已核实可下载；**注意不要**把 `artifacts\clf4r\` 改回整目录 gitignore）。
+
+> ⚠️ 两个必须记住的操作坑：① 沙箱内 pytest / git 写操作需 `require_escalated`，且 pytest 要加 `-p no:cacheprovider`；② 写文件用「先写 `*.tmp~` 再 `os.replace`」模式（此前 `HANDOFF.md` 被截断过一次）。
 
 ## clf4 线状态（2026-10-06）
 
