@@ -38,13 +38,40 @@ def test_household_fine_coarse_consistency():
         assert CATEGORY_KEYS[FINE_TO_CATEGORY[fine]] == coarse, f"{name}: fine={fine} coarse={coarse}"
 
 
+def test_household_frozen_class_list_is_the_datasets_30(tmp_path: Path):
+    """D-26：冻结名单必须与 Kaggle 文件清单核对的 30 类逐字一致（防止改名漂移）。"""
+    assert len(household.HOUSEHOLD_CLASSES) == 30
+    assert len(set(household.HOUSEHOLD_CLASSES)) == 30
+    assert set(household.HOUSEHOLD_CLASSES) == set(household.HOUSEHOLD_TO_COARSE4)
+    # 数据集实际使用的是 clothing / disposable_plastic_cutlery，不是 clothes / plastic cutlery
+    assert "clothing" in household.HOUSEHOLD_CLASSES
+    assert "clothes" not in household.HOUSEHOLD_CLASSES
+    assert "disposable_plastic_cutlery" in household.HOUSEHOLD_CLASSES
+    # 数据集不含下列类目（覆盖缺口必须如实声明，禁止登记不存在的类）
+    for absent in ("batteries", "light_bulbs", "ceramic_dishes", "medicines"):
+        assert absent not in household.HOUSEHOLD_CLASSES, absent
+
+
 def test_household_gbt_examples_present():
-    """GB/T 明示例项必须在映射中有落点（否则覆盖声明不成立）。"""
-    assert household.HOUSEHOLD_TO_COARSE4["batteries"] == "hazardous"        # 废电池
-    assert household.HOUSEHOLD_TO_COARSE4["light_bulbs"] == "hazardous"      # 废灯管
-    assert household.HOUSEHOLD_TO_COARSE4["ceramic_dishes"] == "residual"    # 陶瓷
+    """GB/T 明示例项中本数据集能覆盖的部分必须在映射中有落点。"""
+    assert household.HOUSEHOLD_TO_COARSE4["aerosol_cans"] == "hazardous"    # 油漆桶/杀虫剂同形态压力罐
     for k in ("eggshells", "food_waste", "tea_bags", "coffee_grounds"):
         assert household.HOUSEHOLD_TO_COARSE4[k] == "kitchen", k
+    for k in ("paper_cups", "plastic_straws", "styrofoam_cups", "styrofoam_food_containers",
+              "disposable_plastic_cutlery", "plastic_trash_bags", "shoes"):
+        assert household.HOUSEHOLD_TO_COARSE4[k] == "residual", k
+    for k in ("aluminum_soda_cans", "steel_food_cans", "clothing", "office_paper",
+              "glass_food_jars", "plastic_water_bottles"):
+        assert household.HOUSEHOLD_TO_COARSE4[k] == "recyclable", k
+
+
+def test_household_fine12_covers_new_classes():
+    """四个新增类必须有细类落点或显式 None（不得漏登记）。"""
+    assert household.HOUSEHOLD_TO_FINE12["clothing"] == "clothes"
+    assert household.HOUSEHOLD_TO_FINE12["plastic_water_bottles"] == "plastic"
+    assert household.HOUSEHOLD_TO_FINE12["plastic_cup_lids"] == "plastic"
+    assert household.HOUSEHOLD_TO_FINE12["styrofoam_food_containers"] == "trash"
+    assert household.HOUSEHOLD_TO_FINE12["disposable_plastic_cutlery"] == "trash"
 
 
 def test_household_unknown_class_raises():
@@ -54,14 +81,14 @@ def test_household_unknown_class_raises():
 
 def test_household_scan_synthetic(tmp_path: Path):
     root = tmp_path / "images"
-    for cls, variant in (("batteries", "default"), ("batteries", "real_world"),
+    for cls, variant in (("clothing", "default"), ("clothing", "real_world"),
                          ("eggshells", "default"), ("eggshells", "real_world")):
         d = root / cls / variant
         d.mkdir(parents=True)
         (d / "Image_1.png").write_bytes(b"x")
     rows = household.scan_files(root)
     assert len(rows) == 4
-    assert {r["class"] for r in rows} == {"batteries", "eggshells"}
+    assert {r["class"] for r in rows} == {"clothing", "eggshells"}
 
 
 def test_household_scan_unknown_dir_raises(tmp_path: Path):
@@ -75,7 +102,7 @@ def test_household_scan_unknown_dir_raises(tmp_path: Path):
 
 def test_household_scan_missing_variant_raises(tmp_path: Path):
     root = tmp_path / "images"
-    d = root / "batteries" / "default"
+    d = root / "clothing" / "default"
     d.mkdir(parents=True)
     (d / "Image_1.png").write_bytes(b"x")
     with pytest.raises(household.HouseholdError, match="real_world"):

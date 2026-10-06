@@ -1,7 +1,20 @@
 # HANDOFF —— 状态交接（接手方开工前必读）
 
-- 更新时间：2026-10-02（W1 前实现收口：**M01–M13 + M10/M11/M12 应用层全部落地，208 用例全绿**；docs\04 v1.3-frozen 记录 E-003；**评审 08 的 P1–P4 已全部落地**（OOD CI 修复 + 分层 bootstrap 入规范 + T1 低支撑标注 + docstring 对齐）；**D13 已执行**并新增 docs\17 §7 环境证据）
-- 当前阶段：**W1 前的全部可本机实现已完成**；下一档 **W1（10-05）开工**——等真实数据（TrashNet/RealWaste）与 Colab/Kaggle 训练
+- 更新时间：2026-10-06（**clf4 四分类产品线**已是主线交付：GCNet-EB3 四分类 + 12 细类 + kNN 原型记忆 + TACO 多目标检测 + 零 CDN 玻璃拟态 Dashboard；**710 用例全绿、5 skipped**（跑测试加 `-p no:cacheprovider`）。六类论文线 M01–M13 仍冻结可用，`/predict` 一字未改）
+- 当前阶段：**W1 数据层已闭环**（TrashNet / RealWaste / garbage12 / TACO / TrashBox 全部就位）；**clf4 进行中**：household30（964 MB，MIT）续传下载 → 解压 → `tools/build_pool_v3.py` → 并池重训 → 重建 kNN 库 → 重跑融合权重搜索 → 重启服务
+
+## clf4 线状态（2026-10-06）
+
+| 项 | 状态 |
+| --- | --- |
+| GCNet-EB3 四分类（`gcnet_eb3r.onnx`） | 已接入服务；域内 accuracy 0.9893 / macro-F1 0.9850 |
+| 12 细类头（`gcnet_eb3r-fine.onnx`） | 已接入，回答「具体是什么东西」 |
+| kNN 原型记忆（`knn/bank_r.npz`，15,234 张） | 已接入；D-25 实测其在现有评测域上为**负贡献**，权重待重搜 |
+| TACO 多目标检测（`detect4_taco.pt`） | 已训练完成（12 epoch，T14 mAP@0.5 macro 0.1761），`detector.loaded=true`；**弱项 kitchen（AP 0.000，仅 2 个 GT）**，T14 已如实记录 |
+| Dashboard（`app/web2/index.html`） | 零 CDN 玻璃拟态；公网隧道见 `docs\36` |
+| 扩样数据 household30 / TrashBox | household30 续传下载中；TrashBox 按缺口子类定向抓取（`tools/fetch_trashbox_gh.py`，可续传） |
+| D-26 类目名单更正 | 已冻结（`gbt/household.py` 30 键 + `docs\39`） |
+| 训练队列 `wood_clf4_queue` | 已暂停（`artifacts/clf4/logs/queue_stop.flag`），T8 模型对比表待补满 |
 
 ## 当前状态
 
