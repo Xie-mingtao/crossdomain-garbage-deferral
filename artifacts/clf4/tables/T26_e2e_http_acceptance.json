@@ -1,0 +1,28 @@
+{
+ "taco_val@1 (域外真实照片, 最难)": {
+  "n": 60,
+  "coverage": 0.8166666666666667,
+  "selective_accuracy": 0.8367346938775511,
+  "autonomous_accuracy": 0.6833333333333333,
+  "states": {
+   "accept": 49,
+   "accept_memory": 0,
+   "unknown": 11
+  },
+  "mean_confidence": 0.7961477333333333,
+  "errors": 8
+ },
+ "realwaste_test (留出真实照片)": {
+  "n": 60,
+  "coverage": 1.0,
+  "selective_accuracy": 1.0,
+  "autonomous_accuracy": 1.0,
+  "states": {
+   "accept": 60,
+   "accept_memory": 0,
+   "unknown": 0
+  },
+  "mean_confidence": 0.98513365,
+  "errors": 0
+ }
+}

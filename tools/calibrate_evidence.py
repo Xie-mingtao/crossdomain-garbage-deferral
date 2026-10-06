@@ -1,26 +1,34 @@
-"""tools/calibrate_evidence - 多证据融合口径下的阈值标定与配置回填（D-21）。
+"""tools/calibrate_evidence - 多证据融合口径下的阈值标定与配置回填（D-21 / D-23）。
 
-做什么
-------
-1. 在**标定集**（默认 RealWaste 独立划分的 split=val）上算出三通道融合概率；
-2. 按目标复核率（默认 10%）取 `tau_conf` 分位点；按目标拒识率（默认 5%）取
-   `tau_entropy` 分位点；
-3. 在**诚实测试集**（split=test，与训练池 sha1 零重叠）上如实报告：覆盖率、
-   覆盖内准确率、平衡准确率、macro-F1、端到端准确率、转人工率；
-4. 可选 `--write-config` 把阈值回填 `configs/app.yaml` 的 `classifier4` 段并置
-   `calibrated: true`（**默认不写**，避免误改冻结配置）。
+两个标定目标
+------------
+1. ``--objective review``（历史口径）：按**目标复核率**在标定集置信度上取分位点。
+   它隐含假设「分数分布跨域不变」——实测该假设**不成立**（docs\\37 §7）：同一套
+   阈值在 RealWaste val 上复核率 9%，到 TACO 真实照片上复核率飙到 64%，
+   四分类头更是 100% 弃权（该域最大置信度只有 0.9586，永远够不到 tau=0.9309）。
 
-为什么不能沿用旧阈值
---------------------
-旧 `tau_conf`/`tau_entropy` 是在**四分类头单独**的分数分布上标定的；融合后置信度整体
-抬高，沿用旧阈值会让复核率掉到失真水平（实测旧阈值下复核率 7.7%，而标定目标为 10%）。
-分数口径变了就必须重新标定——这是 docs\\07 §6 的口径纪律。
+2. ``--objective acc-floor``（D-23，产品/演示口径）：在**多域标定池**上网格搜索
+   ``tau_conf``，取「每个域覆盖率 >= --min-coverage 且每个域选择准确率 >=
+   --min-selective-accuracy」条件下**池化覆盖率最大**（即 tau 最小）者。
+   它不要求分数分布跨域同位置，只要求域内排序质量达标，因此可迁移。
+
+口径一致性（D-22 的教训）
+-------------------------
+标定必须与部署**用同一条打分公式**。历史缺陷：本工具用 ``fuse``（等权几何平均）标定，
+而服务端 app/classify4.py 与 tools/eval_open_set.py 用 ``fuse_weighted``
+（coarse 0.35 / fine 0.35 / knn 1.0）—— 标出来的 tau 与线上评分不是同一个分布。
+现已全部统一到 ``clf4.fuse.fuse_weighted``（唯一实现）。
 
 用法
 ----
-    python -m tools.calibrate_evidence                       # 只报告
-    python -m tools.calibrate_evidence --write-config        # 回填阈值
-    python -m tools.calibrate_evidence --target-review 0.12
+    python -m tools.calibrate_evidence                       # 历史口径，只报告
+    python -m tools.calibrate_evidence --objective acc-floor \\
+        --calib realwaste_split:val,garbage12:val,taco:val@0 \\
+        --report realwaste_split:test,taco:val@1 \\
+        --min-selective-accuracy 0.80 --write-config
+
+``dataset:split@0`` / ``@1`` = 按路径排序后取偶数 / 奇数下标，用于「一半标定、一半报告」，
+避免在报告集上选阈值。
 
 退出码：0 成功；2 输入缺失。
 """
@@ -40,19 +48,46 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from clf4.fuse import fuse_weighted  # noqa: E402
 from tools.eval_open_set import (  # noqa: E402
-    entropy, fine_to_coarse, fuse, rows_realwaste_split, run_onnx, summarize_metrics,
+    DATASETS, entropy, fine_to_coarse, run_onnx, summarize_metrics,
 )
 
 DEFAULT_ONNX = "artifacts/clf4/models/gcnet_eb3r.onnx"
 DEFAULT_FINE = "artifacts/clf4/models/gcnet_eb3r-fine.onnx"
 DEFAULT_BANK = "artifacts/clf4/knn/bank_r.npz"
 DEFAULT_OUT = "artifacts/clf4/tables/T22_evidence_calibration.json"
+DEFAULT_CALIB = "realwaste_split:val"
+DEFAULT_REPORT = "realwaste_split:test"
 CONFIG = REPO / "configs" / "app.yaml"
 
+# 网格上限 0.999：融合分数常达 0.9999+，网格需覆盖到接近 1 的位置
+GRID = np.concatenate([np.arange(0.30, 0.99, 0.01), np.array([0.995, 0.999])])
 
-def channels_for(rows, onnx, fine_onnx, bank_path, weights, kk, mode, per_class, pool):
-    """返回 (fused_probs, coarse_probs, detail)。缺任何一个通道都如实降级。"""
+
+def parse_spec(spec: str):
+    """``dataset:split`` 或 ``dataset:split@k``。"""
+    ds, _, rest = spec.partition(":")
+    if not rest:
+        rest = "all"
+    sp, _, tail = rest.partition("@")
+    part = int(tail) if tail else None
+    if ds not in DATASETS:
+        raise ValueError(f"未知数据集 {ds!r}（可选 {sorted(DATASETS)}）")
+    return ds, sp, part
+
+
+def load_rows(spec: str):
+    ds, sp, part = parse_spec(spec)
+    rows = DATASETS[ds](sp)
+    if part is not None:
+        rows = sorted(rows, key=lambda r: r["path"])[part::2]
+    name = f"{ds}:{sp}" + (f"@{part}" if part is not None else "")
+    return rows, name
+
+
+def fused_probs(rows, onnx, fine_onnx, bank_path, weights, kk, mode, per_class, pool):
+    """返回 (融合概率, 四分类头概率, detail)。缺通道即如实降级，绝不静默换口径。"""
     p4, emb = run_onnx(str(REPO / onnx), rows, progress=False)
     parts = [(p4.astype(np.float64), weights["coarse"])]
     detail = {"channels": ["coarse"], "onnx": onnx}
@@ -61,32 +96,101 @@ def channels_for(rows, onnx, fine_onnx, bank_path, weights, kk, mode, per_class,
         parts.append((fine_to_coarse(p12).astype(np.float64), weights["fine"]))
         detail["channels"].append("fine")
         detail["fine_onnx"] = fine_onnx
-    knn_out = None
     if bank_path and (REPO / bank_path).is_file() and emb is not None:
         from clf4.knn import EmbeddingBank
         bank = EmbeddingBank.load(REPO / bank_path)
-        knn_out = bank.query(emb, k=kk, mode=mode, per_class=per_class, pool_k=pool)
-        parts.append((np.array([q["probs"] for q in knn_out], dtype=np.float64), weights["knn"]))
+        q = bank.query(emb, k=kk, mode=mode, per_class=per_class, pool_k=pool)
+        parts.append((np.array([x["probs"] for x in q], dtype=np.float64), weights["knn"]))
         detail["channels"].append("knn")
         detail["bank"] = bank_path
         detail["bank_size"] = len(bank)
     if len(parts) < 2:
         detail["note"] = "可用通道 < 2，未融合，退化为四分类头"
-        return p4.astype(np.float64), p4.astype(np.float64), detail, knn_out
-    return fuse(*[p for p, _ in parts]).astype(np.float64), p4.astype(np.float64), detail, knn_out
+        return p4.astype(np.float64), p4.astype(np.float64), detail
+    return fuse_weighted(parts).astype(np.float64), p4.astype(np.float64), detail
+
+
+def prep(probs, y):
+    """把每域的 (conf, ent, yhat, y) 预先算好，供二维网格搜索复用。"""
+    return {"conf": probs.max(axis=1), "ent": entropy(probs),
+            "yhat": probs.argmax(axis=1), "y": y, "n": int(len(y))}
+
+
+def evaluate(prepped, tau_conf, tau_ent):
+    conf, ent, yhat, y = prepped["conf"], prepped["ent"], prepped["yhat"], prepped["y"]
+    keep = (conf >= tau_conf) & (ent <= tau_ent)
+    m = summarize_metrics(y[keep], yhat[keep]) if keep.any() else {}
+    sel = m.get("accuracy")
+    cov = float(keep.mean())
+    return {
+        "n": int(len(y)),
+        "coverage": cov,
+        "selective_accuracy": sel,
+        "selective_balanced_accuracy": m.get("balanced_accuracy"),
+        "selective_macro_f1": m.get("macro_f1"),
+        "all_coverage_accuracy": float((yhat == y).mean()),
+        "autonomous_accuracy": float(cov * (sel or 0.0)),
+        "deferred_n": int((~keep).sum()),
+        "mean_confidence": float(conf.mean()),
+    }
+
+
+def pick_operating_point(preps, grid_conf, grid_ent, floor, min_cov):
+    """二维网格搜索 (tau_conf, tau_ent)：
+
+    目标 = **池化自主准确率**（各域 coverage x selective_accuracy 的均值）最大，
+    即「在保证『答了就至少 floor 准』的前提下，尽量多答、且答对」。
+    约束 = 每个标定域都要满足 selective_accuracy >= floor 且 coverage >= min_cov
+    （后者防止小样本域靠 1-2 个样本虚高）。
+
+    D-23 记录：把 tau_ent 也纳入搜索是必须的 —— 只搜 tau_conf 时，
+    固定在「95% 分位」的熵阈值会变成真正的瓶颈，在 TACO 上把覆盖率压到 0.69，
+    自主准确率反而低于「几乎全答」（实测 0.602 vs 0.772）。
+    """
+    best = None
+    for tau_ent in grid_ent:
+        for tau_conf in grid_conf:
+            stats = [evaluate(p, tau_conf, tau_ent) for p in preps]
+            if not all(s["selective_accuracy"] is not None
+                       and s["selective_accuracy"] >= floor
+                       and s["coverage"] >= min_cov for s in stats):
+                continue
+            obj = float(np.mean([s["autonomous_accuracy"] for s in stats]))
+            # 同分时偏好熵阈值更松（弃权更少）者
+            key = (obj, tau_ent)
+            if best is None or key > best[0]:
+                best = (key, float(tau_conf), float(tau_ent), stats)
+    if best is None:
+        # 无可行解：退化为「各域最差选择准确率最大」的点，并如实标记 feasible=False
+        fallback = None
+        for tau_ent in grid_ent:
+            for tau_conf in grid_conf:
+                stats = [evaluate(p, tau_conf, tau_ent) for p in preps]
+                worst = min((s["selective_accuracy"] or 0.0) for s in stats)
+                if fallback is None or worst > fallback[0]:
+                    fallback = (worst, float(tau_conf), float(tau_ent), stats)
+        return fallback[1], fallback[2], False, fallback[3]
+    return best[1], best[2], True, best[3]
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="多证据融合阈值标定")
+    ap = argparse.ArgumentParser(description="多证据融合阈值标定（review / acc-floor）")
     ap.add_argument("--onnx", default=DEFAULT_ONNX)
     ap.add_argument("--fine-onnx", default=DEFAULT_FINE)
     ap.add_argument("--bank", default=DEFAULT_BANK)
-    ap.add_argument("--calib-split", default="val")
-    ap.add_argument("--test-split", default="test")
+    ap.add_argument("--calib", default=DEFAULT_CALIB,
+                    help="标定池，逗号分隔 dataset:split[@k]")
+    ap.add_argument("--report", default=DEFAULT_REPORT,
+                    help="报告集，逗号分隔 dataset:split[@k]")
+    ap.add_argument("--objective", default="review", choices=["review", "acc-floor"])
     ap.add_argument("--target-review", type=float, default=0.10,
-                    help="目标复核率（按标定集置信度分位点定 tau_conf）")
+                    help="review 口径：目标复核率")
     ap.add_argument("--target-reject", type=float, default=0.05,
-                    help="目标拒识率（按标定集熵分位点定 tau_entropy）")
+                    help="目标拒识率（熵阈值分位点）")
+    ap.add_argument("--min-selective-accuracy", type=float, default=0.80,
+                    help="acc-floor 口径：每个标定域的选择准确率下限")
+    ap.add_argument("--min-coverage", type=float, default=0.20,
+                    help="acc-floor 口径：每个标定域的覆盖率下限（防止小样本域虚高）")
     ap.add_argument("--knn-k", type=int, default=15)
     ap.add_argument("--knn-mode", default="balanced", choices=["vote", "balanced", "centroid"])
     ap.add_argument("--knn-per-class", type=int, default=3)
@@ -102,73 +206,96 @@ def main(argv=None) -> int:
         print(f"[X] ONNX 不存在：{args.onnx}", file=sys.stderr)
         return 2
     weights = {"coarse": args.w_coarse, "fine": args.w_fine, "knn": args.w_knn}
+    kw = dict(kk=args.knn_k, mode=args.knn_mode, per_class=args.knn_per_class,
+              pool=args.knn_pool)
     t0 = time.time()
 
-    calib_rows = rows_realwaste_split(args.calib_split)
-    test_rows = rows_realwaste_split(args.test_split)
-    yc = np.array([r["coarse"] for r in calib_rows], dtype=np.int64)
-    yt = np.array([r["coarse"] for r in test_rows], dtype=np.int64)
-    print(f"[i] 标定集 n={len(calib_rows)}  测试集 n={len(test_rows)}")
+    calib_specs = [s.strip() for s in args.calib.split(",") if s.strip()]
+    report_specs = [s.strip() for s in args.report.split(",") if s.strip()]
+    calib_domains, calib_detail = [], None
+    for spec in calib_specs:
+        rows, name = load_rows(spec)
+        probs, _, detail = fused_probs(rows, args.onnx, args.fine_onnx, args.bank,
+                                       weights, **kw)
+        y = np.array([r["coarse"] for r in rows], dtype=np.int64)
+        calib_domains.append((name, probs, y))
+        calib_detail = calib_detail or detail
+        print(f"[i] 标定域 {name:<22} n={len(y)}")
 
-    kw = dict(kk=args.knn_k, mode=args.knn_mode, per_class=args.knn_per_class, pool=args.knn_pool)
-    pc, p4c, dc, _ = channels_for(calib_rows, args.onnx, args.fine_onnx, args.bank, weights, **kw)
-    pt, p4t, dt, _ = channels_for(test_rows, args.onnx, args.fine_onnx, args.bank, weights, **kw)
+    preps = [prep(p, y) for _, p, y in calib_domains]
+    ent_c = np.concatenate([q["ent"] for q in preps])
+    conf_c = np.concatenate([q["conf"] for q in preps])
 
-    conf_c, ent_c = pc.max(axis=1), entropy(pc)
-    tau_conf = float(np.quantile(conf_c, args.target_review))
-    tau_ent = float(np.quantile(ent_c, 1.0 - args.target_reject))
+    if args.objective == "review":
+        tau_conf = float(np.quantile(conf_c, args.target_review))
+        tau_ent = float(np.quantile(ent_c, 1.0 - args.target_reject))
+        feasible = True
+        calib_stats = [evaluate(q, tau_conf, tau_ent) for q in preps]
+    else:
+        # 熵阈值候选：从「几乎全弃权」到「完全不设熵门」的单调网格
+        ent_grid = sorted({float(np.quantile(ent_c, q))
+                           for q in (0.30, 0.50, 0.70, 0.85, 0.95, 0.98, 0.995, 1.0)})
+        ent_grid.append(float(ent_c.max()) + 1e-9)          # 熵门不生效
+        conf_grid = [float(t) for t in GRID]
+        tau_conf, tau_ent, feasible, calib_stats = pick_operating_point(
+            preps, conf_grid, sorted(set(ent_grid)),
+            args.min_selective_accuracy, args.min_coverage)
 
-    def report(probs, y):
-        conf, ent = probs.max(axis=1), entropy(probs)
-        keep = (conf >= tau_conf) & (ent <= tau_ent)
-        m = summarize_metrics(y[keep], probs.argmax(axis=1)[keep]) if keep.any() else {}
-        full = summarize_metrics(y, probs.argmax(axis=1))
-        return {
-            "coverage": float(keep.mean()),
-            "covered_accuracy": m.get("accuracy"),
-            "covered_balanced_accuracy": m.get("balanced_accuracy"),
-            "covered_macro_f1": m.get("macro_f1"),
-            "end_to_end_accuracy": float((probs.argmax(axis=1) == y).mean()),
-            "all_coverage_metrics": full,
-            "deferred_n": int((~keep).sum()),
-        }
+    report_domains = []
+    for spec in report_specs:
+        rows, name = load_rows(spec)
+        probs, p4, detail = fused_probs(rows, args.onnx, args.fine_onnx, args.bank,
+                                        weights, **kw)
+        y = np.array([r["coarse"] for r in rows], dtype=np.int64)
+        rec = evaluate(prep(probs, y), tau_conf, tau_ent)
+        rec["coarse_only_accuracy"] = float((p4.argmax(axis=1) == y).mean())
+        print(f"[i] 报告域 {name:<22} n={len(y)}")
+        report_domains.append((name, rec))
 
+    pooled_cov = float(np.mean([s["coverage"] for s in calib_stats]))
     out = {
         "built_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "schema": "evidence_calibration/1.1.0",
+        "objective": args.objective,
+        "feasible": bool(feasible),
         "onnx": args.onnx, "fine_onnx": args.fine_onnx, "bank": args.bank,
-        "weights": weights, "knn": {"k": args.knn_k, "mode": args.knn_mode,
-                                    "per_class": args.knn_per_class, "pool": args.knn_pool},
-        "target_review_rate": args.target_review, "target_reject_rate": args.target_reject,
+        "weights": weights,
+        "knn": {"k": args.knn_k, "mode": args.knn_mode,
+                "per_class": args.knn_per_class, "pool": args.knn_pool},
+        "target_review_rate": args.target_review,
+        "target_reject_rate": args.target_reject,
+        "min_selective_accuracy": args.min_selective_accuracy,
+        "min_coverage": args.min_coverage,
         "tau_conf": tau_conf, "tau_entropy": tau_ent,
-        "calibration_detail": dc, "test_detail": dt,
-        "calib": report(pc, yc), "test": report(pt, yt),
-        "coarse_only_test": {
-            "accuracy": summarize_metrics(yt, p4t.argmax(axis=1))["accuracy"],
-            "balanced_accuracy": summarize_metrics(yt, p4t.argmax(axis=1))["balanced_accuracy"],
-            "macro_f1": summarize_metrics(yt, p4t.argmax(axis=1))["macro_f1"],
-        },
+        "calibration_detail": calib_detail,
+        "calib_domains": {n: s for (n, _, _), s in zip(calib_domains, calib_stats)},
+        "pooled_calib_coverage": pooled_cov,
+        "report_domains": {n: s for n, s in report_domains},
         "elapsed_s": round(time.time() - t0, 1),
     }
     out_path = REPO / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    print(f"\n[i] 通道 {dt['channels']}  画像库 {dt.get('bank_size', '-')}")
-    print(f"[i] 标定阈值 tau_conf={tau_conf:.4f}  tau_entropy={tau_ent:.4f} "
-          f"(目标复核 {args.target_review:.0%} / 拒识 {args.target_reject:.0%})")
-    print(f"\n=== 测试集（未见过的新图）===")
-    for k in ("coverage", "covered_accuracy", "covered_balanced_accuracy",
-              "covered_macro_f1", "end_to_end_accuracy", "deferred_n"):
-        print(f"  {k:<26} {out['test'][k]}")
-    print(f"  四分类头单独口径            acc={out['coarse_only_test']['accuracy']:.4f} "
-          f"bal={out['coarse_only_test']['balanced_accuracy']:.4f} "
-          f"macroF1={out['coarse_only_test']['macro_f1']:.4f}")
+    tag = "" if feasible else "  [!] 无可行解，已退化为「各域最差选择准确率最大」的 tau"
+    print(f"\n[i] 口径 {args.objective}{tag}")
+    print(f"[i] 通道 {calib_detail['channels']}  画像库 {calib_detail.get('bank_size', '-')}")
+    print(f"[i] tau_conf={tau_conf:.6f}  tau_entropy={tau_ent:.6f}")
+    print(f"\n{'域':<24}{'n':>6}{'覆盖':>9}{'选择准确':>10}{'自主准确':>10}{'弃权':>7}")
+    for name, s in out["calib_domains"].items():
+        print(f"{name + ' [标定]':<24}{s['n']:>6}{s['coverage']:>9.4f}"
+              f"{(s['selective_accuracy'] or 0):>10.4f}{s['autonomous_accuracy']:>10.4f}"
+              f"{s['deferred_n']:>7}")
+    for name, s in out["report_domains"].items():
+        print(f"{name + ' [报告]':<24}{s['n']:>6}{s['coverage']:>9.4f}"
+              f"{(s['selective_accuracy'] or 0):>10.4f}{s['autonomous_accuracy']:>10.4f}"
+              f"{s['deferred_n']:>7}")
     print(f"\n[i] 已写 {out_path}  耗时 {out['elapsed_s']}s")
 
     if args.write_config:
         txt = CONFIG.read_text(encoding="utf-8")
-        txt2 = re.sub(r"(?m)^(  tau_conf:).*$", lambda m: f"{m.group(1)} {tau_conf:.6f}", txt)
-        txt2 = re.sub(r"(?m)^(  tau_entropy:).*$", lambda m: f"{m.group(1)} {tau_ent:.6f}", txt2)
+        txt2 = re.sub(r"(?m)^(  tau_conf:).*$", lambda m: f"{m.group(1)} {tau_conf:.4f}", txt)
+        txt2 = re.sub(r"(?m)^(  tau_entropy:).*$", lambda m: f"{m.group(1)} {tau_ent:.4f}", txt2)
         txt2 = re.sub(r"(?m)^(  calibrated:).*$", lambda m: f"{m.group(1)} true", txt2)
         if txt2 == txt:
             print("[!] 配置未匹配到 tau_conf/tau_entropy/calibrated，未写入", file=sys.stderr)

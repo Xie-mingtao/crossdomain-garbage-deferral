@@ -38,12 +38,12 @@ classifier4:
   run_id: "gcnet_eb3-s0r"   # r = 真实照并池重训（artifacts/clf4r/runs/gcnet_eb3-s0）
   backbone: "gcnet_eb3"
   image_size: 224
-  tau_conf: 0.9309     # D-21 第二批：在融合证据分数上按目标复核率 10% 重标定
-  tau_entropy: 0.5232  # 同上，按目标拒识率 5% 标定（tools.calibrate_evidence）
+  tau_conf: 0.6100
+  tau_entropy: 1.0015
   memory_accept_cos: 0.90           # 原型记忆最近邻 >= 它 -> 采用记忆标签
   memory_hint_cos: 0.95             # 未弃权但记忆强烈不一致 -> 附提示 chip
   memory_margin: 0.02               # D-17 二级守卫：(cos1 - cos2) < 它 -> 视为"与次近邻过近"，不采信记忆（退化画像保护）
-  calibrated: true   # 标定后改 true（模型卡会如实标注）
+  calibrated: true
   review_dir: artifacts/review      # 含用户上传图，已 gitignore
   # ---- 细粒度（D-12）：12 细类附录头，回答「具体是什么东西」；权重缺失时 fine=null ----
   fine_enabled: true
