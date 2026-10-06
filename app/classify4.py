@@ -13,7 +13,9 @@
 3. defer 时查原型记忆（人工已确认样本的画像最近邻）：
    - ``max_cos >= memory_accept_cos`` → ``accept_memory``（类别取记忆标签，回显相似度）；
    - 否则 → ``unknown``：主标签「无法识别 · 待人工补充」，模型猜测降级为次要 chip；
-4. 未 defer（accept）时，若 ``max_cos >= memory_hint_cos`` 且与预测不一致 → 附提示 chip。
+4. 未 defer（accept）时，若 ``max_cos >= memory_override_cos`` 且与预测不一致 → **记忆覆盖**（D-36）：
+   模型自信却与人工确认过的近邻画像冲突时采用人工结论（过度自信的犰实落地）；
+   ``memory_override_cos <= 0`` 表示关闭覆盖，退回历史行为（``max_cos >= memory_hint_cos`` 时仅附提示 chip）。
 
 所有阈值来自配置；未标定时用默认值并在模型卡中如实标注（不静默）。
 """
@@ -40,6 +42,7 @@ DEFAULT_TAU_ENTROPY = 1.20
 DEFAULT_MEMORY_ACCEPT = 0.90
 DEFAULT_MEMORY_HINT = 0.95
 DEFAULT_MEMORY_MARGIN = 0.02        # D-17：cos1 - cos2 的最小间距（退化画像保护）
+DEFAULT_MEMORY_OVERRIDE = 0.90     # D-36：模型"自信接受"但人工确认近邻 cos >= 它且类别冲突 -> 记忆覆盖
 DEFAULT_MEMORY_NOVELTY = 0.0        # D-28：新颖度门；<=0 表示关闭（阈值由 tools.calibrate_evidence 在标定域上拟合后回填）
 
 
@@ -73,6 +76,10 @@ def decision_reason_zh(state: str, conf: float, memory: dict | None, tau_conf: f
                        margin_threshold: float | None = None) -> str:
     if state == "accept":
         return "置信度 %.2f 不低于阈值 %.2f 且不确定性正常，可直接投放。" % (conf, tau_conf)
+    if assert_note == "memory_override_overconfident":
+        cos = float((memory or {}).get("cos") or 0.0)
+        return ("模型虽自信（置信度 %.2f 不低于阈值 %.2f），但人工确认过的近邻画像给出"
+                "不同类别（cos=%.3f），判定为过度自信，采用人工结论。" % (conf, tau_conf, cos))
     if state == "accept_memory":
         cos = float((memory or {}).get("cos") or 0.0)
         return "模型置信度不足，但原型记忆命中人工确认样本（cos=%.3f），采用人工结论。" % cos
@@ -106,6 +113,9 @@ class Classifier4Service:
             "memory_hint_cos": float(cfg.get("memory_hint_cos", DEFAULT_MEMORY_HINT)),
             # D-17 二级守卫：最近邻与次近邻的最小间距（configs/app.yaml classifier4.memory_margin）
             "memory_margin": float(cfg.get("memory_margin", DEFAULT_MEMORY_MARGIN)),
+            # D-36：强记忆覆盖阈值（人工确认画像 vs 过度自信的模型结论）
+            "memory_override_cos": float(cfg.get("memory_override_cos",
+                                                DEFAULT_MEMORY_OVERRIDE)),
             # D-28 新颖度门：kNN 库 top-1 余弦低于它 -> 不猜，直接转人工（<=0 关闭）
             "memory_novelty_cos": float(cfg.get("memory_novelty_cos",
                                                 DEFAULT_MEMORY_NOVELTY)),
@@ -323,33 +333,49 @@ class Classifier4Service:
             else:
                 reason = "novelty_below_threshold"
 
-        memory = None
-        if needs_review:
-            memory = self.store.memory_query(emb[0])
+        # ---- D-36：原型记忆（人工确认过的图）作为「过度自信」的独立证据 --------------
+        # 原实现只在 needs_review 时查询记忆，于是模型**自信答错**时，人工已确认的正确
+        # 结论永远无法生效（用户实拍：不锈钢盆被自信判成有害垃圾，而记忆里已有 cos=1.0
+        # 的正确结论，却只显示一个提示 chip）。现改为：原型库非空就查询一次；若模型未
+        # 弃权（accept）而记忆强冲突（cos >= memory_override_cos 且 margin 达标），则由
+        # 人工确认的结论**覆盖**模型结论，并把理由写进响应（可审计）。
+        memory = self.store.memory_query(emb[0]) if self.store is not None else None
         state, category_id, assert_note = "accept", dec_pred, None
         memory_hit = False
+        memory_override = False
         margin_value = None
         margin_ok = None
-        if needs_review:
-            cos1 = float(memory["cos"]) if memory is not None else None
-            cos2 = memory.get("cos2") if isinstance(memory, dict) else None
-            margin_value = (None if (cos1 is None or cos2 is None)
-                            else float(cos1) - float(cos2))
+        if memory is not None:
+            cos1 = float(memory["cos"])
+            cos2 = memory.get("cos2")
+            margin_value = None if cos2 is None else cos1 - float(cos2)
             # D-17 二级守卫：只有 1 条原型时无法算 margin -> 维持旧口径（margin=null）
             margin_ok = (None if margin_value is None
                          else bool(margin_value >= self.cfg["memory_margin"]))
-            cos_ok = bool(memory is not None and cos1 >= self.cfg["memory_accept_cos"])
-            if cos_ok and margin_ok is not False:
+        if needs_review:
+            cos_ok = bool(memory is not None and margin_ok is not False
+                          and float(memory["cos"]) >= self.cfg["memory_accept_cos"])
+            if cos_ok:
                 state, category_id, memory_hit = "accept_memory", int(memory["category"]), True
                 assert_note = "memory_prototype_match"
             else:
                 state, category_id = "unknown", None
-                assert_note = ("memory_margin_too_small" if (cos_ok and margin_ok is False)
+                assert_note = ("memory_margin_too_small"
+                               if (memory is not None and margin_ok is False
+                                   and float(memory["cos"]) >= self.cfg["memory_accept_cos"])
                                else ("novelty_below_threshold" if novelty_fail
                                      else "deferred_to_human"))
+        elif (memory is not None and margin_ok is not False
+              and float(self.cfg["memory_override_cos"]) > 0.0      # <=0 表示关闭覆盖
+              and float(memory["cos"]) >= self.cfg["memory_override_cos"]
+              and int(memory["category"]) != dec_pred):
+            # D-36：模型自信但人工确认的记忆强烈冲突 -> 采用人工结论
+            state, category_id, memory_hit = "accept_memory", int(memory["category"]), True
+            memory_override = True
+            assert_note = "memory_override_overconfident"
         hint = None
         if state == "accept":
-            m = self.store.memory_query(emb[0])
+            m = memory
             if m is not None and m["cos"] >= self.cfg["memory_hint_cos"] and \
                     int(m["category"]) != dec_pred:
                 hint = {"category_id": int(m["category"]),
@@ -469,6 +495,8 @@ class Classifier4Service:
                                                      self.cfg["tau_conf"], assert_note,
                                                      self.cfg["memory_margin"]),
             "memory": {"hit": memory_hit,
+                       "override": memory_override,
+                       "override_cos": self.cfg["memory_override_cos"],
                        "cos": (round(float(memory["cos"]), 6) if memory is not None else None),
                        "cos1": (round(float(memory["cos"]), 6) if memory is not None else None),
                        "cos2": (None if (memory or {}).get("cos2") is None
@@ -550,6 +578,7 @@ class Classifier4Service:
             "memory_margin": self.cfg["memory_margin"],
             "memory_hint_cos": self.cfg["memory_hint_cos"],
             "rule": "accept_memory 需 cos1 >= memory_accept_cos 且 (cos1 - cos2) >= memory_margin",
+        "memory_override_cos": self.cfg["memory_override_cos"],
             "cos2": "全部原型中的次近邻余弦（不区分是否同类别）",
             "single_prototype": "原型库只有 1 条时无法计算 margin，沿用旧口径并在响应中回显 margin=null",
             "fallback_reason": "memory_margin_too_small -> decision=unknown（与次近邻过近，转人工）",

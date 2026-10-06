@@ -164,6 +164,8 @@ def load_app_config(path: str | Path) -> dict:
         "memory_hint_cos": float(c4.get("memory_hint_cos", 0.95)),
         # D-17 二级守卫：最近邻与次近邻的最小间距（退化画像保护）
         "memory_margin": float(c4.get("memory_margin", 0.02)),
+        # D-36 强记忆覆盖（得到人工确认的近邻画像可覆盖模型的过度自信）
+        "memory_override_cos": float(c4.get("memory_override_cos", 0.90)),
         # D-28 新颖度门：kNN 库 top-1 余弦低于它 -> 转人工（<=0 关闭）
         "memory_novelty_cos": float(c4.get("memory_novelty_cos", 0.0)),
         "calibrated": bool(c4.get("calibrated", False)),
@@ -211,7 +213,7 @@ def load_app_config(path: str | Path) -> dict:
         "fuse_w_knn": float(c4.get("fuse_w_knn", 1.0)),
     }
     for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "memory_margin",
-                "detector_conf", "detector_iou"):
+                "memory_override_cos", "detector_conf", "detector_iou"):
         if not (0.0 <= classifier4[key] <= 1.0):
             raise ConfigError(f"classifier4.{key} 必须在 [0,1]，得到 {classifier4[key]!r}")
     # 余弦相似度取值域是 [-1, 1]，不能套用上面 [0,1] 的检查

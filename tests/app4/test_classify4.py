@@ -123,8 +123,13 @@ def test_closed_loop_memory_accepts_after_human_review(c4_cfg):
     assert second["guidance"]["category"] == "hazardous"
 
 
-def test_memory_hint_when_accept_but_memory_differs(c4_cfg):
-    cfg = dict(c4_cfg, tau_conf=0.0, tau_entropy=100.0)     # 永不弃权
+def test_memory_override_when_accept_but_memory_conflicts(c4_cfg):
+    """D-36：模型自信 accept 但人工确认的近邻画像类别冲突 -> 记忆覆盖模型结论。
+
+    修复前这里只产出 hint（提示 chip）、模型结论不变——即「自信答错时人工改判永远
+    不生效」，是用户实拍反馈的根因（不锈钢盆被自信判成有害垃圾）。
+    """
+    cfg = dict(c4_cfg, tau_conf=0.0, tau_entropy=100.0)     # 永不弃权 -> 恒走 accept
     store = ReviewStore(cfg["review_dir"], embed_dim=EMBED_DIM)
     svc = Classifier4Service(cfg, store, preprocess_image, decode_image)
     img = _jpg((90, 90, 90))
@@ -133,7 +138,30 @@ def test_memory_hint_when_accept_but_memory_differs(c4_cfg):
     pred = out["prediction"]["category_id"]
     svc.store.submit_review(out["sha1"], (pred + 1) % 4)
     again = svc.classify(img)
-    assert again["prediction"]["category_id"] == pred          # 模型结论不被记忆改写
+    assert again["decision"]["state"] == "accept_memory"         # 记忆覆盖
+    assert again["memory"]["override"] is True
+    assert again["memory"]["hit"] is True
+    assert again["memory"]["cos"] >= 0.90
+    assert again["prediction"]["category_id"] == (pred + 1) % 4  # 采用人工结论
+    assert again["decision"]["assert_note"] == "memory_override_overconfident"
+    assert "过度自信" in again["decision_reason_zh"]
+    assert again["hint"] is None
+
+
+def test_memory_hint_when_override_disabled(c4_cfg):
+    """覆盖关闭（memory_override_cos<=0）时保留历史 hint 语义：只提示、不改结论。"""
+    cfg = dict(c4_cfg, tau_conf=0.0, tau_entropy=100.0, memory_override_cos=0.0)
+    store = ReviewStore(cfg["review_dir"], embed_dim=EMBED_DIM)
+    svc = Classifier4Service(cfg, store, preprocess_image, decode_image)
+    img = _jpg((70, 120, 30))
+    out = svc.classify(img)
+    pred = out["prediction"]["category_id"]
+    svc.store.submit_review(out["sha1"], (pred + 1) % 4)
+    again = svc.classify(img)
+    assert again["decision"]["state"] == "accept"
+    assert again["memory"]["override"] is False
+    assert again["memory"]["n_prototypes"] == 1        # D-36：记忆块如实回显库大小
+    assert again["prediction"]["category_id"] == pred  # 模型结论不被记忆改写
     assert again["hint"] is not None and again["hint"]["category_id"] == (pred + 1) % 4
 
 

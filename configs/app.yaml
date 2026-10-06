@@ -42,6 +42,7 @@ classifier4:
   tau_entropy: 1.1018
   memory_accept_cos: 0.90           # 原型记忆最近邻 >= 它 -> 采用记忆标签
   memory_hint_cos: 0.95             # 未弃权但记忆强烈不一致 -> 附提示 chip
+  memory_override_cos: 0.90         # D-36 强记忆覆盖：模型自信 accept 但人工确认过的近邻画像 cos >= 它且类别冲突 -> 采用记忆结论
   memory_margin: 0.02               # D-17 二级守卫：(cos1 - cos2) < 它 -> 视为"与次近邻过近"，不采信记忆（退化画像保护）
   # D-28 新颖度门：kNN 库 top-1 余弦（上传图与库内最近训练图的相似度）低于它 -> 「无法识别」转人工。
   # 阈值由 tools/calibrate_evidence --novelty-quantile 在标定域上按分位点拟合并随 --write-config 回填。
