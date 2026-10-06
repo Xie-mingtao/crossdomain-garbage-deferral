@@ -148,6 +148,11 @@ class Classifier4Service:
             "knn_k": int(cfg.get("knn_k") or 15),
             "knn_per_class": int(cfg.get("knn_per_class") or 3),
             "knn_pool": int(cfg.get("knn_pool") or 100),
+            # D-37：人工确认样本（原型记忆）并入 kNN 证据库的目录
+            "review_dir": str(cfg.get("review_dir") or "artifacts/review"),
+            # D-37：画像宽度（与四分类 ONNX 的 embedding 输出一致，GCNet-EB3 = 1536）。
+            # 缺失会使原型库加载报 KeyError 而静默降级（由 D-37 单测披露）。
+            "embed_dim": int(cfg.get("embed_dim") or 1536),
             "fuse_w_coarse": float(cfg.get("fuse_w_coarse", 0.35)),
             "fuse_w_fine": float(cfg.get("fuse_w_fine", 0.35)),
             "fuse_w_knn": float(cfg.get("fuse_w_knn", 1.0)),
@@ -167,6 +172,12 @@ class Classifier4Service:
         self.bank = None
         self.bank_error = None
         self._load_bank()
+        # D-37：人工确认原型库（热加载，参与 kNN 投票）
+        self._review_bank = None
+        self._review_bank_mtime = None
+        self.review_bank_error = None
+        self._combined_bank = None
+        self._combined_key = None
 
     # ---------------- 装载 ----------------
     def _load(self) -> None:
@@ -225,6 +236,68 @@ class Classifier4Service:
             self.bank = None
             self.bank_error = type(exc).__name__ + ": " + str(exc)
 
+    # ---------------- D-37：人工确认样本并入 kNN 证据库 ----------------
+    def _load_review_bank(self):
+        """读取 ``<review_dir>/prototypes.npz``（人工确认画像）。
+
+        mtime 热加载：``/review`` 重建原型库后，下一次 ``/classify`` 立即可用。
+        维度不匹配 / 文件缺失 / 读取异常一律降级为 None（绝不阻断主链路）。
+        """
+        if not self.cfg["evidence_fusion"] or not self.cfg["knn_enabled"]:
+            return None
+        try:
+            path = Path(self.cfg["review_dir"]) / "prototypes.npz"
+            if not path.is_file():
+                self._review_bank = None
+                self._review_bank_mtime = None
+                return None
+            mtime = path.stat().st_mtime
+            if self._review_bank is not None and self._review_bank_mtime == mtime:
+                return self._review_bank
+            with np.load(path, allow_pickle=True) as z:
+                emb = np.asarray(z["emb"], dtype=np.float32)
+                labels = np.asarray(z["labels"], dtype=np.int32)
+            if (emb.ndim != 2 or emb.shape[0] == 0
+                    or emb.shape[1] != self.cfg["embed_dim"]
+                    or emb.shape[0] != labels.shape[0]):
+                self._review_bank = None
+                self._review_bank_mtime = mtime
+                self.review_bank_error = ("原型库形状非法：emb=%s labels=%s "
+                                          "embed_dim=%d" % (emb.shape, labels.shape,
+                                                            self.cfg["embed_dim"]))
+                return None
+            from clf4.knn import EmbeddingBank
+            self._review_bank = EmbeddingBank(emb, labels, None,
+                                              {"source": "review_prototypes"})
+            self._review_bank_mtime = mtime
+            self.review_bank_error = None
+            return self._review_bank
+        except Exception as exc:                                    # noqa: BLE001
+            self._review_bank = None
+            self.review_bank_error = type(exc).__name__ + ": " + str(exc)
+            return None
+
+    def _bank_for_query(self):
+        """合并 kNN 库：训练池库 + 人工确认原型（后者优先参与投票）。
+
+        合并结果按 (原型库 mtime, 两边行数) 缓存，避免每次请求重复 vstack。
+        """
+        rb = self._load_review_bank()
+        if rb is None or len(rb) == 0:
+            return self.bank
+        if self.bank is None:
+            return rb
+        key = (self._review_bank_mtime, len(rb), len(self.bank))
+        if self._combined_bank is not None and self._combined_key == key:
+            return self._combined_bank
+        from clf4.knn import EmbeddingBank
+        emb = np.concatenate([self.bank.emb, rb.emb], axis=0)
+        label = np.concatenate([self.bank.label, rb.label], axis=0)
+        self._combined_bank = EmbeddingBank(emb, label, None,
+                                            {"merged": "train_bank+review_prototypes"})
+        self._combined_key = key
+        return self._combined_bank
+
     @staticmethod
     def _fine_to_coarse(p12) -> np.ndarray:
         """12 细类概率按 GB/T 映射求和到四大类（与 tools/eval_open_set 同口径）。"""
@@ -254,11 +327,12 @@ class Classifier4Service:
                 fine_probs = self._fine_to_coarse(fp["probs"])
                 parts.append((fine_probs, w["fine"]))
         knn = None
-        if self.bank is not None:
-            knn = self.bank.query(np.asarray(emb, dtype=np.float32), k=self.cfg["knn_k"],
-                                  mode=self.cfg["knn_mode"],
-                                  per_class=self.cfg["knn_per_class"],
-                                  pool_k=self.cfg["knn_pool"])[0]
+        bank = self._bank_for_query()          # D-37：训练库 + 人工确认原型
+        if bank is not None:
+            knn = bank.query(np.asarray(emb, dtype=np.float32), k=self.cfg["knn_k"],
+                             mode=self.cfg["knn_mode"],
+                             per_class=self.cfg["knn_per_class"],
+                             pool_k=self.cfg["knn_pool"])[0]
             parts.append((np.asarray(knn["probs"], dtype=np.float64), w["knn"]))
         if len(parts) < 2:
             return None, np.asarray(coarse_probs, dtype=np.float64)
@@ -273,7 +347,11 @@ class Classifier4Service:
                 "label": int(knn["label"]), "cos1": round(float(knn["cos1"]), 6),
                 "cos2": (None if knn["cos2"] is None else round(float(knn["cos2"]), 6)),
                 "margin": (None if knn["margin"] is None else round(float(knn["margin"]), 6)),
-                "mode": knn["mode"], "bank_size": (len(self.bank) if self.bank else 0)}),
+                "mode": knn["mode"],
+                "bank_size": (len(bank) if bank is not None else 0),
+                "base_bank_size": (len(self.bank) if self.bank else 0),
+                "review_bank_size": (len(self._review_bank)
+                                     if self._review_bank is not None else 0)}),
             "agreement": (knn is not None
                           and int(knn["label"]) == int(np.argmax(np.asarray(coarse_probs)))),
         }
@@ -448,7 +526,7 @@ class Classifier4Service:
             fallback_reasons.append("fine_head_unavailable")
         if not self.cfg["calibrated"]:
             fallback_reasons.append("classifier_not_calibrated")
-        if self.cfg["evidence_fusion"] and self.bank is None:
+        if self.cfg["evidence_fusion"] and self._bank_for_query() is None:
             fallback_reasons.append("knn_bank_unavailable")
         fallback_detail = {
             "detector": detect_payload.get("backend"),

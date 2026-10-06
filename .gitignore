@@ -98,3 +98,7 @@ artifacts/clf4r_smoke/
 artifacts/clf4/knn/
 # 本地配置备份（改 configs/app.yaml 前手工留档，不入库）
 configs/*.bak-*
+
+# ---- D-39：CLIP 权重与评测缓存（权重/缓存不入库；评测结果 json 入库）----
+artifacts/clip/*
+!artifacts/clip/*.json
