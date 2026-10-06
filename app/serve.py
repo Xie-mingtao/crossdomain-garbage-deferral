@@ -164,6 +164,8 @@ def load_app_config(path: str | Path) -> dict:
         "memory_hint_cos": float(c4.get("memory_hint_cos", 0.95)),
         # D-17 二级守卫：最近邻与次近邻的最小间距（退化画像保护）
         "memory_margin": float(c4.get("memory_margin", 0.02)),
+        # D-28 新颖度门：kNN 库 top-1 余弦低于它 -> 转人工（<=0 关闭）
+        "memory_novelty_cos": float(c4.get("memory_novelty_cos", 0.0)),
         "calibrated": bool(c4.get("calibrated", False)),
         "review_dir": str(c4.get("review_dir") or "artifacts/review"),
         # ---- 契约 v2（细类附录头 / 多目标检测，缺省即降级，全部可选） ----
@@ -212,6 +214,10 @@ def load_app_config(path: str | Path) -> dict:
                 "detector_conf", "detector_iou"):
         if not (0.0 <= classifier4[key] <= 1.0):
             raise ConfigError(f"classifier4.{key} 必须在 [0,1]，得到 {classifier4[key]!r}")
+    # 余弦相似度取值域是 [-1, 1]，不能套用上面 [0,1] 的检查
+    if not (-1.0 <= classifier4["memory_novelty_cos"] <= 1.0):
+        raise ConfigError(f"classifier4.memory_novelty_cos 必须在 [-1,1]，"
+                          f"得到 {classifier4['memory_novelty_cos']!r}")
     if classifier4["tau_entropy"] <= 0.0:
         raise ConfigError(f"classifier4.tau_entropy 必须 > 0，得到 {classifier4['tau_entropy']!r}")
     if classifier4["image_size"] <= 0:
@@ -945,6 +951,9 @@ def create_app(cfg: dict, log_name: str = "serve"):
             "memory_accept_cos": float(c4cfg.get("memory_accept_cos", 0.90)),
             "memory_margin": float(c4cfg.get("memory_margin", 0.02)),
             "memory_hint_cos": float(c4cfg.get("memory_hint_cos", 0.95)),
+            # D-28：新颖度门（kNN 库 top-1 余弦），0 或负值表示关闭
+            "memory_novelty_cos": float(c4cfg.get("memory_novelty_cos", 0.0)),
+            "novelty_enabled": bool(float(c4cfg.get("memory_novelty_cos", 0.0) or 0.0) > 0.0),
             "rule": "accept_memory 需 cos1 >= memory_accept_cos 且 (cos1 - cos2) >= memory_margin",
             "single_prototype": "原型库只有 1 条时 margin=null，沿用 cos1 >= memory_accept_cos",
         }

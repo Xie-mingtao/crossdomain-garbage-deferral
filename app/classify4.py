@@ -40,6 +40,7 @@ DEFAULT_TAU_ENTROPY = 1.20
 DEFAULT_MEMORY_ACCEPT = 0.90
 DEFAULT_MEMORY_HINT = 0.95
 DEFAULT_MEMORY_MARGIN = 0.02        # D-17：cos1 - cos2 的最小间距（退化画像保护）
+DEFAULT_MEMORY_NOVELTY = 0.0        # D-28：新颖度门；<=0 表示关闭（阈值由 tools.calibrate_evidence 在标定域上拟合后回填）
 
 
 class Classifier4NotLoaded(RuntimeError):
@@ -75,6 +76,9 @@ def decision_reason_zh(state: str, conf: float, memory: dict | None, tau_conf: f
     if state == "accept_memory":
         cos = float((memory or {}).get("cos") or 0.0)
         return "模型置信度不足，但原型记忆命中人工确认样本（cos=%.3f），采用人工结论。" % cos
+    if assert_note == "novelty_below_threshold":
+        return ("与训练库里任何一张图都不相似（kNN 库 top-1 余弦低于新颖度门），"
+                "判为「无法识别 · 待人工补充」，已转人工复核。")
     if assert_note == "memory_margin_too_small":
         cos1 = float((memory or {}).get("cos") or 0.0)
         cos2 = (memory or {}).get("cos2")
@@ -102,6 +106,9 @@ class Classifier4Service:
             "memory_hint_cos": float(cfg.get("memory_hint_cos", DEFAULT_MEMORY_HINT)),
             # D-17 二级守卫：最近邻与次近邻的最小间距（configs/app.yaml classifier4.memory_margin）
             "memory_margin": float(cfg.get("memory_margin", DEFAULT_MEMORY_MARGIN)),
+            # D-28 新颖度门：kNN 库 top-1 余弦低于它 -> 不猜，直接转人工（<=0 关闭）
+            "memory_novelty_cos": float(cfg.get("memory_novelty_cos",
+                                                DEFAULT_MEMORY_NOVELTY)),
             "calibrated": bool(cfg.get("calibrated", False)),
             # ---- 契约 v2：细类头与检测器（缺失即降级，绝不阻断主链路） ----
             "fine_enabled": bool(cfg.get("fine_enabled", True)),
@@ -292,12 +299,29 @@ class Classifier4Service:
         dec_conf = float(dec_probs[dec_pred])
         dec_entropy = float(predictive_entropy(np.asarray([dec_probs]))[0])
 
+        # ---- D-28 新颖度门 ----------------------------------------------------
+        # 为什么需要它：acc-floor 目标会把 tau_conf 压到网格下界（~0.30），实测弃权率降到
+        # 0.3%，于是「库里没有的物体」也会被自信地答成某个已知类（用户实拍反馈的根因）。
+        # kNN 库 top-1 余弦衡量「这张图在训练池里有没有近亲」，与置信度是**两个独立信号**：
+        # 即使融合权重把它设为 0（不参与打分），它作为**拒识证据**依然有效。
+        nov_cos1, novelty_fail = None, False
+        if isinstance(evidence, dict) and isinstance(evidence.get("knn"), dict):
+            nov_cos1 = evidence["knn"].get("cos1")
+        novelty_tau = float(self.cfg["memory_novelty_cos"] or 0.0)
+        if nov_cos1 is not None and novelty_tau > 0.0:
+            novelty_fail = bool(float(nov_cos1) < novelty_tau)
+
         needs_review = bool(dec_conf < self.cfg["tau_conf"]
-                            or dec_entropy > self.cfg["tau_entropy"])
+                            or dec_entropy > self.cfg["tau_entropy"]
+                            or novelty_fail)
         reason = None
         if needs_review:
-            reason = ("calibrated_confidence_below_threshold" if dec_conf < self.cfg["tau_conf"]
-                      else "predictive_entropy_above_threshold")
+            if dec_conf < self.cfg["tau_conf"]:
+                reason = "calibrated_confidence_below_threshold"
+            elif dec_entropy > self.cfg["tau_entropy"]:
+                reason = "predictive_entropy_above_threshold"
+            else:
+                reason = "novelty_below_threshold"
 
         memory = None
         if needs_review:
@@ -321,7 +345,8 @@ class Classifier4Service:
             else:
                 state, category_id = "unknown", None
                 assert_note = ("memory_margin_too_small" if (cos_ok and margin_ok is False)
-                               else "deferred_to_human")
+                               else ("novelty_below_threshold" if novelty_fail
+                                     else "deferred_to_human"))
         hint = None
         if state == "accept":
             m = self.store.memory_query(emb[0])
@@ -518,6 +543,7 @@ class Classifier4Service:
 
         # ---- D-17 二级守卫：阈值必须在模型卡中可见（不静默） ----
         card.setdefault("decision_policy", {})["memory_margin"] = self.cfg["memory_margin"]
+        card["decision_policy"]["memory_novelty_cos"] = self.cfg["memory_novelty_cos"]
         card["memory_guard"] = {
             "enabled": True,
             "memory_accept_cos": self.cfg["memory_accept_cos"],
@@ -527,6 +553,15 @@ class Classifier4Service:
             "cos2": "全部原型中的次近邻余弦（不区分是否同类别）",
             "single_prototype": "原型库只有 1 条时无法计算 margin，沿用旧口径并在响应中回显 margin=null",
             "fallback_reason": "memory_margin_too_small -> decision=unknown（与次近邻过近，转人工）",
+        }
+        card["novelty_gate"] = {
+            "enabled": bool(float(self.cfg["memory_novelty_cos"] or 0.0) > 0.0),
+            "memory_novelty_cos": self.cfg["memory_novelty_cos"],
+            "signal": "kNN 库 top-1 余弦（库内最近训练图与上传图的相似度）",
+            "rule": "cos1 < memory_novelty_cos -> decision=unknown（不入库外物体的猜测）",
+            "calibration": "阈值由 tools/calibrate_evidence --novelty-quantile 在标定域上"
+                           "按分位点拟合，随 --write-config 一并回填；禁止手工拍。",
+            "why": "acc-floor 标定会把 tau_conf 压低到几乎不弃权，单靠置信度无法发现库外物体。",
         }
 
         # ---- 契约 v2 顶层字段（additive；历史字段全部保留） ----

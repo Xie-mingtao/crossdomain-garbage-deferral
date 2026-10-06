@@ -53,6 +53,7 @@ classifier4:
   memory_accept_cos: 0.90
   memory_hint_cos: 0.95
   memory_margin: 0.02
+  memory_novelty_cos: 0.55
   calibrated: true
   review_dir: artifacts/review
   fine_enabled: true

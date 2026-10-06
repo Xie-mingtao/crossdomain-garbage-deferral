@@ -120,6 +120,7 @@ def channel_parts(rows, onnx, fine_onnx, bank_path, kk, mode, per_class, pool):
     p4, emb = run_onnx(str(REPO / onnx), rows, progress=False)
     parts: list[tuple[str, np.ndarray]] = [("coarse", p4.astype(np.float64))]
     detail = {"channels": ["coarse"], "onnx": onnx}
+    extras: dict = {"cos1": None}
     if fine_onnx and (REPO / fine_onnx).is_file():
         p12, _ = run_onnx(str(REPO / fine_onnx), rows, progress=False)
         parts.append(("fine", fine_to_coarse(p12).astype(np.float64)))
@@ -133,7 +134,13 @@ def channel_parts(rows, onnx, fine_onnx, bank_path, kk, mode, per_class, pool):
         detail["channels"].append("knn")
         detail["bank"] = bank_path
         detail["bank_size"] = len(bank)
-    return parts, detail
+        # D-28：kNN 库 top-1 余弦是「这张图在库里有没有近亲」的直接度量。
+        # 它即使权重为 0（不参与融合打分）也必须取出来，因为新颖度门要用它。
+        cos1 = np.array([float(x["cos1"]) for x in q], dtype=np.float64)
+        extras["cos1"] = cos1
+        detail["knn_cos1_p05"] = round(float(np.quantile(cos1, 0.05)), 6)
+        detail["knn_cos1_median"] = round(float(np.median(cos1)), 6)
+    return parts, detail, extras
 
 
 def weighted_from_parts(parts, weights: dict):
@@ -148,12 +155,13 @@ def weighted_from_parts(parts, weights: dict):
 
 def fused_probs(rows, onnx, fine_onnx, bank_path, weights, kk, mode, per_class, pool):
     """返回 (融合概率, 四分类头概率, detail)。缺通道即如实降级，绝不静默换口径。"""
-    parts, detail = channel_parts(rows, onnx, fine_onnx, bank_path, kk, mode, per_class, pool)
+    parts, detail, extras = channel_parts(rows, onnx, fine_onnx, bank_path, kk, mode,
+                                          per_class, pool)
     p4 = parts[0][1]
     if len(parts) < 2:
         detail["note"] = "可用通道 < 2，未融合，退化为四分类头"
-        return p4.astype(np.float64), p4.astype(np.float64), detail
-    return weighted_from_parts(parts, weights), p4.astype(np.float64), detail
+        return p4.astype(np.float64), p4.astype(np.float64), detail, extras
+    return weighted_from_parts(parts, weights), p4.astype(np.float64), detail, extras
 
 
 def _ent_grid(preps):
@@ -302,6 +310,8 @@ def main(argv=None) -> int:
     ap.add_argument("--fine-run-id", default="", help="回填 classifier4.fine_run_id（空则不改）")
     ap.add_argument("--search-weights", action="store_true",
                     help="acc-floor 口径下额外在标定域搜索融合权重（不看报告集）")
+    ap.add_argument("--novelty-quantile", type=float, default=0.05,
+                    help="新颖度门阈值取标定域 kNN top-1 余弦的该分位（越小越宽松）")
     ap.add_argument("--weight-grid", default="0,0.25,0.5,0.75,1.0",
                     help="权重候选值，逗号分隔")
     args = ap.parse_args(argv)
@@ -319,10 +329,13 @@ def main(argv=None) -> int:
     weight_search_info = None
     if args.search_weights and args.objective == "acc-floor":
         # 权重搜索路径：每域只前向一次，取各通道概率，再在权重网格上复用
-        parts_by_domain, calib_detail = [], None
+        parts_by_domain, calib_detail, cos_arrays = [], None, []
         for spec in calib_specs:
             rows, name = load_rows(spec)
-            parts, detail = channel_parts(rows, args.onnx, args.fine_onnx, args.bank, **kw)
+            parts, detail, extras = channel_parts(rows, args.onnx, args.fine_onnx,
+                                                  args.bank, **kw)
+            if extras.get("cos1") is not None:
+                cos_arrays.append(extras["cos1"])
             y = np.array([r["coarse"] for r in rows], dtype=np.int64)
             parts_by_domain.append((name, parts, y))
             calib_detail = calib_detail or detail
@@ -335,11 +348,13 @@ def main(argv=None) -> int:
         print(f"[i] 搜索到权重 {weights}  tau_conf={tau_conf:.6f}  tau_entropy={tau_ent:.6f}  "
               f"可行={feasible}")
     else:
-        calib_domains, calib_detail = [], None
+        calib_domains, calib_detail, cos_arrays = [], None, []
         for spec in calib_specs:
             rows, name = load_rows(spec)
-            probs, _, detail = fused_probs(rows, args.onnx, args.fine_onnx, args.bank,
-                                           weights, **kw)
+            probs, _, detail, extras = fused_probs(rows, args.onnx, args.fine_onnx,
+                                                   args.bank, weights, **kw)
+            if extras.get("cos1") is not None:
+                cos_arrays.append(extras["cos1"])
             y = np.array([r["coarse"] for r in rows], dtype=np.int64)
             calib_domains.append((name, probs, y))
             calib_detail = calib_detail or detail
@@ -369,16 +384,27 @@ def main(argv=None) -> int:
     report_domains = []
     for spec in report_specs:
         rows, name = load_rows(spec)
-        probs, p4, detail = fused_probs(rows, args.onnx, args.fine_onnx, args.bank,
-                                        weights, **kw)
+        probs, p4, detail, _extras = fused_probs(rows, args.onnx, args.fine_onnx,
+                                                 args.bank, weights, **kw)
         y = np.array([r["coarse"] for r in rows], dtype=np.int64)
         rec = evaluate(prep(probs, y), tau_conf, tau_ent)
         rec["coarse_only_accuracy"] = float((p4.argmax(axis=1) == y).mean())
         print(f"[i] 报告域 {name:<22} n={len(y)}")
         report_domains.append((name, rec))
 
+    # ---- D-28 新颖度门：只用**标定域**拟合，取 kNN top-1 余弦的低分位点 ----
+    cos_pool = (np.concatenate(cos_arrays) if cos_arrays else None)
+    novelty_cos = (float(np.quantile(cos_pool, args.novelty_quantile))
+                   if cos_pool is not None and cos_pool.size else None)
+    if novelty_cos is not None:
+        print(f"[i] 新颖度门 novelty_cos={novelty_cos:.4f}"
+              f"（标定域 kNN cos1 的 {args.novelty_quantile:.0%} 分位，n={cos_pool.size}）"
+              f"  median={float(np.median(cos_pool)):.4f}")
+
     pooled_cov = float(np.mean([s["coverage"] for s in calib_stats]))
     out = {
+        "novelty_cos": novelty_cos,
+        "novelty_quantile": args.novelty_quantile,
         "built_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "schema": "evidence_calibration/1.1.0",
         "objective": args.objective,
@@ -436,6 +462,8 @@ def main(argv=None) -> int:
             plan.append(("run_id", args.run_id))
         if args.fine_run_id:
             plan.append(("fine_run_id", args.fine_run_id))
+        if novelty_cos is not None:
+            plan.append(("memory_novelty_cos", f"{novelty_cos:.4f}"))
         if weight_search_info is not None:
             # D-25：权重搜索的结果必须一并回填，否则"标定用 A 权重、服务用 B 权重"
             # 就重现 D-22 那类口径漂移（标出来的 tau 属于另一条分数分布）。
