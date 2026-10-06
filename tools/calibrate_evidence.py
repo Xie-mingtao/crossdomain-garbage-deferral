@@ -44,9 +44,9 @@ from tools.eval_open_set import (  # noqa: E402
     entropy, fine_to_coarse, fuse, rows_realwaste_split, run_onnx, summarize_metrics,
 )
 
-DEFAULT_ONNX = "artifacts/clf4/models_v2/gcnet_eb3r.onnx"
-DEFAULT_FINE = "artifacts/clf4/models_v2/gcnet_eb3r-fine.onnx"
-DEFAULT_BANK = "artifacts/clf4/knn/bank.npz"
+DEFAULT_ONNX = "artifacts/clf4/models/gcnet_eb3r.onnx"
+DEFAULT_FINE = "artifacts/clf4/models/gcnet_eb3r-fine.onnx"
+DEFAULT_BANK = "artifacts/clf4/knn/bank_r.npz"
 DEFAULT_OUT = "artifacts/clf4/tables/T22_evidence_calibration.json"
 CONFIG = REPO / "configs" / "app.yaml"
 

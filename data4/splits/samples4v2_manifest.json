@@ -1,0 +1,41 @@
+{
+ "schema": "samples4r/2.0.0",
+ "seed": 0,
+ "built_at": "2026-10-06 10:39:23",
+ "out": "data4/splits/samples4v2.csv",
+ "realwaste_split_csv": "data4/splits/samples_realwaste_split.csv",
+ "n_total": 20864,
+ "n_before_filter": 23178,
+ "n_garbage_test_overlap_excluded": 591,
+ "n_dup_dropped": 1723,
+ "n_taco": 3806,
+ "sources": {
+  "garbage12": 12873,
+  "trashnet": 146,
+  "realwaste": 4039,
+  "taco": 3806
+ },
+ "splits": {
+  "train": 17307,
+  "val": 3557
+ },
+ "train_class_counts": {
+  "0": 11294,
+  "1": 672,
+  "2": 1290,
+  "3": 4051
+ },
+ "realwaste_split": {
+  "groups": 4752,
+  "counts": {
+   "train": 3327,
+   "val": 712,
+   "test": 713
+  }
+ },
+ "realwaste_test_n": 713,
+ "eval_overlap_check": "PASS(0)",
+ "eval_protocol": "诚实评测集 = samples_realwaste_split.csv 中 split=test 的 RealWaste 图片（9 类全覆盖、约 713 张，内容 sha1 与训练池零重叠，构建时已复验）；另有 garbage12 test / trashnet test 作为同源对照。论文主线的 data/splits/samples.csv 未被本工具改动，其 2600 张 RealWaste 语义保持原样。",
+ "fine_merge_note": "RealWaste Glass -> white-glass；Food Organics/Vegetation -> biological；Textile Trash -> clothes；Miscellaneous Trash -> trash。",
+ "realwaste_license": "CC BY 4.0（须署名，见 gbt/realwaste.py 的引用）"
+}

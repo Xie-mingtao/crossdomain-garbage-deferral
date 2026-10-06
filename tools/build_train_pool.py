@@ -54,6 +54,7 @@ if str(REPO) not in sys.path:
 OUT_CSV = REPO / "data4" / "splits" / "samples4r.csv"
 OUT_RW = REPO / "data4" / "splits" / "samples_realwaste_split.csv"
 OUT_MANIFEST = REPO / "data4" / "splits" / "samples4r_manifest.json"
+TACO_CSV = REPO / "data4" / "splits" / "samples_taco.csv"
 CSV_FIELDS = ("sample_id", "dataset", "fine_class", "class_id", "category_id", "orig_class",
               "rel_path", "file_sha1", "width", "height", "split", "split_seed")
 RW_FIELDS = ("sample_id", "dataset", "fine_class", "class_id", "category_id", "coarse4",
@@ -196,11 +197,36 @@ def collect_trashnet() -> list[dict]:
     return out
 
 
+def collect_taco() -> list[dict]:
+    """TACO 派生 crop（真实场景垃圾照）；由 tools/build_taco_clf_pool.py 生成。
+
+    coarse4 与细类映射在生成阶段已冻结（gbt.taxonomy + build_taco_clf_pool 的
+    TACO_FINE 表），这里只做格式对齐与存在性过滤，不做二次类别判定。
+    """
+    if not TACO_CSV.is_file():
+        return []
+    out = []
+    for r in _rows(TACO_CSV):
+        if r["split"] not in ("train", "val"):
+            continue
+        if not (REPO / r["rel_path"]).is_file():
+            continue
+        row = {k: r.get(k, "") for k in CSV_FIELDS}
+        # 来自 CSV 的两个标签列必须还原为 int：否则 manifest 的类分布统计会漏掉
+        # 整批 TACO（字符串 == int 恒 False），2026-10-06 实测踩到
+        row["category_id"] = int(r["category_id"])
+        row["class_id"] = int(r["class_id"])
+        out.append(row)
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="构造混合真实照片训练池 + RealWaste 独立评测集")
     ap.add_argument("--out", default=str(OUT_CSV))
     ap.add_argument("--no-trashnet", action="store_true")
     ap.add_argument("--no-realwaste", action="store_true")
+    ap.add_argument("--taco", action="store_true",
+                    help="并入 TACO 真实场景 crop（需先跑 tools.build_taco_clf_pool）")
     args = ap.parse_args(argv)
 
     t0 = time.time()
@@ -226,6 +252,11 @@ def main(argv=None) -> int:
     rw_pool = [r for r in rw if r["split"] in ("train", "val")]
     rw_test = [r for r in rw if r["split"] == "test"]
     pool += [{k: r.get(k, "") for k in CSV_FIELDS} for r in rw_pool]
+    n_taco = 0
+    if args.taco:
+        taco_pool = collect_taco()
+        n_taco = len(taco_pool)
+        pool += taco_pool
 
     # 只绕开 garbage12/trashnet 的 test 划分（RealWaste 的 train/val 本就允许训练）
     gt = set() if args.no_trashnet else garbage_test_keys()
@@ -249,6 +280,8 @@ def main(argv=None) -> int:
     overlap = pool_keys & test_keys
 
     out = Path(args.out)
+    if not out.is_absolute():
+        out = REPO / out          # --out 给相对路径时也要能 relative_to(REPO)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=CSV_FIELDS)
@@ -265,6 +298,7 @@ def main(argv=None) -> int:
         "realwaste_split_csv": OUT_RW.relative_to(REPO).as_posix(),
         "n_total": len(pool), "n_before_filter": before,
         "n_garbage_test_overlap_excluded": len(leak), "n_dup_dropped": dedup,
+        "n_taco": n_taco,
         "sources": dict(src_counts), "splits": dict(split_counts),
         "train_class_counts": {str(c): sum(1 for r in pool
                                            if r["category_id"] == c and r["split"] == "train")
@@ -281,7 +315,10 @@ def main(argv=None) -> int:
                             "Textile Trash -> clothes；Miscellaneous Trash -> trash。"),
         "realwaste_license": "CC BY 4.0（须署名，见 gbt/realwaste.py 的引用）",
     }
-    OUT_MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 清单跟随输出文件名（samples4r.csv -> samples4r_manifest.json，与历史一致）
+    manifest_path = out.with_name(out.stem + "_manifest.json")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n",
+                             encoding="utf-8")
 
     print(f"[i] RealWaste 划分 {rw_info}")
     print(f"[i] 训练池 {out}  n={len(pool)}  splits={dict(split_counts)}")
@@ -289,7 +326,7 @@ def main(argv=None) -> int:
     print(f"[i] 训练类分布 {manifest['train_class_counts']}")
     print(f"[i] 排除：garbage/trashnet test 重叠 {len(leak)}；池内重复 {dedup}")
     print(f"[i] 评测集重叠校验：{manifest['eval_overlap_check']}（test n={len(rw_test)}）")
-    print(f"[i] 已写 {OUT_RW} 与 {OUT_MANIFEST}")
+    print(f"[i] 已写 {OUT_RW.relative_to(REPO)} 与 {manifest_path.relative_to(REPO)}")
     print(f"[i] 耗时 {round(time.time() - t0, 1)}s")
     return 0
 

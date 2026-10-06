@@ -1,0 +1,20 @@
+{
+ "objects_total": 4784,
+ "skipped_coarse": 790,
+ "skipped_small": 188,
+ "skipped_missing_file": 0,
+ "crops": 3806,
+ "fine_unlabeled": 10,
+ "per_split": {
+  "train": 3267,
+  "val": 539
+ },
+ "per_category": {
+  "recyclable": 1743,
+  "residual": 2043,
+  "hazardous": 12,
+  "kitchen": 8
+ },
+ "elapsed_s": 106.3,
+ "out_csv": "D:/wood/data4/splits/samples_taco.csv"
+}

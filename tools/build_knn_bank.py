@@ -86,6 +86,14 @@ def eval_sha1s() -> set:
             # 把它们算进评测集会误删 1769 张可用的 TrashNet 训练图（2026-10-06 修）。
             if r.get("dataset_tag") == "realwaste" and r.get("file_sha1"):
                 out.add(str(r["file_sha1"])[:SHA1_LEN])
+    rw_split = REPO / "data4" / "splits" / "samples_realwaste_split.csv"
+    if rw_split.is_file():
+        # D-21 独立划分的 val/test 都必须排除：val 用于阈值标定、test 用于诚实评测，
+        # 若进了库，kNN 会退化成"查表"，标定与评测双双失真（2026-10-06 实测踩到：
+        # 旧 bank.npz 建于此划分存在之前，库内 ~320 张与新 test 重叠，cos 恒为 1.000）。
+        for r in _read_csv(rw_split):
+            if r.get("split") in ("val", "test") and r.get("file_sha1"):
+                out.add(str(r["file_sha1"])[:SHA1_LEN])
     for rel in ("data4/splits/samples_trashnet.csv", "data4/splits/samples4.csv"):
         q = REPO / rel
         if not q.is_file():
@@ -134,31 +142,25 @@ def collect_trashnet(split: str = "train") -> list[dict]:
     return out
 
 
-def collect_realwaste_unused() -> list[dict]:
-    from gbt.realwaste import RAW_ROOT, coarse4_of_realwaste
-    from clf4.mapping import FINE_CLASSES, resolve_fine
-    used = set()
-    p = REPO / "data" / "splits" / "samples.csv"
-    if p.is_file():
-        used = {Path(r["rel_path"]).name for r in _read_csv(p)
-                if r.get("dataset_tag") == "realwaste"}
+def collect_realwaste_train() -> list[dict]:
+    """RealWaste 独立划分（D-21）里 **split=train** 的部分。
+
+    只取 train：val 供阈值标定、test 供诚实评测，两者都不得入图像库，否则 kNN 会退化成
+    "查表"（实测 cos 恒 1.000），标定与评测双双失真。
+    """
+    p = REPO / "data4" / "splits" / "samples_realwaste_split.csv"
+    if not p.is_file():
+        return []
     out = []
-    for cls_dir in sorted(RAW_ROOT.iterdir()):
-        if not cls_dir.is_dir():
+    for r in _read_csv(p):
+        if r.get("split") != "train":
             continue
-        coarse = CATEGORY_ID[coarse4_of_realwaste(cls_dir.name)]
-        for f in sorted(cls_dir.iterdir()):
-            if f.suffix.lower() not in IMAGE_SUFFIXES or f.name in used:
-                continue
-            key = None
-            rw = {"Cardboard": "cardboard", "Paper": "paper", "Plastic": "plastic",
-                  "Metal": "metal", "Glass": "white-glass", "Textile Trash": "clothes",
-                  "Food Organics": "biological", "Vegetation": "biological",
-                  "Miscellaneous Trash": "trash"}.get(cls_dir.name)
-            if rw and rw in FINE_CLASSES:
-                key = FINE_CLASSES.index(rw)
-            out.append({"path": str(f), "coarse": coarse, "fine": (-1 if key is None else key),
-                        "src": "realwaste/unused", "sha1": ""})
+        fp = REPO / r["rel_path"]
+        if not fp.is_file():
+            continue
+        out.append({"path": str(fp), "coarse": int(r["category_id"]),
+                    "fine": int(r["class_id"]), "src": "realwaste/train",
+                    "sha1": str(r.get("file_sha1") or "")[:SHA1_LEN]})
     return out
 
 
@@ -168,7 +170,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--report", default="")
     ap.add_argument("--tta", action="store_true")
-    ap.add_argument("--no-realwaste", action="store_true")
+    ap.add_argument("--no-realwaste", action="store_true",
+                    help="不用 RealWaste train 入图像库（只留 garbage12/trashnet）")
     ap.add_argument("--no-trashnet", action="store_true")
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--limit", type=int, default=0)
@@ -184,7 +187,7 @@ def main(argv=None) -> int:
     if not args.no_trashnet:
         pool += collect_trashnet("train")
     if not args.no_realwaste:
-        pool += collect_realwaste_unused()
+        pool += collect_realwaste_train()
     if args.limit:
         pool = pool[: args.limit]
     if not pool:

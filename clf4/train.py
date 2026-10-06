@@ -127,6 +127,32 @@ def extract_features(model, loader, device: str):
     return np.concatenate(embs), np.concatenate(labels)
 
 
+def load_init_weights(model, path) -> dict:
+    """用另一次 run 的权重初始化当前模型；**形状不匹配的层自动跳过**（如 4 分类头 -> 12 分类头）。
+
+    返回可追溯的报告 dict（载入/跳过层数与名字），不做任何静默的全量覆盖。
+    """
+    import torch
+
+    iw = Path(path)
+    if not iw.is_file():
+        raise FileNotFoundError(f"--init-weights 不存在：{iw}")
+    payload = torch.load(iw, map_location="cpu", weights_only=False)
+    src = payload.get("state_dict", payload)
+    own = model.state_dict()
+    loaded, skipped = [], []
+    for k, v in src.items():
+        if k in own and tuple(own[k].shape) == tuple(getattr(v, "shape", ())):
+            own[k] = v
+            loaded.append(k)
+        else:
+            skipped.append(k)
+    model.load_state_dict(own)
+    return {"path": iw.as_posix(), "n_loaded": len(loaded), "n_skipped": len(skipped),
+            "skipped": skipped[:12],
+            "note": "形状不匹配的层（如分类头）保持原初始化"}
+
+
 def train_one(args) -> dict:
     import torch
     import torch.nn as nn
@@ -143,6 +169,16 @@ def train_one(args) -> dict:
 
     n_classes = 12 if args.fine else 4
     target_key = "class_id" if args.fine else "category_id"
+    if args.fine:
+        # 细类头只接受**有细类标签**的样本：池里 TrashNet 有 25 张没有 12 细类归属
+        # （class_id=-1，见 clf4.data.load_samples 的说明），直接喂 CrossEntropyLoss 会
+        # 越界报错（2026-10-06 修）。粗类头不受影响——它们的 category_id 始终有效。
+        n_drop = sum(1 for r in train_rows + val_rows if int(r["class_id"]) < 0)
+        if n_drop:
+            train_rows = [r for r in train_rows if int(r["class_id"]) >= 0]
+            val_rows = [r for r in val_rows if int(r["class_id"]) >= 0]
+            print(f"[fine] 细类头过滤无标签样本 {n_drop} 张（class_id<0）",
+                  flush=True)
     cfg = {"model": args.model, "seed": args.seed, "image_size": args.image_size,
            "epochs1": args.epochs1, "epochs2": args.epochs2, "batch_size": args.batch,
            "lr_phase1": args.lr_phase1, "lr_backbone": args.lr_backbone, "lr_head": args.lr_head,
@@ -156,6 +192,12 @@ def train_one(args) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     model = build_model(args.model, n_classes=n_classes, pretrained=not args.no_pretrained).to(device)
+    init_report = None
+    if args.init_weights:
+        init_report = load_init_weights(model, args.init_weights)
+        print(f"[{run_id}] 已用 {Path(args.init_weights).name} 初始化：载入 "
+              f"{init_report['n_loaded']} 层，跳过 {init_report['n_skipped']} 层"
+              f"（{', '.join(init_report['skipped'][:4])}）", flush=True)
     weights = None
     if args.class_weights:
         weights = torch.tensor(inverse_frequency_weights(train_rows, n_classes=n_classes,
@@ -176,6 +218,7 @@ def train_one(args) -> dict:
                                 num_workers=args.num_workers, shuffle=False, fine=args.fine)
 
     log = {"run_id": run_id, "config": cfg, "config_hash": cfg_h, "device": device,
+           "init_weights": init_report,
            "code_commit": code_commit(), "torch": torch.__version__,
            "cuda": torch.cuda.get_device_name(0) if device == "cuda" else None,
            "n_train": len(train_rows), "n_val": len(val_rows), "epochs": []}
@@ -377,6 +420,9 @@ def build_argparser() -> argparse.ArgumentParser:
     ap.add_argument("--no-amp", dest="amp", action="store_false", default=True)
     ap.add_argument("--limit-train", type=int, default=0, help="冒烟用：只用前 N 个训练样本")
     ap.add_argument("--smoke", action="store_true", help="每阶段 1 个 epoch、1 个 batch")
+    ap.add_argument("--init-weights", default="",
+                    help="用另一次 run 的 best.pt 初始化（形状不匹配的层自动跳过，"
+                         "例如 4 分类头初始化 12 分类头；用于省 GPU 时长的续训/上采样）")
     ap.add_argument("--aug-profile", default="base", choices=["base", "strong"],
                     help="训练期增强档；base = 冻结原协议，strong = 混入真实照片时用（D-21）")
     ap.add_argument("--fine", action="store_true",

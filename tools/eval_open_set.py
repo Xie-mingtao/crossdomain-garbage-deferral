@@ -321,13 +321,30 @@ def sweep(y: np.ndarray, probs: np.ndarray, taus) -> list[dict]:
     return rows
 
 
-def fuse(*prob_list: np.ndarray) -> np.ndarray:
-    """几何平均融合（各通道等权）；输入为已归一化的概率。"""
-    acc = np.ones_like(np.asarray(prob_list[0], dtype=np.float64))
-    for p in prob_list:
-        acc *= np.clip(np.asarray(p, dtype=np.float64), 1e-9, 1.0)
-    acc = np.power(acc, 1.0 / len(prob_list))
+def fuse_weighted(pairs) -> np.ndarray:
+    """**带权**几何平均融合：``pairs=[(probs, weight), ...]``，权重仅相对比例有意义。
+
+    唯一实现，服务端 `app/classify4.py::_evidence`、评测工具与 `tools/demo_check`
+    都调用同一口径，避免"评测好看、线上不一致"。输入必须是 (N,C) 的归一化概率。
+    """
+    ps = [(np.asarray(p, dtype=np.float64), float(w)) for p, w in pairs]
+    if not ps:
+        raise ValueError("fuse_weighted 至少需要一个通道")
+    for p, _ in ps:
+        if p.ndim != 2:
+            raise ValueError(f"通道概率必须是二维 (N,C)，实得 {p.shape}")
+    acc = np.ones(ps[0][0].shape, dtype=np.float64)
+    wsum = 0.0
+    for p, w in ps:
+        acc *= np.clip(p, 1e-9, 1.0) ** w
+        wsum += w
+    acc = acc ** (1.0 / wsum)
     return acc / acc.sum(axis=1, keepdims=True)
+
+
+def fuse(*prob_list: np.ndarray) -> np.ndarray:
+    """等权几何平均（`fuse_weighted` 的等权简写）；输入为已归一化的概率。"""
+    return fuse_weighted([(p, 1.0) for p in prob_list])
 
 
 def fine_to_coarse(p12: np.ndarray) -> np.ndarray:
@@ -354,6 +371,9 @@ def main(argv=None) -> int:
                     help="kNN 投票口径；balanced 抗类别不均衡（默认），vote 为历史口径")
     ap.add_argument("--knn-per-class", type=int, default=3)
     ap.add_argument("--knn-pool", type=int, default=100)
+    ap.add_argument("--w-coarse", type=float, default=0.35)
+    ap.add_argument("--w-fine", type=float, default=0.35)
+    ap.add_argument("--w-knn", type=float, default=1.0)
     ap.add_argument("--tta", action="store_true")
     ap.add_argument("--tau-conf", type=float, default=None)
     ap.add_argument("--tau-entropy", type=float, default=None)
@@ -417,20 +437,12 @@ def main(argv=None) -> int:
     elif knn_out is not None:
         channels["fuse_all"] = fuse(channels["coarse"], channels["knn"])
     if knn_out is not None:
-        # 加权几何平均：嵌入邻居在真实照片上最可信（实测最优单通道），故权重更高；
-        # 头部通道仅作约束，避免 kNN 在库内缺失类上乱答。
-        def wfuse(pairs):
-            acc = np.ones_like(np.asarray(pairs[0][0], dtype=np.float64))
-            wsum = 0.0
-            for p, w in pairs:
-                acc *= np.clip(np.asarray(p, dtype=np.float64), 1e-9, 1.0) ** w
-                wsum += w
-            acc = acc ** (1.0 / wsum)
-            return acc / acc.sum(axis=1, keepdims=True)
-        parts = [(channels["coarse"], 0.35), (channels["knn"], 1.0)]
+        # 加权几何平均：嵌入邻居在真实照片上最可信（实测最优单通道，见 docs\37 §2），
+        # 故权重更高；头部通道仅作约束，避免 kNN 在库内缺失类上乱答。
+        parts = [(channels["coarse"], args.w_coarse), (channels["knn"], args.w_knn)]
         if "fine_map" in channels:
-            parts.append((channels["fine_map"], 0.35))
-        channels["fuse_w"] = wfuse(parts)
+            parts.append((channels["fine_map"], args.w_fine))
+        channels["fuse_w"] = fuse_weighted(parts)
 
     report = {"dataset": args.dataset, "split": args.split, "n": len(rows),
               "tta": bool(args.tta), "onnx": args.onnx,
@@ -438,6 +450,7 @@ def main(argv=None) -> int:
               "bank": args.bank or None, "knn_k": args.knn_k,
               "knn_mode": args.knn_mode, "knn_per_class": args.knn_per_class,
               "knn_pool": args.knn_pool,
+              "weights": {"coarse": args.w_coarse, "fine": args.w_fine, "knn": args.w_knn},
               "tau_conf": tau_conf, "tau_entropy": tau_entropy,
               "elapsed_s": None, "channels": {}, "decisions": {}, "sweep": {},
               "same_source_as_training": args.dataset == "garbage12",

@@ -4,6 +4,8 @@ data/interim/
 
 # 四分类分支数据（Kaggle 12 类，不入 git；划分产物 data4/splits/ 入库）
 data4/raw/
+# TACO 框裁剪等派生物（可由 tools.build_taco_clf_pool 重建，不入库）
+data4/derived/
 
 # 四分类训练产物（大文件不入 git；tables/figures 入库）
 artifacts/clf4/runs/
