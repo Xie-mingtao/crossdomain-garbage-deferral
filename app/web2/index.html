@@ -667,6 +667,10 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
         </div>
         <div class="chips chips-tight" id="fineTopk"></div>
       </div>
+      <div class="guess-row" id="objRow" hidden>
+        <span class="chip">具体物体 · CLIP 开放词表<b id="objText">–</b></span>
+        <span class="chip" id="objAlt"></span>
+      </div>
       <div class="guess-row" id="guessRow" hidden>
         <span class="chip is-warn">模型猜测（已降级，仅供参考）<b id="guessText">–</b></span>
       </div>
@@ -1095,6 +1099,7 @@ function adaptClassify(raw, p6) {
     coarse: coarse, fine: fine, decision: pickDecision(raw), memory: pickMemory(raw),
     guess: pickGuess(raw), detections: dets, nItems: nRaw === null ? Math.max(1, dets.length || 1) : nRaw,
     guidance: pickGuidance(raw, coarse), research6: pickResearch6(raw, p6), timing: pickTiming(raw),
+    objectHint: (raw.object_hint && typeof raw.object_hint === "object") ? raw.object_hint : null,
     evidence: (raw.evidence && typeof raw.evidence === "object") ? raw.evidence : null,
     decisionBasis: (raw.decision_basis && typeof raw.decision_basis === "object") ? raw.decision_basis : null,
     fallback: raw.fallback === true,
@@ -1390,6 +1395,16 @@ function renderResult(res) {
       ? `<span class="chip">top-3</span>` + topk.map((t, i) => `<span class="chip${i === 0 ? " is-top" : ""}">${esc(t.zh)} <b>${pct(t.conf)}</b></span>`).join("")
       : "";
   }
+  /* D-39 开放词表：把"这是什么"与"属于哪一类"解耦——训练池里没有的物体
+     （不锈钢锅盆、陶瓷碗…）也能被命名；不能命名时留空，绝不回落到类名冒充物体名。 */
+  const oh = res.objectHint || null;
+  if (oh && oh.zh) {
+    $("objText").textContent = oh.zh + (oh.cos === null || oh.cos === undefined ? "" : "（相似度 " + fmt(oh.cos, 2) + "）");
+    const alts = Array.isArray(oh.alternatives) ? oh.alternatives.filter(Boolean).slice(0, 2) : [];
+    if (alts.length) { $("objAlt").textContent = "其他候选 " + alts.join(" / "); show($("objAlt")); }
+    else { hide($("objAlt")); }
+    show($("objRow"));
+  } else { hide($("objRow")); hide($("objAlt")); }
   /* 未知态：模型猜测降级为次要 chip，绝不作为主标签 */
   if (unknown && res.guess) {
     $("guessText").textContent = `${res.guess.zh}${res.guess.conf === null ? "" : "（" + pct(res.guess.conf) + "）"}`;
@@ -1400,7 +1415,7 @@ function renderResult(res) {
   const ev = res.evidence || null;
   const basis = res.decisionBasis || null;
   if (ev && Array.isArray(ev.channels) && ev.channels.length >= 2) {
-    const CN = { coarse: "四分类头", fine: "12 细类头→四大类", knn: "嵌入 k 近邻" };
+    const CN = { coarse: "四分类头", fine: "12 细类头→四大类", knn: "嵌入 k 近邻", clip: "CLIP 开放词表" };
     const w = ev.weights || {};
     const chipsOut = ev.channels.map((c) => `<span class="chip${c === "knn" ? " is-top" : ""}">${esc(CN[c] || c)} <b>×${fmt(w[c], 2)}</b></span>`);
     if (ev.knn) {

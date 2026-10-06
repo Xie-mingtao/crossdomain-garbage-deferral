@@ -27,10 +27,12 @@ from pathlib import Path
 
 import numpy as np
 
-__all__ = ["get_clip", "load_bias", "clip_predict", "reset_singletons", "ClipUnavailable"]
+__all__ = ["get_clip", "load_bias", "clip_predict", "reset_singletons", "ClipUnavailable",
+           "clip_last_error"]
 
 _SINGLETONS: dict = {}
 _BIAS_CACHE: dict = {}
+_LAST_ERROR: dict = {}
 
 
 class ClipUnavailable(RuntimeError):
@@ -41,6 +43,26 @@ def reset_singletons() -> None:
     """仅测试使用：清空单例与偏置缓存。"""
     _SINGLETONS.clear()
     _BIAS_CACHE.clear()
+    _LAST_ERROR.clear()
+
+
+def _note_error(exc: BaseException) -> None:
+    """记录 CLIP 降级原因：首次打印一次，同因去重。"""
+    key = "%s: %s" % (type(exc).__name__, exc)
+    if _LAST_ERROR.get("key") == key:
+        return
+    _LAST_ERROR["key"] = key
+    _LAST_ERROR["type"] = type(exc).__name__
+    _LAST_ERROR["message"] = str(exc)
+    import sys
+    sys.stderr.write("[clip4] CLIP channel degraded -> %s" % key)
+    sys.stderr.write(chr(10))
+    sys.stderr.flush()
+
+
+def clip_last_error() -> dict | None:
+    """最近一次 CLIP 降级原因（None = 未失败）。"""
+    return dict(_LAST_ERROR) if _LAST_ERROR.get("key") else None
 
 
 def get_clip(weights_path: str, device: str = "cpu"):
@@ -135,5 +157,9 @@ def clip_predict(cfg: dict, img) -> dict | None:
                 "obj_best_key": res["obj_best_key"], "obj_cos": res["obj_cos"],
                 "views": (list(_views) if _views else ["center"]),
                 "clip_model": Path(str(cfg.get("clip_weights") or "")).stem}
-    except Exception:                                           # noqa: BLE001
+    except Exception as exc:                                    # noqa: BLE001
+        # 说明（D-43 复盘）：静默降级是本通道最贵的缺陷——服务端 GPU venv 缺
+        # ftfy/regex 时 CLIP 整条通道消失，接口仍 200、evidence.clip 只是 null，
+        # 排查成本极高。保留"绝不 500"的降级语义，但必须把原因记下来。
+        _note_error(exc)
         return None
