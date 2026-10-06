@@ -78,3 +78,4 @@
 | 2026-10-06 | Codex | **D-27**：`--write-config` 一并回填 `onnx_path/fine_onnx_path/knn_bank/run_id/fine_run_id`（新增 `replace_in_section`，只在 classifier4 段内替换）；`tools/retrain_v3.ps1` 重写为 ASCII-only 并补 `--search-weights`；`app/serve.py` 白名单补 `memory_novelty_cos` | D-27 |
 | 2026-10-06 | Codex | `detect4_taco.pt` 训练完成并接入服务（`detector.loaded=true`）；`docs/37` §6.4 遗留项销项、新增 §7（D-28） | D-13 / D-28 |
 | 2026-10-06 | Codex | **D-29 负结果**：检测框裁剪后分类在 RealWaste test 0.9719->0.9341（修 6/破 33）、TACO 0.8033->0.7978（修 18/破 21），两个数据集均无增益，故**不采用**；检测器定位为「定位与引导，不参与分类决策」。新增 `tools/eval_cascade.py` + T29/T29b 产物 + `docs/33` §13 | D-29 |
+| 2026-10-06 | Codex | D-30/D-31：新增新照片域评测层 `tools\eval_tta.py`（T30，视图口径与服务端逐值对齐）；修掉 `_resize_shorter` 漏写滤波器（PIL 默认 BICUBIC vs 训练 BILINEAR，差 43/255）导致整批数字作废的真缺陷；给出新照片基线 household30:test 0.6732 / trashbox:test 0.3878，并实测 TTA 与先验校正均不足以解决问题 | W9 复现 / 域外增强 |

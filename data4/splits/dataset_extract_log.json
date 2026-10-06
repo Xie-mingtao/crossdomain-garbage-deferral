@@ -1,0 +1,10 @@
+{
+ "household30": {
+  "name": "household30",
+  "skipped": false,
+  "dest": "D:\\wood\\data4\\raw\\household30",
+  "images": 15000,
+  "zip_bytes": 964682710,
+  "seconds": 8.6
+ }
+}

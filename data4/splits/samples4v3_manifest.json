@@ -1,0 +1,62 @@
+{
+ "schema": "samples4v3/1.0.0",
+ "built_at": "2026-10-06 16:25:08",
+ "seed": 0,
+ "ratios": [
+  0.7,
+  0.15,
+  0.15
+ ],
+ "out": "D:/wood/data4/splits/samples4v3.csv",
+ "base": "D:/wood/data4/splits/samples4v2.csv",
+ "new_datasets": {
+  "household30": {
+   "n_groups": 11263,
+   "n_dup_dropped": 3737,
+   "n_leak_excluded": 0,
+   "n_images": 15000,
+   "coarse": {
+    "hazardous": 500,
+    "recyclable": 8500,
+    "kitchen": 2000,
+    "residual": 4000
+   }
+  },
+  "trashbox": {
+   "n_groups": 1294,
+   "n_dup_dropped": 0,
+   "n_leak_excluded": 0,
+   "n_images": 1294,
+   "coarse": {
+    "hazardous": 661,
+    "recyclable": 333,
+    "residual": 300
+   }
+  }
+ },
+ "n_total": 37158,
+ "counts_by_dataset_split": {
+  "garbage12/train": 10595,
+  "garbage12/val": 2278,
+  "household30/test": 2332,
+  "household30/train": 10484,
+  "household30/val": 2184,
+  "realwaste/train": 3327,
+  "realwaste/val": 712,
+  "taco/train": 3267,
+  "taco/val": 539,
+  "trashbox/test": 196,
+  "trashbox/train": 905,
+  "trashbox/val": 193,
+  "trashnet/train": 118,
+  "trashnet/val": 28
+ },
+ "train_class_counts": {
+  "recyclable": 17463,
+  "hazardous": 1486,
+  "kitchen": 2682,
+  "residual": 7065
+ },
+ "test_eval_note": "samples4v3 的 test 行来自 household30/trashbox（模型训练只用 train/val），用于「从未见过的真实照片」诚实评测；garbage12/trashnet 的 test 集保持原样。",
+ "seconds": 12.6
+}

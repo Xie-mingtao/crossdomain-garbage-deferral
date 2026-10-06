@@ -85,6 +85,14 @@ artifacts/clf4/tables/*_smoke*
 artifacts/clf4/figures/*_smoke*
 
 # ---- D-21：混合真实照片重训产物（大文件不入 git；tables/figures 入库）----
-artifacts/clf4r/
+# 注意：不能写 `artifacts/clf4r/`（整目录排除后 git 不再下降，后续 ! 规则一律失效）。
+# 正确写法：先排除目录内容，再对 tables/figures/logits 逐个开例外。
+artifacts/clf4r/*
+!artifacts/clf4r/tables/
+!artifacts/clf4r/tables/**
+!artifacts/clf4r/figures/
+!artifacts/clf4r/figures/**
+!artifacts/clf4r/logits/
+!artifacts/clf4r/logits/**
 artifacts/clf4r_smoke/
 artifacts/clf4/knn/
