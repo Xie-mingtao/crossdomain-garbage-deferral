@@ -40,6 +40,17 @@ from clf4.models import MODEL_NAMES, build_model, parameter_groups, set_frozen, 
 
 DEFAULT_SAMPLES = "data4/splits/samples4.csv"
 DEFAULT_OUT = "artifacts/clf4"
+def run_id_for(model: str, seed: int, tag: str = "", fine: bool = False) -> str:
+    """run_id = ``<model>-s<seed>[-<tag>][-fine]``。
+
+    ``tag`` 用来区分**同模型同 seed 的不同数据版本或复跑**，且**直接拼接、不加分隔符**
+    （``tag="v3"`` -> ``gcnet_eb3-s0v3``），以便与既有产物目录和
+    ``tools/retrain_v3.ps1`` 的路径约定一致。没有 tag 时行为与历史完全一致（D-32）。
+    """
+    tag = (tag or "").strip().strip("-").strip()
+    return f"{model}-s{seed}{tag}" + ("-fine" if fine else "")
+
+
 INDEX_HEADER = ("run_id", "model", "seed", "config_hash", "best_val_macro_f1", "best_epoch",
                 "epochs_run", "n_train", "n_val", "n_params_trainable", "seconds", "device",
                 "status", "code_commit")
@@ -187,7 +198,7 @@ def train_one(args) -> dict:
            "n_classes": n_classes, "fine": bool(args.fine), "samples": Path(args.samples).as_posix(),
            "raw": Path(args.raw).as_posix(), "aug_profile": args.aug_profile}
     cfg_h = config_hash(cfg)
-    run_id = f"{args.model}-s{args.seed}" + ("-fine" if args.fine else "")
+    run_id = run_id_for(args.model, args.seed, args.tag, args.fine)
     out_dir = Path(args.out) / "runs" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -427,6 +438,9 @@ def build_argparser() -> argparse.ArgumentParser:
                     help="训练期增强档；base = 冻结原协议，strong = 混入真实照片时用（D-21）")
     ap.add_argument("--fine", action="store_true",
                     help="12 细类附录实验（n_classes=12，run_id 加 -fine 后缀）")
+    ap.add_argument("--tag", default="",
+                    help="run_id 后缀，用于区分同模型同 seed 的不同数据版本/复跑（如 v3 得 gcnet_eb3-s0v3）；"
+                         "配 --out 共用 runs/ 根目录，避免目录嵌套")
     return ap
 
 

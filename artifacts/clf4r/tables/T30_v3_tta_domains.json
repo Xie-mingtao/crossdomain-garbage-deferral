@@ -1,0 +1,49 @@
+{
+  "run": "artifacts/clf4r/runs/gcnet_eb3-s0v3",
+  "views": [
+    "none",
+    "hflip"
+  ],
+  "rows": [
+    {
+      "dataset": "household30",
+      "split": "test",
+      "views": "none+hflip",
+      "n": 2332,
+      "acc": 0.96012,
+      "macro_f1": 0.937973,
+      "per_class_recall": [
+        0.959368,
+        0.974684,
+        0.948387,
+        0.965798
+      ],
+      "support": [
+        1329,
+        79,
+        310,
+        614
+      ]
+    },
+    {
+      "dataset": "trashbox",
+      "split": "test",
+      "views": "none+hflip",
+      "n": 196,
+      "acc": 0.97449,
+      "macro_f1": 0.732814,
+      "per_class_recall": [
+        0.960784,
+        0.97,
+        0.0,
+        1.0
+      ],
+      "support": [
+        51,
+        100,
+        0,
+        45
+      ]
+    }
+  ]
+}

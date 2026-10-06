@@ -96,3 +96,5 @@ artifacts/clf4r/*
 !artifacts/clf4r/logits/**
 artifacts/clf4r_smoke/
 artifacts/clf4/knn/
+# 本地配置备份（改 configs/app.yaml 前手工留档，不入库）
+configs/*.bak-*

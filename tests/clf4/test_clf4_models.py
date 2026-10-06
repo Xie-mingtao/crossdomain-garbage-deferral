@@ -168,3 +168,22 @@ def test_evaluate_and_export_smoke(smoke_dataset, tmp_path):
     assert rep["dynamic_batch"] == "ok"
     assert Path(rep["onnx"]).is_file()
     assert (out / "models" / "gcnet_eb3.json").is_file()
+
+
+def test_run_id_for_tag_matches_retrain_script_contract():
+    """D-32: run_id must carry the version tag so --out can be a shared root.
+
+    tools/retrain_v3.ps1 relies on this exact naming to find the coarse weights at
+    ``<root>/runs/gcnet_eb3-s0v3/best.pt`` instead of a nested ``runs/.../runs/...``
+    path (the 2026-10-06 chain break).
+    """
+    from clf4.train import run_id_for
+
+    assert run_id_for("gcnet_eb3", 0) == "gcnet_eb3-s0"
+    assert run_id_for("gcnet_eb3", 0, "v3") == "gcnet_eb3-s0v3"
+    assert run_id_for("gcnet_eb3", 0, "v3", fine=True) == "gcnet_eb3-s0v3-fine"
+    assert run_id_for("gcnet_eb3", 2, "v3", fine=True) == "gcnet_eb3-s2v3-fine"
+    # tag normalisation: leading dashes/whitespace must not produce '--' or a stray '-'
+    assert run_id_for("gcnet_eb3", 1, "-v4-") == "gcnet_eb3-s1v4"
+    assert run_id_for("gcnet_eb3", 1, "") == "gcnet_eb3-s1"
+    assert run_id_for("gcnet_eb3", 1, "   ") == "gcnet_eb3-s1"
