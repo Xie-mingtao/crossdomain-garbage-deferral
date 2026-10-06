@@ -2,7 +2,7 @@
 #   extra datasets -> v3 pool -> retrain coarse+fine -> export ONNX -> rebuild kNN bank
 #   -> recalibrate (with fusion-weight search) + write config -> restart serve
 #
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File D:\wood\tools\retrain_v3.ps1 [-Tag v3] [-SkipPool] [-SkipTrain]
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File D:\wood\tools\retrain_v3.ps1 [-Tag v3] [-SkipPool] [-SkipTrain] [-SkipBank]
 #
 # ASCII only: PowerShell 5.1 parses non-ASCII script bytes as ANSI.
 #
@@ -17,7 +17,8 @@
 param(
   [string]$Tag = 'v3',
   [switch]$SkipPool,
-  [switch]$SkipTrain
+  [switch]$SkipTrain,
+  [switch]$SkipBank
 )
 $ErrorActionPreference = 'Continue'
 $env:PYTHONIOENCODING = 'utf-8'
@@ -87,9 +88,14 @@ if (Test-Path -LiteralPath $FINE_PT) {
   W "WARN: no fine weights at $FINE_PT - skipping 12-class export"
 }
 
-W '=== step 6/7 rebuild kNN bank (excludes every eval sha1) ==='
-$rc = Run $CPU "-m tools.build_knn_bank --onnx $COARSE_ONNX --out $BANK --samples $SAMPLES"
-if ($rc -ne 0) { W "FATAL: kNN bank exit=$rc"; exit 3 }
+if ($SkipBank) {
+  W "=== step 6/7 skipped (SkipBank): reusing $BANK ==="
+  if (-not (Test-Path -LiteralPath $BANK)) { W "FATAL: bank missing but SkipBank given: $BANK"; exit 3 }
+} else {
+  W '=== step 6/7 rebuild kNN bank (excludes every eval sha1) ==='
+  $rc = Run $CPU "-m tools.build_knn_bank --onnx $COARSE_ONNX --out $BANK --samples $SAMPLES"
+  if ($rc -ne 0) { W "FATAL: kNN bank exit=$rc"; exit 3 }
+}
 
 W '=== step 7/7 recalibrate: search fusion weights on CALIB domains only, then write config ==='
 # --search-weights is mandatory here; without it --write-config updates tau only and the new
