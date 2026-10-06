@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import tools.calibrate_evidence as ce
 from tools.calibrate_evidence import (evaluate, parse_spec, pick_operating_point, prep,
                                           search_weights, weighted_from_parts)
 
@@ -182,3 +183,49 @@ def test_search_weights_never_uses_report_domains():
     src = io.open(REPO / "tools" / "calibrate_evidence.py", encoding="utf-8").read()
     seg = src[src.index("def search_weights"):src.index("def main(")]
     assert "report" not in seg.lower()
+
+
+# --------------------------------------------------------------- D-27 配置回填
+FAKE_CFG = """model:
+  onnx_path: artifacts/models/old.onnx
+  backbone: efficientnet_b0
+classifier4:
+  enabled: true
+  onnx_path: "artifacts/clf4/models/old4.onnx"
+  run_id: "old-run"
+  tau_conf: 0.61
+  tau_entropy: 1.00
+  fine_run_id: "old-fine"
+  fuse_w_coarse: 0.35
+"""
+
+
+def test_replace_in_section_only_touches_its_own_section():
+    """model.onnx_path 与 classifier4.onnx_path 同名：必须只改后者。"""
+    out, ok = ce.replace_in_section(FAKE_CFG, "classifier4", "onnx_path", "new4.onnx")
+    assert ok is True
+    assert "  onnx_path: artifacts/models/old.onnx" in out          # model 段未被动
+    assert "  onnx_path: new4.onnx" in out
+    assert "old4.onnx" not in out
+
+
+def test_replace_in_section_handles_quoted_and_plain_values():
+    out, ok = ce.replace_in_section(FAKE_CFG, "classifier4", "run_id", "gcnet_eb3-s0v3")
+    assert ok and '  run_id: gcnet_eb3-s0v3' in out
+    out2, ok2 = ce.replace_in_section(out, "classifier4", "fuse_w_coarse", "0.2500")
+    assert ok2 and "  fuse_w_coarse: 0.2500" in out2
+
+
+def test_replace_in_section_reports_missing_key_instead_of_silently_passing():
+    out, ok = ce.replace_in_section(FAKE_CFG, "classifier4", "definitely_absent", "1")
+    assert ok is False
+    assert out == FAKE_CFG
+
+
+def test_replace_in_section_stops_at_next_top_level_key():
+    """块外同名键不得被改到（classifier4 之后若还有别的段）。"""
+    txt = FAKE_CFG + "server:\n  onnx_path: keep-me\n"
+    out, ok = ce.replace_in_section(txt, "classifier4", "onnx_path", "new4.onnx")
+    assert ok and "  onnx_path: keep-me" in out
+    assert out.count("  onnx_path: new4.onnx") == 1
+

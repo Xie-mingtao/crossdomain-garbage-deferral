@@ -61,6 +61,32 @@ DEFAULT_CALIB = "realwaste_split:val"
 DEFAULT_REPORT = "realwaste_split:test"
 CONFIG = REPO / "configs" / "app.yaml"
 
+
+def replace_in_section(text: str, section: str, key: str, value: str) -> tuple[str, bool]:
+    """只在 ``<section>:`` 块内替换 ``  <key>: ...``，返回 (新文本, 是否命中)。
+
+    为什么不能用裸正则：``app.yaml`` 里 ``model.onnx_path`` 与
+    ``classifier4.onnx_path`` 同名，全局正则会改错对象（D-27 修的就是这类口径漂移）。
+    """
+    out, in_sec, done = [], False, False
+    for ln in text.split("\n"):
+        if not in_sec:
+            out.append(ln)
+            if ln.rstrip() == section + ":":
+                in_sec = True
+            continue
+        if ln and not ln[0].isspace():          # 顶格行 -> 离开该块
+            in_sec = False
+            out.append(ln)
+            continue
+        m = re.match(r"^(\s+%s:)(.*)$" % re.escape(key), ln)
+        if m and not done:
+            out.append(f"{m.group(1)} {value}")
+            done = True
+        else:
+            out.append(ln)
+    return "\n".join(out), done
+
 # 网格上限 0.999：融合分数常达 0.9999+，网格需覆盖到接近 1 的位置
 GRID = np.concatenate([np.arange(0.30, 0.99, 0.01), np.array([0.995, 0.999])])
 
@@ -272,6 +298,8 @@ def main(argv=None) -> int:
     ap.add_argument("--w-knn", type=float, default=1.0)
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--write-config", action="store_true")
+    ap.add_argument("--run-id", default="", help="回填 classifier4.run_id（空则不改）")
+    ap.add_argument("--fine-run-id", default="", help="回填 classifier4.fine_run_id（空则不改）")
     ap.add_argument("--search-weights", action="store_true",
                     help="acc-floor 口径下额外在标定域搜索融合权重（不看报告集）")
     ap.add_argument("--weight-grid", default="0,0.25,0.5,0.75,1.0",
@@ -392,21 +420,39 @@ def main(argv=None) -> int:
 
     if args.write_config:
         txt = CONFIG.read_text(encoding="utf-8")
-        txt2 = re.sub(r"(?m)^(  tau_conf:).*$", lambda m: f"{m.group(1)} {tau_conf:.4f}", txt)
-        txt2 = re.sub(r"(?m)^(  tau_entropy:).*$", lambda m: f"{m.group(1)} {tau_ent:.4f}", txt2)
-        txt2 = re.sub(r"(?m)^(  calibrated:).*$", lambda m: f"{m.group(1)} true", txt2)
+        # D-27：凡是「标定产物与服务的连接点」都要一起回填，否则重训一次就悄悄回退到旧模型
+        # （只写 tau 不写 onnx_path 时，服务会用新 tau 去卡旧模型的分数分布）。
+        plan: list[tuple[str, str]] = [
+            ("tau_conf", f"{tau_conf:.4f}"),
+            ("tau_entropy", f"{tau_ent:.4f}"),
+            ("calibrated", "true"),
+            ("onnx_path", args.onnx),
+        ]
+        if args.fine_onnx:
+            plan.append(("fine_onnx_path", args.fine_onnx))
+        if args.bank:
+            plan.append(("knn_bank", args.bank))
+        if args.run_id:
+            plan.append(("run_id", args.run_id))
+        if args.fine_run_id:
+            plan.append(("fine_run_id", args.fine_run_id))
         if weight_search_info is not None:
             # D-25：权重搜索的结果必须一并回填，否则"标定用 A 权重、服务用 B 权重"
             # 就重现 D-22 那类口径漂移（标出来的 tau 属于另一条分数分布）。
             for key, wk in (("fuse_w_coarse", "coarse"), ("fuse_w_fine", "fine"),
                             ("fuse_w_knn", "knn")):
-                val = weights.get(wk, 0.0)
-                txt2 = re.sub(rf"(?m)^(  {key}:).*$", lambda m, v=val: f"{m.group(1)} {float(v):.4f}", txt2)
+                plan.append((key, f"{float(weights.get(wk, 0.0)):.4f}"))
+        txt2, hits = txt, []
+        for key, val in plan:
+            txt2, ok = replace_in_section(txt2, "classifier4", key, val)
+            hits.append(f"{key}{'=ok' if ok else '=MISS'}")
+            if not ok:
+                print(f"[!] classifier4.{key} 未匹配到，未写入该键", file=sys.stderr)
         if txt2 == txt:
-            print("[!] 配置未匹配到 tau_conf/tau_entropy/calibrated，未写入", file=sys.stderr)
+            print("[!] 配置未发生任何改动，未写入", file=sys.stderr)
             return 2
         CONFIG.write_text(txt2, encoding="utf-8", newline="\n")
-        print(f"[i] 已回填 {CONFIG}")
+        print(f"[i] 已回填 {CONFIG}  " + " ".join(hits))
     return 0
 
 
