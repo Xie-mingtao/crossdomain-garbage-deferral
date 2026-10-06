@@ -70,3 +70,4 @@
 | 2026-10-06 | Codex | **D-22 修复**：`app/serve.py` 白名单补齐 D-21 的 10 个融合/kNN 键并加取值校验；融合实现合并到 `clf4/fuse.py`；`tools/build_knn_bank.py` 排除集补评测集 sha1；新增 `tests/app4/test_config_whitelist.py`（结构比对防复发） | 四分类产品线 |
 | 2026-10-06 | Codex | **D-23**：`tools/calibrate_evidence.py` 重写（口径统一为 `fuse_weighted`、多域标定池、acc-floor 二维搜索）；`tau_conf` 0.9309→0.6100、`tau_entropy` 0.5232→1.0015；新增 `tools/e2e_acceptance.py`；TACO 自主准确率 0.35→0.70；678 passed | 四分类产品线 / 论文结果章 |
 | 2026-10-06 | Codex | 新增 `docs/38_D-22与D-23_融合接线与跨域操作点.md`；`docs/37` §6 填入 D-21 实测结果；新增 T25/T26 证据表；记录「评测 CLI 默认指向旧模型」陷阱与 TTA 未采纳理由 | 文档 |
+| 2026-10-06 | Codex | **D-24 扩样数据集接入**：新增 `gbt/household.py`（29 类，MIT）/ `gbt/trashbox.py`（25 键，许可 unknown）、`tools/build_pool_v3.py`（-> `samples4v3.csv`，sha1 分组划分 + 泄漏剔除）、`tools/extract_datasets.py`、`tools/fetch_kaggle.py`（短连接断点续传，实测 22 KB/s -> ~220 KB/s）、`tools/fetch_queue.ps1`、`tests/gbt/test_household_trashbox.py`（20 例） | 数据扩样（W1 支线） |
