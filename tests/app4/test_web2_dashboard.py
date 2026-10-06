@@ -298,3 +298,17 @@ def test_script_parses_with_node_when_available(script: str, tmp_path: Path) -> 
     target.write_text(script, encoding="utf-8")
     proc = subprocess.run([node, "--check", str(target)], capture_output=True, text=True)
     assert proc.returncode == 0, "内联 JS 语法错误：" + proc.stderr[:400]
+
+
+def test_novelty_gate_is_explained_in_the_evidence_block(html: str) -> None:
+    """D-28：判为「无法识别」时，界面必须说明原因是**新颖度门**，而不是黑箱弃权。
+
+    用户看不出原因，就会把「转人工」当成「系统坏了」。所以拒识理由必须显示在
+    证据通道里，并且要带上最近邻相似度与门限两个数值。
+    """
+    assert "assertNote: d.assert_note || null" in html, "决策对象没有带出 assert_note"
+    assert 'res.decision.assertNote === "novelty_below_threshold"' in html
+    assert "新颖度门未通过" in html, "缺少新颖度门的可解释 chip"
+    assert "novelty_cos: firstNum(" in html, "模型卡里的门限阈值没有接入界面"
+    assert "&lt; 门限" in html, "chip 必须同时给出相似度与门限（不可只给结论）"
+

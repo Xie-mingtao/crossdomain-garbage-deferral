@@ -914,9 +914,10 @@ function pickDecision(raw) {
   if (d && typeof d === "object") {
     const st = d.state || (d.accepted === true ? "accept" : null) || (d.needs_review === true ? "unknown" : "unknown");
     const ok = st === "accept" || st === "accept_memory" || st === "unknown";
-    return { state: ok ? st : "unknown", reason: raw.decision_reason_zh || d.reason_zh || d.reason || "" };
+    return { state: ok ? st : "unknown", reason: raw.decision_reason_zh || d.reason_zh || d.reason || "",
+             assertNote: d.assert_note || null };
   }
-  return { state: "unknown", reason: raw.decision_reason_zh || "" };
+  return { state: "unknown", reason: raw.decision_reason_zh || "", assertNote: null };
 }
 function pickMemory(raw) {
   const m = raw.memory;
@@ -1133,7 +1134,10 @@ function adaptCard(c) {
     fine_space: fineSpace,
     gbt: gbt,
     coverage_gaps: Array.isArray(c.coverage_gaps) ? c.coverage_gaps : [],
-    known_limitations: Array.isArray(c.known_limitations) ? c.known_limitations : []
+    known_limitations: Array.isArray(c.known_limitations) ? c.known_limitations : [],
+    /* D-28 新颖度门：kNN 库 top-1 余弦低于该值 -> 拒识转人工（0/缺省表示未启用） */
+    novelty_cos: firstNum((c.novelty_gate || {}).memory_novelty_cos, pol.memory_novelty_cos),
+    novelty_enabled: !!((c.novelty_gate || {}).enabled)
   };
 }
 function adaptStats(st) {
@@ -1405,6 +1409,12 @@ function renderResult(res) {
         chipsOut.push(`<span class="chip">与次近邻间距 <b>${fmt(ev.knn.margin, 3)}</b></span>`);
       }
       chipsOut.push(`<span class="chip${ev.agreement ? "" : " is-warn"}">${ev.agreement ? "头部与 kNN 结论一致" : "头部与 kNN 结论不一致"}</span>`);
+      /* D-28：解释"为什么判为无法识别"——不是置信度低，而是训练库里没有相似样本 */
+      if (res.decision.assertNote === "novelty_below_threshold") {
+        const nt = (S.card && numOrNull(S.card.novelty_cos)) || null;
+        chipsOut.push(`<span class="chip is-warn">新颖度门未通过：最近邻相似度 <b>${fmt(ev.knn.cos1, 3)}</b>`
+          + (nt === null ? "" : ` &lt; 门限 <b>${fmt(nt, 2)}</b>`) + `，已转人工</span>`);
+      }
       if (ev.knn.bank_size) { chipsOut.push(`<span class="chip">画像库 <b>${ev.knn.bank_size}</b> 张</span>`); }
     }
     $("evidenceBasis").textContent = basis
