@@ -670,6 +670,14 @@ html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none
       <div class="guess-row" id="guessRow" hidden>
         <span class="chip is-warn">模型猜测（已降级，仅供参考）<b id="guessText">–</b></span>
       </div>
+      <div class="detect" id="evidenceBlock" hidden>
+        <div class="detect-head">
+          <span>证据通道 · 融合决策</span>
+          <span class="mono" id="evidenceBasis">–</span>
+        </div>
+        <div class="chips chips-tight" id="evidenceChips"></div>
+        <p class="sub" id="evidenceNote"></p>
+      </div>
       <p class="reason" id="decisionReason" hidden></p>
       <div class="guide">
         <div class="guide-head">
@@ -1086,6 +1094,8 @@ function adaptClassify(raw, p6) {
     coarse: coarse, fine: fine, decision: pickDecision(raw), memory: pickMemory(raw),
     guess: pickGuess(raw), detections: dets, nItems: nRaw === null ? Math.max(1, dets.length || 1) : nRaw,
     guidance: pickGuidance(raw, coarse), research6: pickResearch6(raw, p6), timing: pickTiming(raw),
+    evidence: (raw.evidence && typeof raw.evidence === "object") ? raw.evidence : null,
+    decisionBasis: (raw.decision_basis && typeof raw.decision_basis === "object") ? raw.decision_basis : null,
     fallback: raw.fallback === true,
     fallbackNote: ((raw.fallback_detail || {}).note || raw.detection_note || ""),
     fallbackDetail: (raw.fallback_detail && typeof raw.fallback_detail === "object") ? raw.fallback_detail : null
@@ -1169,6 +1179,11 @@ const DEMO_CASES = {
     label: "接受 accept", scene: "single",
     payload: {
       schema_version: 2, image_sha1: "a41f7c9e2b0d85c3", fallback: false,
+      evidence: { channels: ["coarse", "fine", "knn"], weights: { coarse: 0.35, fine: 0.35, knn: 1 },
+        fused_probs: [0.945, 0.014, 0.026, 0.015],
+        knn: { label: 0, cos1: 0.964, cos2: 0.612, margin: 0.352, mode: "balanced", bank_size: 17058 },
+        agreement: true },
+      decision_basis: { pred: 0, conf: 0.945, entropy: 0.238, source: "fused" },
       model: { run_id: "gcnet_eb3-s0", backbone: "efficientnet_b3+gcnet", calibrated: true, tau_conf: 0.60, tau_ent: 1.20 },
       coarse4: { code: "recyclable", label_zh: "可回收物", label_en: "Recyclable", conf: 0.932, probs: { recyclable: 0.932, hazardous: 0.021, kitchen: 0.031, residual: 0.016 } },
       fine: { code: "brown-glass", label_zh: "棕色玻璃瓶", label_en: "Brown glass", conf: 0.812, topk: [
@@ -1339,6 +1354,7 @@ function renderResult(res) {
     $("guideTitle").textContent = "投放指引"; $("guideBin").innerHTML = "";
     $("guideSteps").innerHTML = `<li>识别后显示该类的投放步骤。</li>`;
     hide($("detectBlock")); $("detectList").innerHTML = ""; $("nItems").textContent = "n_items –";
+    hide($("evidenceBlock")); $("evidenceChips").innerHTML = ""; $("evidenceBasis").textContent = "–";
     drawBoxes([], 0);
     $("correctBtn").disabled = true;
     $("resultHint").textContent = "模型未弃权时可直接采纳，也可随时改判。";
@@ -1375,6 +1391,35 @@ function renderResult(res) {
     $("guessText").textContent = `${res.guess.zh}${res.guess.conf === null ? "" : "（" + pct(res.guess.conf) + "）"}`;
     show($("guessRow"));
   } else { hide($("guessRow")); }
+  /* D-21 证据通道：三通道融合（四分类头 + 12 细类头映射 + 嵌入 k 近邻）
+     只有 >=2 个通道时才展示；kNN 证据必须可解释（相似度 + 是否与头部一致）。 */
+  const ev = res.evidence || null;
+  const basis = res.decisionBasis || null;
+  if (ev && Array.isArray(ev.channels) && ev.channels.length >= 2) {
+    const CN = { coarse: "四分类头", fine: "12 细类头→四大类", knn: "嵌入 k 近邻" };
+    const w = ev.weights || {};
+    const chipsOut = ev.channels.map((c) => `<span class="chip${c === "knn" ? " is-top" : ""}">${esc(CN[c] || c)} <b>×${fmt(w[c], 2)}</b></span>`);
+    if (ev.knn) {
+      chipsOut.push(`<span class="chip">最近邻相似度 <b>${fmt(ev.knn.cos1, 3)}</b></span>`);
+      if (ev.knn.margin !== null && ev.knn.margin !== undefined) {
+        chipsOut.push(`<span class="chip">与次近邻间距 <b>${fmt(ev.knn.margin, 3)}</b></span>`);
+      }
+      chipsOut.push(`<span class="chip${ev.agreement ? "" : " is-warn"}">${ev.agreement ? "头部与 kNN 结论一致" : "头部与 kNN 结论不一致"}</span>`);
+      if (ev.knn.bank_size) { chipsOut.push(`<span class="chip">画像库 <b>${ev.knn.bank_size}</b> 张</span>`); }
+    }
+    $("evidenceBasis").textContent = basis
+      ? `融合置信 ${pct(basis.conf)} · 熵 ${fmt(basis.entropy, 2)}`
+      : "已融合";
+    $("evidenceChips").innerHTML = chipsOut.join("");
+    $("evidenceNote").textContent = ev.knn
+      ? "kNN 结论可追溯：给出最像的已标注样本类别与余弦相似度，不是黑箱概率。"
+      : "当前仅头部通道参与融合。";
+    show($("evidenceBlock"));
+  } else {
+    hide($("evidenceBlock"));
+    $("evidenceChips").innerHTML = "";
+    $("evidenceBasis").textContent = "–";
+  }
   /* 决策依据：始终以文案给出，不靠颜色表意 */
   const reasonBits = [];
   if (res.decision.reason) { reasonBits.push(res.decision.reason); }

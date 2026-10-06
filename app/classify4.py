@@ -121,6 +121,19 @@ class Classifier4Service:
             "detector_conf": float(cfg.get("detector_conf", 0.25)),
             "detector_iou": float(cfg.get("detector_iou", 0.5)),
             "detector_max_items": int(cfg.get("detector_max_items") or 20),
+            # ---- D-21 多证据融合：四分类头 + 12 细类头（映射到四大类）+ 嵌入 k 近邻 ----
+            # 默认关闭；只有 configs/app.yaml 显式打开 evidence_fusion 时才改变决策口径，
+            # 因此既有单测与冻结契约不受影响。
+            "evidence_fusion": bool(cfg.get("evidence_fusion", False)),
+            "knn_enabled": bool(cfg.get("knn_enabled", True)),
+            "knn_bank": str(cfg.get("knn_bank") or "artifacts/clf4/knn/bank.npz"),
+            "knn_mode": str(cfg.get("knn_mode") or "balanced"),
+            "knn_k": int(cfg.get("knn_k") or 15),
+            "knn_per_class": int(cfg.get("knn_per_class") or 3),
+            "knn_pool": int(cfg.get("knn_pool") or 100),
+            "fuse_w_coarse": float(cfg.get("fuse_w_coarse", 0.35)),
+            "fuse_w_fine": float(cfg.get("fuse_w_fine", 0.35)),
+            "fuse_w_knn": float(cfg.get("fuse_w_knn", 1.0)),
         }
         self.store = store
         self._preprocess = preprocess_fn
@@ -134,6 +147,9 @@ class Classifier4Service:
         # 细类头与检测器：构造自身不抛错（内部全部 try/except），失败只降级
         self.fine = FineHead(self.cfg)
         self.detector = Detector4(self.cfg)
+        self.bank = None
+        self.bank_error = None
+        self._load_bank()
 
     # ---------------- 装载 ----------------
     def _load(self) -> None:
@@ -175,6 +191,82 @@ class Classifier4Service:
             raise Classify4Error("logits 含 NaN/Inf")
         return logits, emb
 
+    # ---------------- D-21：嵌入库与多证据融合 ----------------
+    def _load_bank(self) -> None:
+        """装载训练池画像嵌入库；缺失/非法只降级为 None，绝不阻断主链路。"""
+        if not self.cfg["evidence_fusion"] or not self.cfg["knn_enabled"]:
+            return
+        try:
+            from clf4.knn import EmbeddingBank
+            from app.fine4 import _resolve
+            path = _resolve(self.cfg["knn_bank"])
+            if not Path(path).is_file():
+                self.bank_error = "嵌入库不存在：" + str(path)
+                return
+            self.bank = EmbeddingBank.load(path)
+        except Exception as exc:                                    # noqa: BLE001
+            self.bank = None
+            self.bank_error = type(exc).__name__ + ": " + str(exc)
+
+    @staticmethod
+    def _fine_to_coarse(p12) -> np.ndarray:
+        """12 细类概率按 GB/T 映射求和到四大类（与 tools/eval_open_set 同口径）。"""
+        from app import taxonomy4
+        from gbt import taxonomy as T
+        out = np.zeros(4, dtype=np.float64)
+        codes = taxonomy4.fine_codes()
+        for i, v in enumerate(np.asarray(p12, dtype=np.float64)):
+            if i >= len(codes):
+                break
+            out[CATEGORY_KEYS.index(T.coarse4_of_fine12(codes[i]))] += float(v)
+        tot = out.sum()
+        return out / tot if tot > 0 else np.full(4, 0.25)
+
+    def _evidence(self, x, img, emb, coarse_probs):
+        """加权几何平均融合三通道；可用通道 < 2 时返回 None（不做融合）。返回 (payload, probs)。"""
+        w = {"coarse": self.cfg["fuse_w_coarse"], "fine": self.cfg["fuse_w_fine"],
+             "knn": self.cfg["fuse_w_knn"]}
+        parts = [(np.asarray(coarse_probs, dtype=np.float64), w["coarse"])]
+        fine_probs = None
+        if self.fine.loaded:
+            fx = x
+            if self.fine.image_size != self.cfg["image_size"]:
+                fx = self._preprocess(img, self.fine.image_size)
+            fp = self.fine.predict(fx, self.fine.image_size)
+            if fp and fp.get("probs"):
+                fine_probs = self._fine_to_coarse(fp["probs"])
+                parts.append((fine_probs, w["fine"]))
+        knn = None
+        if self.bank is not None:
+            knn = self.bank.query(np.asarray(emb, dtype=np.float32), k=self.cfg["knn_k"],
+                                  mode=self.cfg["knn_mode"],
+                                  per_class=self.cfg["knn_per_class"],
+                                  pool_k=self.cfg["knn_pool"])[0]
+            parts.append((np.asarray(knn["probs"], dtype=np.float64), w["knn"]))
+        if len(parts) < 2:
+            return None, np.asarray(coarse_probs, dtype=np.float64)
+        acc = np.ones(4, dtype=np.float64)
+        wsum = 0.0
+        for p, ww in parts:
+            acc *= np.clip(p, 1e-9, 1.0) ** ww
+            wsum += ww
+        fused = acc ** (1.0 / wsum)
+        fused = fused / fused.sum()
+        payload = {
+            "channels": [c for c in ("coarse", "fine", "knn")
+                         if (c == "coarse") or (c == "fine" and fine_probs is not None)
+                         or (c == "knn" and knn is not None)],
+            "weights": w, "fused_probs": [round(float(v), 6) for v in fused],
+            "knn": (None if knn is None else {
+                "label": int(knn["label"]), "cos1": round(float(knn["cos1"]), 6),
+                "cos2": (None if knn["cos2"] is None else round(float(knn["cos2"]), 6)),
+                "margin": (None if knn["margin"] is None else round(float(knn["margin"]), 6)),
+                "mode": knn["mode"], "bank_size": (len(self.bank) if self.bank else 0)}),
+            "agreement": (knn is not None
+                          and int(knn["label"]) == int(np.argmax(np.asarray(coarse_probs)))),
+        }
+        return payload, fused
+
     def classify(self, image_bytes: bytes) -> dict:
         if not self.loaded:
             raise Classifier4NotLoaded(self.load_error or "四分类模型未装载")
@@ -193,16 +285,29 @@ class Classifier4Service:
                  "category_zh": CATEGORY_ZH[CATEGORY_KEYS[int(c)]], "prob": round(float(probs[c]), 6)}
                 for c in order]
 
-        needs_review = bool(conf < self.cfg["tau_conf"] or entropy > self.cfg["tau_entropy"])
+        # ---- D-21：多证据融合（默认关闭）；关闭时 dec_* 与 coarse 完全相同 ----
+        evidence, dec_probs = None, np.asarray(probs, dtype=np.float64)
+        if self.cfg["evidence_fusion"]:
+            try:
+                evidence, dec_probs = self._evidence(x, img, emb, probs)
+            except Exception as exc:                                # noqa: BLE001
+                evidence = {"error": type(exc).__name__ + ": " + str(exc)}
+                dec_probs = np.asarray(probs, dtype=np.float64)
+        dec_pred = int(np.argmax(dec_probs))
+        dec_conf = float(dec_probs[dec_pred])
+        dec_entropy = float(predictive_entropy(np.asarray([dec_probs]))[0])
+
+        needs_review = bool(dec_conf < self.cfg["tau_conf"]
+                            or dec_entropy > self.cfg["tau_entropy"])
         reason = None
         if needs_review:
-            reason = ("calibrated_confidence_below_threshold" if conf < self.cfg["tau_conf"]
+            reason = ("calibrated_confidence_below_threshold" if dec_conf < self.cfg["tau_conf"]
                       else "predictive_entropy_above_threshold")
 
         memory = None
         if needs_review:
             memory = self.store.memory_query(emb[0])
-        state, category_id, assert_note = "accept", pred, None
+        state, category_id, assert_note = "accept", dec_pred, None
         memory_hit = False
         margin_value = None
         margin_ok = None
@@ -226,7 +331,7 @@ class Classifier4Service:
         if state == "accept":
             m = self.store.memory_query(emb[0])
             if m is not None and m["cos"] >= self.cfg["memory_hint_cos"] and \
-                    int(m["category"]) != pred:
+                    int(m["category"]) != dec_pred:
                 hint = {"category_id": int(m["category"]),
                         "category_zh": CATEGORY_ZH[CATEGORY_KEYS[int(m["category"])]],
                         "cos": round(float(m["cos"]), 6),
@@ -297,6 +402,8 @@ class Classifier4Service:
             fallback_reasons.append("fine_head_unavailable")
         if not self.cfg["calibrated"]:
             fallback_reasons.append("classifier_not_calibrated")
+        if self.cfg["evidence_fusion"] and self.bank is None:
+            fallback_reasons.append("knn_bank_unavailable")
         fallback_detail = {
             "detector": detect_payload.get("backend"),
             "detector_loaded": bool(self.detector.loaded),
@@ -305,6 +412,10 @@ class Classifier4Service:
             "fine_head_backend": self.fine.backend,
             "fine_head_error": self.fine.load_error,
             "calibrated": self.cfg["calibrated"],
+            "knn_bank_loaded": bool(self.bank is not None),
+            "knn_bank_error": self.bank_error,
+            "knn_bank_path": self.cfg["knn_bank"],
+            "evidence_fusion": self.cfg["evidence_fusion"],
             "reasons": fallback_reasons,
             "note": "fallback=True 表示未走完整 v2 链路（检测/细类权重缺失）；"
                     "检测回退为覆盖全图的单框并直接采用四分类结论。",
@@ -316,6 +427,15 @@ class Classifier4Service:
             "fallback": bool(not self.detector.loaded or not self.fine.loaded),
             "fallback_detail": fallback_detail,
             "coarse4": coarse4,
+            # ---- D-21：多证据通道（关闭时 evidence=None，字段保留以便前端统一处理） ----
+            "evidence": evidence,
+            "decision_basis": {
+                "pred": dec_pred,
+                "conf": round(dec_conf, 6),
+                "entropy": round(dec_entropy, 6),
+                "source": ("fused" if (evidence and evidence.get("channels")
+                                       and len(evidence["channels"]) >= 2) else "coarse"),
+            },
             "fine": fine_payload,
             "detections": detect_payload.get("detections") or [],
             "n_items": int(detect_payload.get("n_items") or 0),
