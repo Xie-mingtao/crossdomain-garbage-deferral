@@ -148,7 +148,8 @@ def train_one(args) -> dict:
            "lr_phase1": args.lr_phase1, "lr_backbone": args.lr_backbone, "lr_head": args.lr_head,
            "weight_decay": args.weight_decay, "label_smoothing": args.label_smoothing,
            "class_weights": bool(args.class_weights), "patience": args.patience,
-           "n_classes": n_classes, "fine": bool(args.fine), "samples": Path(args.samples).as_posix()}
+           "n_classes": n_classes, "fine": bool(args.fine), "samples": Path(args.samples).as_posix(),
+           "raw": Path(args.raw).as_posix(), "aug_profile": args.aug_profile}
     cfg_h = config_hash(cfg)
     run_id = f"{args.model}-s{args.seed}" + ("-fine" if args.fine else "")
     out_dir = Path(args.out) / "runs" / run_id
@@ -162,9 +163,14 @@ def train_one(args) -> dict:
                                dtype=torch.float32).to(device)
     crit = nn.CrossEntropyLoss(weight=weights, label_smoothing=args.label_smoothing)
 
+    train_tf = None
+    if args.aug_profile != "base":
+        from clf4.data import build_transforms
+        train_tf = build_transforms(args.image_size, train=True, profile=args.aug_profile)
     train_loader, _ = make_loader(train_rows, raw_root=args.raw, image_size=args.image_size,
                                   train=True, batch_size=args.batch,
-                                  num_workers=args.num_workers, seed=args.seed, fine=args.fine)
+                                  num_workers=args.num_workers, seed=args.seed, fine=args.fine,
+                                  transform=train_tf)
     val_loader, _ = make_loader(val_rows, raw_root=args.raw, image_size=args.image_size,
                                 train=False, batch_size=args.batch,
                                 num_workers=args.num_workers, shuffle=False, fine=args.fine)
@@ -241,13 +247,32 @@ def train_one(args) -> dict:
     torch.save({"state_dict": model.state_dict(), "meta": {"run_id": run_id, "epoch": epochs_run}},
                out_dir / "last.pt")
 
-    test_rows = filter_split(rows, "test")
-    test_loader, _ = make_loader(test_rows, raw_root=args.raw, image_size=args.image_size,
-                                 train=False, batch_size=args.batch,
-                                 num_workers=args.num_workers, shuffle=False, fine=args.fine)
+    # 训练池可以不含 test 划分（例如 samples4r.csv：诚实评测集单独放在别的 CSV 里，
+    # 由 tools/eval_open_set 消费）。此时跳过 test 派生产物，只保留 val。
+    try:
+        test_rows = filter_split(rows, "test")
+    except Data4Error:
+        test_rows = []
+        log["test_split"] = "absent"
+        print(f"[{run_id}] 该 CSV 无 test 划分，跳过 test_logits/test_embed 导出", flush=True)
     _, _, va_logits, va_labels = evaluate_split(model, val_loader, device)
     np.savez_compressed(out_dir / "val_logits.npz", logits=va_logits.astype(np.float32),
                         labels=va_labels.astype(np.int64))
+    if not test_rows:
+        log["seconds"] = round(time.time() - t_start, 3)
+        log["best"] = {"val_macro_f1": best["macro_f1"], "epoch": best["epoch"]}
+        log["epochs_run"] = epochs_run
+        log["status"] = "ok(no_test_split)"
+        (out_dir / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n",
+                                          encoding="utf-8")
+        _append_index(Path(args.out) / "runs" / "index.csv", {
+            "run_id": run_id, "model": args.model, "seed": args.seed, "config_hash": cfg_h,
+            "best_val_macro_f1": best["macro_f1"], "best_epoch": best["epoch"],
+            "epochs_run": epochs_run, "n_train": len(train_rows), "n_val": len(val_rows)})
+        return log
+    test_loader, _ = make_loader(test_rows, raw_root=args.raw, image_size=args.image_size,
+                                 train=False, batch_size=args.batch,
+                                 num_workers=args.num_workers, shuffle=False, fine=args.fine)
     _, _, te_logits, te_labels = evaluate_split(model, test_loader, device)
     te_emb, _emb_labels = extract_features(model, test_loader, device)
     np.savez_compressed(out_dir / "test_embed.npz",
@@ -352,6 +377,8 @@ def build_argparser() -> argparse.ArgumentParser:
     ap.add_argument("--no-amp", dest="amp", action="store_false", default=True)
     ap.add_argument("--limit-train", type=int, default=0, help="冒烟用：只用前 N 个训练样本")
     ap.add_argument("--smoke", action="store_true", help="每阶段 1 个 epoch、1 个 batch")
+    ap.add_argument("--aug-profile", default="base", choices=["base", "strong"],
+                    help="训练期增强档；base = 冻结原协议，strong = 混入真实照片时用（D-21）")
     ap.add_argument("--fine", action="store_true",
                     help="12 细类附录实验（n_classes=12，run_id 加 -fine 后缀）")
     return ap

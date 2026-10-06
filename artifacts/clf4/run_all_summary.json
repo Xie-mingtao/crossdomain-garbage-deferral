@@ -1,0 +1,56 @@
+{
+  "n_planned": 3,
+  "n_ok": 1,
+  "failures": [],
+  "runs": [
+    {
+      "run_id": "efficientnet_b3-s2",
+      "model": "efficientnet_b3",
+      "seed": 2,
+      "best_val_macro_f1": 0.9828723009587025,
+      "seconds": 3876.048
+    }
+  ],
+  "evaluation": {
+    "n_models": 2,
+    "n_runs": 7,
+    "tables": [
+      "T8_model_comparison.csv",
+      "T9_per_class_metrics.csv"
+    ],
+    "figures": [
+      "F8_1_model_comparison.png",
+      "F8_2_confusion_main.png",
+      "F8_3_training_curves.png",
+      "F8_4_per_class_f1.png"
+    ],
+    "best_model": "gcnet_eb3"
+  },
+  "best_model": "gcnet_eb3",
+  "best_run": "artifacts\\clf4\\runs\\gcnet_eb3-s1",
+  "export": {
+    "delta_logits": 1.4454126358032227e-06,
+    "delta_embedding": 7.268041372299194e-06,
+    "tol": 0.0001,
+    "dynamic_batch": "ok",
+    "feature_dim": 1536,
+    "onnx_size_mb": 41.897,
+    "outputs": [
+      "logits",
+      "embedding"
+    ],
+    "status": "ok",
+    "model": "gcnet_eb3",
+    "weights": "artifacts\\clf4\\runs\\gcnet_eb3-s1\\best.pt",
+    "onnx": "artifacts\\clf4\\models\\gcnet_eb3.onnx",
+    "n_classes": 4,
+    "opset": 17,
+    "train_meta": {
+      "run_id": "gcnet_eb3-s1",
+      "seed": 1,
+      "best_val_macro_f1": 0.9792728979752501,
+      "code_commit": "6e1fdfb+dirty"
+    }
+  },
+  "seconds_total": 3908.1
+}

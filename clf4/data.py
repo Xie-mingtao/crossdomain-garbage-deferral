@@ -85,22 +85,47 @@ def category_counts(rows) -> dict:
     return {k: c.get(i, 0) for i, k in enumerate(CATEGORY_KEYS)}
 
 
-def build_transforms(image_size: int = DEFAULT_IMAGE_SIZE, train: bool = False):
-    """返回 torchvision transform；import 延迟到调用时（本机 CPU 环境已装 torch）。"""
+AUG_PROFILES = ("base", "strong")
+
+
+def build_transforms(image_size: int = DEFAULT_IMAGE_SIZE, train: bool = False,
+                     profile: str = "base"):
+    """返回 torchvision transform；import 延迟到调用时。
+
+    ``profile="base"`` 为冻结的原协议（docs\\29 §2.2），任何既有实验与产物口径不变。
+    ``profile="strong"`` 用于**混合真实照片**训练池（D-21）：影棚照与生活照混训时，
+    原协议的增强太弱，模型会过拟合"干净背景"；强档加入 RandAugment 与 RandomErasing
+    并放开裁剪尺度，同时**评测/验证路径逐字不变**（只影响训练期）。
+    """
     from torchvision import transforms
 
-    if train:
+    if not train:
         return transforms.Compose([
-            transforms.RandomResizedCrop(image_size, scale=(0.7, 1.0)),
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomRotation(15),
-            transforms.ColorJitter(0.2, 0.2, 0.2, 0.05),
+            transforms.Resize(int(image_size * 1.14)),
+            transforms.CenterCrop(image_size),
             transforms.ToTensor(),
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ])
+    if profile == "strong":
+        return transforms.Compose([
+            transforms.RandomResizedCrop(image_size, scale=(0.35, 1.0),
+                                         ratio=(0.75, 1.3333)),
+            transforms.RandomHorizontalFlip(0.5),
+            transforms.RandomVerticalFlip(0.2),
+            transforms.RandomRotation(25),
+            transforms.ColorJitter(0.35, 0.35, 0.35, 0.08),
+            transforms.RandAugment(num_ops=2, magnitude=9),
+            transforms.ToTensor(),
+            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+            transforms.RandomErasing(p=0.25, scale=(0.02, 0.15)),
+        ])
+    if profile != "base":
+        raise ValueError(f"未知增强档：{profile!r}（可选 {AUG_PROFILES}）")
     return transforms.Compose([
-        transforms.Resize(int(image_size * 1.14)),
-        transforms.CenterCrop(image_size),
+        transforms.RandomResizedCrop(image_size, scale=(0.7, 1.0)),
+        transforms.RandomHorizontalFlip(),
+        transforms.RandomRotation(15),
+        transforms.ColorJitter(0.2, 0.2, 0.2, 0.05),
         transforms.ToTensor(),
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ])
@@ -141,11 +166,15 @@ class Garbage4Dataset:
 
 def make_loader(rows, raw_root=DEFAULT_RAW_ROOT, image_size=DEFAULT_IMAGE_SIZE, train=False,
                 batch_size: int = 32, num_workers: int = 4, shuffle: bool | None = None,
-                fine: bool = False, seed: int = 0):
-    """构造 DataLoader（shuffle 默认 = train）。返回 (loader, dataset)。"""
+                fine: bool = False, seed: int = 0, transform=None):
+    """构造 DataLoader（shuffle 默认 = train）。返回 (loader, dataset)。
+
+    ``transform`` 显式给出时直接使用（用于 strong 增强档），否则按 ``train`` 取 base 档。
+    """
     from torch.utils.data import DataLoader
 
-    ds = Garbage4Dataset(rows, raw_root=raw_root, image_size=image_size, train=train, fine=fine)
+    ds = Garbage4Dataset(rows, raw_root=raw_root, image_size=image_size, train=train, fine=fine,
+                         transform=transform)
     if shuffle is None:
         shuffle = train
     gen = None

@@ -1,0 +1,10 @@
+true\pred,recyclable,hazardous,kitchen,residual,row_sum
+recyclable,4836,34,15,29,4914
+hazardous,0,426,0,0,426
+kitchen,1,0,441,2,444
+residual,8,2,0,1196,1206
+--normalized--,recyclable,hazardous,kitchen,residual
+recyclable,0.984127,0.006919,0.003053,0.005902
+hazardous,0.000000,1.000000,0.000000,0.000000
+kitchen,0.002252,0.000000,0.993243,0.004505
+residual,0.006633,0.001658,0.000000,0.991708

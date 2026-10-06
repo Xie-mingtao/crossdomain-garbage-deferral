@@ -81,3 +81,8 @@ _conda_envs/
 artifacts/clf4_smoke2/
 artifacts/clf4/tables/*_smoke*
 artifacts/clf4/figures/*_smoke*
+
+# ---- D-21：混合真实照片重训产物（大文件不入 git；tables/figures 入库）----
+artifacts/clf4r/
+artifacts/clf4r_smoke/
+artifacts/clf4/knn/
