@@ -19,6 +19,28 @@ $tmp = Join-Path $Root ".tmp"
 New-Item -ItemType Directory -Force $tmp | Out-Null
 if (-not (Test-Path $py)) { exit 3 }
 
+# --- D-55: keep the ngrok static-domain tunnel alive (fire-and-forget; never wait here) ---
+$tcfg = Join-Path $Root "configs\tunnel.local.json"
+if (Test-Path $tcfg) {
+  $want = ""
+  try { $want = [string]((ConvertFrom-Json ([IO.File]::ReadAllText($tcfg))).ngrok_domain) } catch { $want = "" }
+  $want = $want.Trim()
+  if (-not [string]::IsNullOrWhiteSpace($want)) {
+    $tup = $false
+    try {
+      $tapi = Invoke-RestMethod -Uri "http://127.0.0.1:4040/api/tunnels" -TimeoutSec 5
+      foreach ($tn in $tapi.tunnels) { if ($tn.public_url -like ("*" + $want + "*")) { $tup = $true } }
+    } catch { $tup = $false }
+    if (-not $tup) {
+      $tps = Join-Path $Root "tools\tunnel_ngrok.ps1"
+      if (Test-Path $tps) {
+        Start-Process -WindowStyle Hidden -FilePath "powershell.exe" `
+          -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $tps, "-Root", $Root, "-Port", "$Port") | Out-Null
+      }
+    }
+  }
+}
+
 $pat = ":" + $Port + " "
 $listen = (& netstat.exe -ano | Select-String -SimpleMatch $pat | Select-String -SimpleMatch "LISTENING" | Select-Object -First 1)
 if ($listen) { exit 0 }
