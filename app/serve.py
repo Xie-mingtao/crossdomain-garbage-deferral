@@ -62,6 +62,8 @@ from app.classify4 import (SCHEMA4_CONTRACT_VERSION, SCHEMA4_VERSION, Classifier
                             Classifier4Service)
 from app import taxonomy4
 from app.review_store import ReviewStore, ReviewStoreError
+from app.infer import (InferenceTimeout, pin_thread_env, submit_inference,
+                       thread_report)
 
 SCHEMA_VERSION = "1.0.0"
 METHODS = ("msp", "mcd", "ens")
@@ -641,6 +643,7 @@ class ModelService:
 
 def create_app(cfg: dict, log_name: str = "serve"):
     """Flask app 工厂；返回 ``(app, service)``。"""
+    pin_thread_env()   # D-53：务必早于任何 torch/onnxruntime import
     from flask import Flask, jsonify, request, send_file, send_from_directory
     from werkzeug.exceptions import HTTPException
 
@@ -685,6 +688,8 @@ def create_app(cfg: dict, log_name: str = "serve"):
                 "model_loaded": bool(service.loaded), "run_id": cfg["model"]["run_id"]}
         if not service.loaded:
             body["reason"] = service.load_error
+        # D-53：线程泄漏会先在这里暴露，而不是等到进程因 commit 上限崩掉
+        body["threads"] = thread_report()
         return jsonify(body)
 
     @app.get("/model_card")
@@ -744,7 +749,9 @@ def create_app(cfg: dict, log_name: str = "serve"):
             logger.log("predict_failed", level="warning", request_id=rid, code="payload_too_large")
             return _error("payload_too_large", f"图片超过 {max_bytes} 字节", 413, rid)
         try:
-            body = service.predict_one(data)
+            body = submit_inference(service.predict_one, data)
+        except InferenceTimeout as exc:
+            return _error("inference_timeout", str(exc), 504, rid)
         except ImageError as exc:
             logger.log("predict_failed", level="warning", request_id=rid, code="invalid_image",
                        msg=str(exc))
@@ -781,7 +788,9 @@ def create_app(cfg: dict, log_name: str = "serve"):
             if data is None or len(data) == 0:
                 return _error("invalid_image", f"第 {i} 张为空", 400, rid)
             try:
-                body = service.predict_one(data)
+                body = submit_inference(service.predict_one, data)
+            except InferenceTimeout as exc:
+                return _error("inference_timeout", f"第 {i} 张：{exc}", 504, rid)
             except ImageError as exc:
                 return _error("invalid_image", f"第 {i} 张：{exc}", 400, rid)
             results.append({"index": i, **body})
@@ -853,7 +862,9 @@ def create_app(cfg: dict, log_name: str = "serve"):
         if len(data) > max_bytes:
             return _error("payload_too_large", f"图片超过 {max_bytes} 字节", 413, rid)
         try:
-            body = service4.classify(data)
+            body = submit_inference(service4.classify, data)
+        except InferenceTimeout as exc:
+            return _error("inference_timeout", str(exc), 504, rid)
         except ImageError as exc:
             logger.log("classify_failed", level="warning", request_id=rid, code="invalid_image",
                        msg=str(exc))
@@ -863,7 +874,7 @@ def create_app(cfg: dict, log_name: str = "serve"):
         # ---- 契约 v2：注入六类研究线结果（失败 -> null，不影响四分类结论） ----
         if service.loaded and (cfg.get("classifier4") or {}).get("research6", True):
             try:
-                body["research6"] = service.research_probs(data)
+                body["research6"] = submit_inference(service.research_probs, data)
             except Exception as exc:                                # noqa: BLE001
                 body["research6"] = None
                 body.setdefault("fallback_detail", {})["research6_error"] = (
@@ -901,10 +912,11 @@ def create_app(cfg: dict, log_name: str = "serve"):
         if dets is not None and not isinstance(dets, list):
             return _error("invalid_review", "detections 必须是数组", 400, rid)
         try:
-            res = store4.submit_review(sha1, cat, human_fine=_parse_fine4(payload.get("fine")),
-                                       note=payload.get("note"),
-                                       reviewer=payload.get("reviewer"),
-                                       detections=dets, decision=payload.get("decision"))
+            res = submit_inference(
+                store4.submit_review, sha1, cat,
+                human_fine=_parse_fine4(payload.get("fine")),
+                note=payload.get("note"), reviewer=payload.get("reviewer"),
+                detections=dets, decision=payload.get("decision"))
         except ReviewStoreError as exc:
             return _error("invalid_review", str(exc), 400, rid)
         res.update({
@@ -1079,6 +1091,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--port", type=int, default=None, help="覆盖 server.port")
     ap.add_argument("--check", action="store_true", help="只做配置与装载自检，不起服务")
     args = ap.parse_args(argv)
+    pin_thread_env()       # D-53：进程级固定 OMP/BLAS 线程行为
 
     try:
         cfg = load_app_config(args.config)

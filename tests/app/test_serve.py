@@ -269,7 +269,20 @@ class TestMeta:
         cfg_path, cfg = trained
         client, _ = _client(cfg)
         h = client.get("/healthz").get_json()
-        assert h == {"status": "ok", "model_loaded": True, "run_id": "deadbeef0000-s0"}
+        # D-53: /healthz now also carries the inference-worker/thread report. Assert the
+        # stable contract keys rather than a whole-dict equality, so adding diagnostics
+        # fields does not break this test, then assert the thread report shape.
+        assert h["status"] == "ok"
+        assert h["model_loaded"] is True
+        assert h["run_id"] == "deadbeef0000-s0"
+        required = {"active_threads", "request_threads", "worker_alive",
+                    "worker_ident", "worker_ok", "worker_err", "worker_timeout",
+                    "worker_queue_depth", "worker_busy_s", "pinned",
+                    "omp_wait_policy", "os_threads", "cpu_seconds"}
+        assert required <= set(h["threads"]), sorted(set(h["threads"]))
+        assert h["threads"]["worker_alive"] is True
+        assert h["threads"]["pinned"] is True
+        assert h["threads"]["omp_wait_policy"] == "PASSIVE"
         card = client.get("/model_card").get_json()
         assert card["run_id"] == "deadbeef0000-s0"
         assert card["training_data"]["classes"] == CLASS_NAMES
