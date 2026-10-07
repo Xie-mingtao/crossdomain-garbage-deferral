@@ -103,3 +103,8 @@
 | 2026-10-07 | Codex | 运维：`\wood_serve` 看门狗**重新启用**（幂等，端口已在监听则退出）；单实例服务 PID 11800，`/healthz` `ok/3 threads/pinned=PASSIVE`；公网隧道外网核验 **HTTP 200** | 运维 |
 | 2026-10-07 | Codex | 补记 **D-50/D-51/D-52**（此前代码已引用但未登记）：D-50 新照片分口径精度表 `tools\new_image_report.py`；D-51 重训链重启改为按 PID 杀+幂等拉起；D-52 新增 `-SkipCalib` 防止覆盖已标定门限 | D-50..D-52 |
 | 2026-10-07 | Codex | **D-53 验收判据修正**：`threading.active_count()` 只数 Python 线程，而泄漏的 8,790 线程绝大多数是 OpenMP **原生**线程——原探针在故障版本上会"假通过"。`app\infer.py` 新增 `os_thread_count()`（`CreateToolhelp32Snapshot`）与 `process_cpu_seconds()`，`/healthz` 暴露 `threads.os_threads` / `threads.cpu_seconds`；`tools\check_thread_leak.py` 主判据改为**OS 线程数 + 空闲 CPU** 并新增**预热阶段**（惰性建池 +24 有界，不得计入增长率）。实测：稳态 **−0.050 OS 线程/请求**、**空闲 0.003 核**（故障版本 ~15 核） | D-53 |
+| 2026-10-07 | Codex | `app\serve.py` 新增可配置 CORS 白名单（`server.cors_origins` 正则校验 + `after_request` 命中回显）；`configs\app.yaml` 回填三条来源。供 Pages 静态页跨域调用 | D-55 |
+| 2026-10-07 | Codex | 前端网络层支持构建期注入 API 基址（`<meta name="wood-api-base">` + `fetchJSON` 唯一出口 + `ngrok-skip-browser-warning` 头），源文件保持零 CDN | D-55 |
+| 2026-10-07 | Codex | 新增 `tools\build_pages.py`（基址注入 + 互链重写 + 自包含自检，产物 `deploy\pages`）与 `tests\tools\test_build_pages.py` | D-55 |
+| 2026-10-07 | Codex | 新增 `tools\tunnel_ngrok.ps1`（ngrok 固定域名隧道，幂等 + 按 PID 收敛）；`tools\serve_demo.ps1` 接入 2 分钟自愈；`tools\tunnel_serve.ps1` 改为转发 | D-55 |
+| 2026-10-07 | Codex | 新增 `docs\47_长期固定地址与分享方案.md`；`docs\36` 重写为 v2.0；`docs\01` 升至 v1.7；tests **876 用例全绿**（基线 846） | D-55 |
