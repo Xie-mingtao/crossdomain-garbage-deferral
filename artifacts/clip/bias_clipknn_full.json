@@ -1,0 +1,34 @@
+{
+ "weights": "artifacts/clip/ViT-B-32.pt",
+ "kind": "clip_knn_bias",
+ "bank": "artifacts/clip/bank_clip_full.npz",
+ "bank_n": 30088,
+ "views": [
+  "center",
+  "center_flip"
+ ],
+ "k": 20,
+ "beta": 20.0,
+ "fit": {
+  "datasets": [
+   "garbage12:val"
+  ],
+  "fit_n": 2278,
+  "objective": "macro_f1",
+  "bias": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "note": "per-class additive logit bias for the CLIP-kNN channel; fitted on garbage12:val ONLY, bank=bank_clip_full"
+ },
+ "evidence": {
+  "fit_acc_before": 0.9881,
+  "fit_acc_after": 0.9881,
+  "fit_macro_f1_before": 0.9878,
+  "fit_macro_f1_after": 0.9878,
+  "household30_test_knn_acc_no_bias": 0.9708,
+  "household30_test_knn_acc_with_bias": 0.9708
+ }
+}

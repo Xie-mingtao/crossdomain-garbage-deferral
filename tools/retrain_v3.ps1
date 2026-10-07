@@ -18,14 +18,16 @@ param(
   [string]$Tag = 'v3',
   [switch]$SkipPool,
   [switch]$SkipTrain,
-  [switch]$SkipBank
+  [switch]$SkipBank,
+  [int]$Port = 5080,
+  [switch]$SkipRestart
 )
 $ErrorActionPreference = 'Continue'
 $env:PYTHONIOENCODING = 'utf-8'
 $CPU = 'C:\Users\13399\anaconda3\envs\wood\python.exe'
 $GPU = 'D:\wood\_venv\gpu\Scripts\python.exe'
 $LOG = 'D:\wood\artifacts\clf4r\logs\retrain_v3.log'
-$PORT = 5080
+$PORT = $Port
 Set-Location 'D:\wood'
 
 function W($m) {
@@ -109,12 +111,31 @@ if ($HAVE_FINE) { $fineArg = "--fine-onnx $FINE_ONNX --fine-run-id gcnet_eb3-s0$
 $rc = Run $CPU "-m tools.calibrate_evidence --objective acc-floor --onnx $COARSE_ONNX $fineArg --bank $BANK --calib realwaste_split:val,garbage12:val@0,taco:val@0,household30:val@0 --report realwaste_split:test,taco:val@1,household30:test,trashbox:test --search-weights --write-config --run-id gcnet_eb3-s0$Tag"
 if ($rc -ne 0) { W "FATAL: calibration exit=$rc"; exit 3 }
 
-W '=== restart serve so the new config is read (watchdog respawns within 2 min) ==='
-$listen = Get-NetTCPConnection -LocalPort $PORT -State Listen -ErrorAction SilentlyContinue
-if ($listen) {
-  foreach ($c in $listen) { Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue }
-  W ("stopped pid(s) " + (($listen | ForEach-Object { $_.OwningProcess }) -join ','))
+if ($SkipRestart) {
+  # D-51: config is on disk but the running service still holds the OLD model. Use this
+  # switch when the demo must not blink (public tunnel) and restart it by hand later.
+  W '=== serve restart skipped (SkipRestart): running service still uses the old config ==='
 } else {
-  W 'no listener on port; nothing to stop'
+  W '=== restart serve so the new config is read ==='
+  # D-51 fix: the old block killed the port listener and relied on a scheduled-task
+  # watchdog to respawn it. That watchdog is not always registered, so the demo could
+  # stay dead after a chain run. New behaviour: kill the listener by PID read from
+  # netstat, then immediately relaunch through tools/serve_demo.ps1 (idempotent).
+  $pat = ':' + $PORT + ' '
+  $pids = @()
+  foreach ($l in (& netstat.exe -ano | Select-String -SimpleMatch $pat | Select-String -SimpleMatch 'LISTENING')) {
+    $tok = ($l.ToString() -split '\s+') | Where-Object { $_ -ne '' }
+    if ($tok.Count -ge 5) { $pids += $tok[$tok.Count - 1] }
+  }
+  $pids = $pids | Sort-Object -Unique
+  if ($pids.Count -gt 0) {
+    foreach ($procId in $pids) { Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue }
+    W ('stopped pid(s) ' + ($pids -join ','))
+    Start-Sleep -Seconds 3
+  } else {
+    W 'no listener on port; nothing to stop'
+  }
+  Run 'powershell.exe' ('-NoProfile -ExecutionPolicy Bypass -File D:\wood\tools\serve_demo.ps1 -Root D:\wood -Port ' + $PORT)
+  Start-Sleep -Seconds 25
 }
 W "=== chain done (tag=$Tag, fine=$HAVE_FINE) ==="
