@@ -108,3 +108,5 @@
 | 2026-10-07 | Codex | 新增 `tools\build_pages.py`（基址注入 + 互链重写 + 自包含自检，产物 `deploy\pages`）与 `tests\tools\test_build_pages.py` | D-55 |
 | 2026-10-07 | Codex | 新增 `tools\tunnel_ngrok.ps1`（ngrok 固定域名隧道，幂等 + 按 PID 收敛）；`tools\serve_demo.ps1` 接入 2 分钟自愈；`tools\tunnel_serve.ps1` 改为转发 | D-55 |
 | 2026-10-07 | Codex | 新增 `docs\47_长期固定地址与分享方案.md`；`docs\36` 重写为 v2.0；`docs\01` 升至 v1.7；tests **876 用例全绿**（基线 846） | D-55 |
+| 2026-10-07 | Codex | 静态页发布改用 **GitHub Pages**（零注册，替代 Cloudflare Pages）：`https://xie-mingtao.github.io/wood-demo/` 与 `/research.html` 实测 **200**；发布前敏感串扫描全 0 命中；`cors_origins` 追加该来源 | D-56 |
+| 2026-10-07 | Codex | `tools\build_pages.py` 跑通并发布 `deploy/pages`（独立仓库 `Xie-mingtao/wood-demo`，仅 3 HTML + README）；`docs\47` 升至 v1.1（§11 实测回填） | D-56 |
