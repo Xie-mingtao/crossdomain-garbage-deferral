@@ -87,3 +87,9 @@
 | 2026-10-06 | Codex | 新增 `tools/eval_fusion.py`（离线多通道融合评测，与服务端共用 `clf4.fuse`）；产出**严格未见域（LODO）**数字：监督 0.5116 / CLIP 0.6617 / 融合 0.6171 → D-41 | 论文结果章 |
 | 2026-10-06 | Codex | 修掉两个静默缺陷：`object_hint` 绑在融合 payload 上（fuse_w_clip=0 时物体名消失）、CLIP 偏置 json 的 `fit.bias` 层级不被读取（**偏置从未生效**）→ D-42 | 缺陷修复 |
 | 2026-10-06 | Codex | 新增 `docs\43_CLIP开集通道与融合评测.md` v1.0（词表/装载三约束/多视图负面结果/偏置表/域内与 LODO 融合表/已知限制）；新增 `tests/app4/test_clip4.py` 20 例 | 文档收口 |
+| 2026-10-07 | Codex | **D-45**：CLIP 嵌入检索并入服务 `/classify`（第 5 条证据通道）：`app/classify4.py` 新增 `_load_clip_bank` 热加载、`clipknn` 通道；`app/clip4.py` 同时返回 kNN 视图向量且与 `clip_views` 解耦；`app/serve.py` 白名单补 7 键 + 非负/全零/视图校验；新增 `tests/app4/test_clipknn.py`（16 例） | D-45 |
+| 2026-10-07 | Codex | **D-47**：`clf4.prepare` 重建划分（TrashBox +1,981 真实照片、去重 8、605 样本重洗）→ 07:58:45 之前一切划分相关指标作废；核验 35,402 组无一组跨 split | D-47 |
+| 2026-10-07 | Codex | **D-48**：口径澄清——`household30:test` 半数为真实照片（1,175 `real_world` + 1,157 `default`）；部署银行改为「训练池 train 划分」（12,350 向量，域内 acc 0.9601 / `real_world` 半侧融合 0.9226），严格未见域（8,350）0.7007 并列保留；`configs/app.yaml` 切银行并把 CLIP 家族权重改为 1:3 | D-48 |
+| 2026-10-07 | Codex | 新增 `tools/probe_classify.py`（对运行中服务发真实 multipart 请求的端到端探针，支持按 dataset:split:variant 自动选样与 OK/WRONG 判定）；`tools/clip_bank.py` 扩展 `--alpha` / `--dump-preds` / 按变体分解（`per_variant`） | 端到端验证 |
+| 2026-10-07 | Codex | 真实照片实测：`household30:test` `real_world` 40 张经真实 HTTP → **39 正确接受 / 1 正确弃权 / 0 错判**（top-1 97.5%，接受口径 100%）；用户现场失败用例（不锈钢盆）→ `accept / 可回收物` | 演示验收 |
+| 2026-10-07 | Codex | 新增 `docs\44_CLIP_kNN_银行与融合.md`、`docs\45_工作总结_2026-10-07.md`；`docs\01` 补 40–45 索引；`docs\08` 基线刷新为 **790 passed / 68 文件**；`DECISIONS.md` 追加 D-46（docs\27 §4 六项逐条裁定）/ D-47 / D-48 | 文档收口 |

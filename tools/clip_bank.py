@@ -116,6 +116,17 @@ def _subset(rows, specs):
     return [r for r in rows if "%s:%s" % (r["dataset"], r["split"]) in want]
 
 
+def _variant_of(row):
+    """Sub-folder tag inside a dataset (e.g. household30 default vs real_world)."""
+    rp = (row.get("rel_path") or "").replace("\\", "/")
+    by = rp.lower()
+    if "real_world" in by:
+        return "real_world"
+    if "/default/" in by:
+        return "default"
+    return ""
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="CLIP image-embedding bank + fusion eval")
     ap.add_argument("--samples", default=DEFAULT_SAMPLES)
@@ -135,6 +146,10 @@ def main(argv=None) -> int:
     ap.add_argument("--objective", default="macro_f1",
                     choices=["acc", "macro_f1", "balanced"])
     ap.add_argument("--dump", default="")
+    ap.add_argument("--alpha", type=float, default=-1.0,
+                    help="fixed fusion weight on the kNN branch; <0 keeps the oracle sweep (diagnostic only)")
+    ap.add_argument("--dump-preds", default="",
+                    help="CSV of per-sample predictions for auditing")
     args = ap.parse_args(argv)
 
     from clf4.clip_zoo import (VIEW_SET_ALL, VIEW_SET_CENTER, VIEW_SET_FLIP,
@@ -159,6 +174,7 @@ def main(argv=None) -> int:
     print("== encoding target %s (n=%d, views=%s) ==" % (args.eval_on, len(trows), args.views))
     Et, Zt, yt, _, _, _ = encode_split(clf, trows, views, args.cache_dir,
                                        "tgt_" + args.eval_on.replace(":", "_").replace(",", "+"))
+    variants = [_variant_of(r) for r in trows]
 
     fspecs = _split_specs(args.fit_bias_from) if args.fit_bias_from else []
     Zf = Lk_f = yf = None
@@ -249,6 +265,38 @@ def main(argv=None) -> int:
         print("    alpha=%.1f  acc=%.4f  macroF1=%.4f" % (a, m["accuracy"], m["macro_f1"]))
         if m["accuracy"] > best[1]:
             best = (a, m["accuracy"])
+    Pf_fixed = None
+    if args.alpha is not None and args.alpha >= 0.0:
+        a = float(args.alpha)
+        if a <= 0.0:
+            Pf_fixed = Pz
+        elif a >= 1.0:
+            Pf_fixed = Pk_b
+        else:
+            Pf_fixed = fuse_weighted([(Pk_b, a), (Pz, 1.0 - a)])
+        mf = _metrics(yt, Pf_fixed.argmax(axis=1))
+        res["fusion_alpha_fixed"] = {"alpha": a, "metrics": mf}
+        print("    [fixed alpha=%.2f] acc=%.4f  macroF1=%.4f  (deployable)"
+              % (a, mf["accuracy"], mf["macro_f1"]))
+
+    labelled = sorted(set(v for v in variants if v))
+    if labelled:
+        res["per_variant"] = {}
+        for v in labelled:
+            idx = np.array([i for i, x in enumerate(variants) if x == v], dtype=int)
+            if len(idx) == 0:
+                continue
+            blk = {"n": int(len(idx)),
+                   "zeroshot": _metrics(yt[idx], Pz[idx].argmax(axis=1)),
+                   "knn": _metrics(yt[idx], Pk_b[idx].argmax(axis=1))}
+            line = "    variant %-11s n=%5d  zs=%.4f  knn=%.4f" % (
+                v, len(idx), blk["zeroshot"]["accuracy"], blk["knn"]["accuracy"])
+            if Pf_fixed is not None:
+                blk["fusion_alpha_fixed"] = _metrics(yt[idx], Pf_fixed[idx].argmax(axis=1))
+                line += "  fused=%.4f" % blk["fusion_alpha_fixed"]["accuracy"]
+            res["per_variant"][v] = blk
+            print(line)
+
     res["best_alpha_by_acc_on_this_domain"] = best[0]
     res["_warning"] = ("alpha chosen on the evaluation domain is ORACLE. Pick alpha on a "
                        "validation domain before quoting any number.")
@@ -258,6 +306,21 @@ def main(argv=None) -> int:
         Path(args.dump).parent.mkdir(parents=True, exist_ok=True)
         Path(args.dump).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         print("wrote %s" % args.dump)
+    if args.dump_preds:
+        Path(args.dump_preds).parent.mkdir(parents=True, exist_ok=True)
+        import csv as _csv
+        _Pz = Pz.argmax(axis=1)
+        _Pk = Pk_b.argmax(axis=1)
+        _src = Pf_fixed if Pf_fixed is not None else Pk_b
+        with open(args.dump_preds, "w", encoding="utf-8", newline="") as fh:
+            w = _csv.writer(fh)
+            w.writerow(["file_sha1", "dataset", "variant", "y", "zs_pred", "knn_pred",
+                        "fused_pred", "fused_conf"])
+            for i, r in enumerate(trows):
+                w.writerow([r.get("file_sha1", ""), r.get("dataset", ""), variants[i],
+                            int(yt[i]), int(_Pz[i]), int(_Pk[i]), int(_src[i].argmax()),
+                            "%.6f" % float(_src[i].max())])
+        print("wrote %s" % args.dump_preds)
     return 0
 
 

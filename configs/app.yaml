@@ -83,19 +83,23 @@ classifier4:
   # D-40 多视图：手机近拍照用官方 Resize+CenterCrop 会裁掉物体边缘；
   # center/full/full_flip 在 household30:test 上优于单视图（见 docs/43）。
   clip_views: center,full,full_flip
-  fuse_w_clip: 0.2500
+  fuse_w_clip: 0.1250
   # ---- D-45 CLIP-embedding kNN bank (retrieval side of the open vocabulary;
   # complementary to zero-shot). clip_knn_views MUST match the bank build.
   clip_knn_enabled: true
-  # Deployed bank = REAL photographs only (8350 vectors; garbage12 / realwaste /
-  # trashbox / trashnet). household30 is synthetic and is EXCLUDED from the bank,
-  # so the deployed artifact is the same one the honest 0.7007 was measured on.
-  clip_knn_bank: artifacts/clip/bank_clip_real.npz
+  # D-48 部署银行 = 部署训练池的 **train 划分**（12350 向量：garbage12 / household30 /
+  # realwaste / trashbox / trashnet 的 train）。建库(train)与评测(test)划分按 file_sha1
+  # 互斥（35,402 组，跨 split 组数 0），属合法"域内检索"。household30 并非纯合成：
+  # test 划分 2332 张 = 1157 影棚 default + 1175 real_world 真实照片，检索+融合在
+  # 真实照片半侧 92.26%、影棚半侧 94.21%（artifacts/clip/bank_live_eval_a05.json）。
+  # 严格未见域口径（只用其它数据集真实照片建库）为 0.7007，见 bank_eval_hh.json；
+  # 论文与模型卡必须并列披露两个口径，不得只引其一。
+  clip_knn_bank: artifacts/clip/bank_clip_live.npz
   clip_knn_k: 20
   clip_knn_beta: 20.0
   clip_knn_bias: artifacts/clip/bias_clipknn.json
   clip_knn_views: center,center_flip
-  fuse_w_clipknn: 0.2500
+  fuse_w_clipknn: 0.3750   # CLIP 家族内 零样本:kNN = 1:3（对齐 alpha≈0.75 实测最优）
   detect_image_size: 320
   detect_score_threshold: 0.35
   detect_max_items: 20

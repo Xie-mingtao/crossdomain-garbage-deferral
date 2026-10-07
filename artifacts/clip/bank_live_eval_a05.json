@@ -1,0 +1,803 @@
+{
+  "eval_on": "household30:test",
+  "n": 2332,
+  "views": [
+    "center",
+    "center_flip"
+  ],
+  "bank_from": "garbage12:train,realwaste:train,trashbox:train,trashnet:train",
+  "bank_n": 12350,
+  "k": 20,
+  "beta": 20.0,
+  "objective": "macro_f1",
+  "fit": {
+    "zs_bias": [
+      1.1562,
+      -1.9688,
+      -0.1875,
+      -0.2656
+    ],
+    "knn_bias": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "fit_n": 2278
+  },
+  "zeroshot": {
+    "accuracy": 0.6458,
+    "macro_f1": 0.5355,
+    "per_class": {
+      "recyclable": {
+        "zh": "可回收物",
+        "n": 1329,
+        "precision": 0.6472,
+        "recall": 0.9263,
+        "f1": 0.762,
+        "pred_n": 1902
+      },
+      "hazardous": {
+        "zh": "有害垃圾",
+        "n": 79,
+        "precision": 0.5972,
+        "recall": 0.5443,
+        "f1": 0.5695,
+        "pred_n": 72
+      },
+      "kitchen": {
+        "zh": "厨余垃圾",
+        "n": 310,
+        "precision": 0.788,
+        "recall": 0.5516,
+        "f1": 0.649,
+        "pred_n": 217
+      },
+      "residual": {
+        "zh": "其他垃圾",
+        "n": 614,
+        "precision": 0.4326,
+        "recall": 0.0993,
+        "f1": 0.1616,
+        "pred_n": 141
+      }
+    }
+  },
+  "knn": {
+    "accuracy": 0.9601,
+    "macro_f1": 0.9423,
+    "per_class": {
+      "recyclable": {
+        "zh": "可回收物",
+        "n": 1329,
+        "precision": 0.9655,
+        "recall": 0.9691,
+        "f1": 0.9673,
+        "pred_n": 1334
+      },
+      "hazardous": {
+        "zh": "有害垃圾",
+        "n": 79,
+        "precision": 0.8765,
+        "recall": 0.8987,
+        "f1": 0.8875,
+        "pred_n": 81
+      },
+      "kitchen": {
+        "zh": "厨余垃圾",
+        "n": 310,
+        "precision": 0.9735,
+        "recall": 0.9484,
+        "f1": 0.9608,
+        "pred_n": 302
+      },
+      "residual": {
+        "zh": "其他垃圾",
+        "n": 614,
+        "precision": 0.9528,
+        "recall": 0.9544,
+        "f1": 0.9536,
+        "pred_n": 615
+      }
+    }
+  },
+  "fusion": {
+    "alpha=0.0": {
+      "accuracy": 0.6458,
+      "macro_f1": 0.5355,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.6472,
+          "recall": 0.9263,
+          "f1": 0.762,
+          "pred_n": 1902
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.5972,
+          "recall": 0.5443,
+          "f1": 0.5695,
+          "pred_n": 72
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.788,
+          "recall": 0.5516,
+          "f1": 0.649,
+          "pred_n": 217
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.4326,
+          "recall": 0.0993,
+          "f1": 0.1616,
+          "pred_n": 141
+        }
+      }
+    },
+    "alpha=0.1": {
+      "accuracy": 0.7993,
+      "macro_f1": 0.7511,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.7602,
+          "recall": 0.9782,
+          "f1": 0.8555,
+          "pred_n": 1710
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.8276,
+          "recall": 0.6076,
+          "f1": 0.7007,
+          "pred_n": 58
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9588,
+          "recall": 0.7516,
+          "f1": 0.8427,
+          "pred_n": 243
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.8816,
+          "recall": 0.4609,
+          "f1": 0.6053,
+          "pred_n": 321
+        }
+      }
+    },
+    "alpha=0.2": {
+      "accuracy": 0.8581,
+      "macro_f1": 0.8274,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.8189,
+          "recall": 0.9865,
+          "f1": 0.8949,
+          "pred_n": 1601
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.9153,
+          "recall": 0.6835,
+          "f1": 0.7826,
+          "pred_n": 59
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9691,
+          "recall": 0.8097,
+          "f1": 0.8822,
+          "pred_n": 259
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9322,
+          "recall": 0.627,
+          "f1": 0.7498,
+          "pred_n": 413
+        }
+      }
+    },
+    "alpha=0.3": {
+      "accuracy": 0.8838,
+      "macro_f1": 0.8549,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.8457,
+          "recall": 0.9895,
+          "f1": 0.9119,
+          "pred_n": 1555
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.9032,
+          "recall": 0.7089,
+          "f1": 0.7943,
+          "pred_n": 62
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9741,
+          "recall": 0.8484,
+          "f1": 0.9069,
+          "pred_n": 270
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9596,
+          "recall": 0.6954,
+          "f1": 0.8064,
+          "pred_n": 445
+        }
+      }
+    },
+    "alpha=0.4": {
+      "accuracy": 0.913,
+      "macro_f1": 0.8906,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.8831,
+          "recall": 0.9887,
+          "f1": 0.9329,
+          "pred_n": 1488
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.9242,
+          "recall": 0.7722,
+          "f1": 0.8414,
+          "pred_n": 66
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9713,
+          "recall": 0.8742,
+          "f1": 0.9202,
+          "pred_n": 279
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9679,
+          "recall": 0.7866,
+          "f1": 0.8679,
+          "pred_n": 499
+        }
+      }
+    },
+    "alpha=0.5": {
+      "accuracy": 0.9322,
+      "macro_f1": 0.9105,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9098,
+          "recall": 0.9872,
+          "f1": 0.947,
+          "pred_n": 1442
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.913,
+          "recall": 0.7975,
+          "f1": 0.8514,
+          "pred_n": 69
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9725,
+          "recall": 0.9129,
+          "f1": 0.9418,
+          "pred_n": 291
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9736,
+          "recall": 0.8404,
+          "f1": 0.9021,
+          "pred_n": 530
+        }
+      }
+    },
+    "alpha=0.6": {
+      "accuracy": 0.9481,
+      "macro_f1": 0.9308,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9317,
+          "recall": 0.9857,
+          "f1": 0.958,
+          "pred_n": 1406
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.9178,
+          "recall": 0.8481,
+          "f1": 0.8816,
+          "pred_n": 73
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9795,
+          "recall": 0.9258,
+          "f1": 0.9519,
+          "pred_n": 293
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9768,
+          "recall": 0.8909,
+          "f1": 0.9319,
+          "pred_n": 560
+        }
+      }
+    },
+    "alpha=0.7": {
+      "accuracy": 0.9533,
+      "macro_f1": 0.938,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9435,
+          "recall": 0.9804,
+          "f1": 0.9616,
+          "pred_n": 1381
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.92,
+          "recall": 0.8734,
+          "f1": 0.8961,
+          "pred_n": 75
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9795,
+          "recall": 0.9258,
+          "f1": 0.9519,
+          "pred_n": 293
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9674,
+          "recall": 0.9186,
+          "f1": 0.9424,
+          "pred_n": 583
+        }
+      }
+    },
+    "alpha=0.8": {
+      "accuracy": 0.958,
+      "macro_f1": 0.9437,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9544,
+          "recall": 0.9767,
+          "f1": 0.9654,
+          "pred_n": 1360
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.9211,
+          "recall": 0.8861,
+          "f1": 0.9032,
+          "pred_n": 76
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9765,
+          "recall": 0.9387,
+          "f1": 0.9572,
+          "pred_n": 298
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9615,
+          "recall": 0.9365,
+          "f1": 0.9488,
+          "pred_n": 598
+        }
+      }
+    },
+    "alpha=0.9": {
+      "accuracy": 0.9575,
+      "macro_f1": 0.942,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9584,
+          "recall": 0.9714,
+          "f1": 0.9649,
+          "pred_n": 1347
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.9091,
+          "recall": 0.8861,
+          "f1": 0.8974,
+          "pred_n": 77
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9732,
+          "recall": 0.9387,
+          "f1": 0.9557,
+          "pred_n": 299
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.954,
+          "recall": 0.9463,
+          "f1": 0.9501,
+          "pred_n": 609
+        }
+      }
+    },
+    "alpha=1.0": {
+      "accuracy": 0.9601,
+      "macro_f1": 0.9423,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9655,
+          "recall": 0.9691,
+          "f1": 0.9673,
+          "pred_n": 1334
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.8765,
+          "recall": 0.8987,
+          "f1": 0.8875,
+          "pred_n": 81
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9735,
+          "recall": 0.9484,
+          "f1": 0.9608,
+          "pred_n": 302
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9528,
+          "recall": 0.9544,
+          "f1": 0.9536,
+          "pred_n": 615
+        }
+      }
+    }
+  },
+  "fusion_alpha_fixed": {
+    "alpha": 0.5,
+    "metrics": {
+      "accuracy": 0.9322,
+      "macro_f1": 0.9105,
+      "per_class": {
+        "recyclable": {
+          "zh": "可回收物",
+          "n": 1329,
+          "precision": 0.9098,
+          "recall": 0.9872,
+          "f1": 0.947,
+          "pred_n": 1442
+        },
+        "hazardous": {
+          "zh": "有害垃圾",
+          "n": 79,
+          "precision": 0.913,
+          "recall": 0.7975,
+          "f1": 0.8514,
+          "pred_n": 69
+        },
+        "kitchen": {
+          "zh": "厨余垃圾",
+          "n": 310,
+          "precision": 0.9725,
+          "recall": 0.9129,
+          "f1": 0.9418,
+          "pred_n": 291
+        },
+        "residual": {
+          "zh": "其他垃圾",
+          "n": 614,
+          "precision": 0.9736,
+          "recall": 0.8404,
+          "f1": 0.9021,
+          "pred_n": 530
+        }
+      }
+    }
+  },
+  "per_variant": {
+    "default": {
+      "n": 1157,
+      "zeroshot": {
+        "accuracy": 0.6474,
+        "macro_f1": 0.5358,
+        "per_class": {
+          "recyclable": {
+            "zh": "可回收物",
+            "n": 661,
+            "precision": 0.6494,
+            "recall": 0.9274,
+            "f1": 0.7639,
+            "pred_n": 944
+          },
+          "hazardous": {
+            "zh": "有害垃圾",
+            "n": 40,
+            "precision": 0.5641,
+            "recall": 0.55,
+            "f1": 0.557,
+            "pred_n": 39
+          },
+          "kitchen": {
+            "zh": "厨余垃圾",
+            "n": 152,
+            "precision": 0.8283,
+            "recall": 0.5395,
+            "f1": 0.6534,
+            "pred_n": 99
+          },
+          "residual": {
+            "zh": "其他垃圾",
+            "n": 304,
+            "precision": 0.4267,
+            "recall": 0.1053,
+            "f1": 0.1689,
+            "pred_n": 75
+          }
+        }
+      },
+      "knn": {
+        "accuracy": 0.9637,
+        "macro_f1": 0.9425,
+        "per_class": {
+          "recyclable": {
+            "zh": "可回收物",
+            "n": 661,
+            "precision": 0.9712,
+            "recall": 0.9682,
+            "f1": 0.9697,
+            "pred_n": 659
+          },
+          "hazardous": {
+            "zh": "有害垃圾",
+            "n": 40,
+            "precision": 0.8571,
+            "recall": 0.9,
+            "f1": 0.878,
+            "pred_n": 42
+          },
+          "kitchen": {
+            "zh": "厨余垃圾",
+            "n": 152,
+            "precision": 0.9728,
+            "recall": 0.9408,
+            "f1": 0.9565,
+            "pred_n": 147
+          },
+          "residual": {
+            "zh": "其他垃圾",
+            "n": 304,
+            "precision": 0.9579,
+            "recall": 0.9737,
+            "f1": 0.9657,
+            "pred_n": 309
+          }
+        }
+      },
+      "fusion_alpha_fixed": {
+        "accuracy": 0.9421,
+        "macro_f1": 0.9084,
+        "per_class": {
+          "recyclable": {
+            "zh": "可回收物",
+            "n": 661,
+            "precision": 0.9275,
+            "recall": 0.9864,
+            "f1": 0.956,
+            "pred_n": 703
+          },
+          "hazardous": {
+            "zh": "有害垃圾",
+            "n": 40,
+            "precision": 0.8824,
+            "recall": 0.75,
+            "f1": 0.8108,
+            "pred_n": 34
+          },
+          "kitchen": {
+            "zh": "厨余垃圾",
+            "n": 152,
+            "precision": 0.9718,
+            "recall": 0.9079,
+            "f1": 0.9388,
+            "pred_n": 142
+          },
+          "residual": {
+            "zh": "其他垃圾",
+            "n": 304,
+            "precision": 0.9712,
+            "recall": 0.8882,
+            "f1": 0.9278,
+            "pred_n": 278
+          }
+        }
+      }
+    },
+    "real_world": {
+      "n": 1175,
+      "zeroshot": {
+        "accuracy": 0.6443,
+        "macro_f1": 0.5357,
+        "per_class": {
+          "recyclable": {
+            "zh": "可回收物",
+            "n": 668,
+            "precision": 0.6451,
+            "recall": 0.9251,
+            "f1": 0.7601,
+            "pred_n": 958
+          },
+          "hazardous": {
+            "zh": "有害垃圾",
+            "n": 39,
+            "precision": 0.6364,
+            "recall": 0.5385,
+            "f1": 0.5833,
+            "pred_n": 33
+          },
+          "kitchen": {
+            "zh": "厨余垃圾",
+            "n": 158,
+            "precision": 0.7542,
+            "recall": 0.5633,
+            "f1": 0.6449,
+            "pred_n": 118
+          },
+          "residual": {
+            "zh": "其他垃圾",
+            "n": 310,
+            "precision": 0.4394,
+            "recall": 0.0935,
+            "f1": 0.1543,
+            "pred_n": 66
+          }
+        }
+      },
+      "knn": {
+        "accuracy": 0.9566,
+        "macro_f1": 0.9422,
+        "per_class": {
+          "recyclable": {
+            "zh": "可回收物",
+            "n": 668,
+            "precision": 0.96,
+            "recall": 0.9701,
+            "f1": 0.965,
+            "pred_n": 675
+          },
+          "hazardous": {
+            "zh": "有害垃圾",
+            "n": 39,
+            "precision": 0.8974,
+            "recall": 0.8974,
+            "f1": 0.8974,
+            "pred_n": 39
+          },
+          "kitchen": {
+            "zh": "厨余垃圾",
+            "n": 158,
+            "precision": 0.9742,
+            "recall": 0.9557,
+            "f1": 0.9649,
+            "pred_n": 155
+          },
+          "residual": {
+            "zh": "其他垃圾",
+            "n": 310,
+            "precision": 0.9477,
+            "recall": 0.9355,
+            "f1": 0.9416,
+            "pred_n": 306
+          }
+        }
+      },
+      "fusion_alpha_fixed": {
+        "accuracy": 0.9226,
+        "macro_f1": 0.9125,
+        "per_class": {
+          "recyclable": {
+            "zh": "可回收物",
+            "n": 668,
+            "precision": 0.8931,
+            "recall": 0.988,
+            "f1": 0.9382,
+            "pred_n": 739
+          },
+          "hazardous": {
+            "zh": "有害垃圾",
+            "n": 39,
+            "precision": 0.9429,
+            "recall": 0.8462,
+            "f1": 0.8919,
+            "pred_n": 35
+          },
+          "kitchen": {
+            "zh": "厨余垃圾",
+            "n": 158,
+            "precision": 0.9732,
+            "recall": 0.9177,
+            "f1": 0.9446,
+            "pred_n": 149
+          },
+          "residual": {
+            "zh": "其他垃圾",
+            "n": 310,
+            "precision": 0.9762,
+            "recall": 0.7935,
+            "f1": 0.8754,
+            "pred_n": 252
+          }
+        }
+      }
+    }
+  },
+  "best_alpha_by_acc_on_this_domain": 1.0,
+  "_warning": "alpha chosen on the evaluation domain is ORACLE. Pick alpha on a validation domain before quoting any number."
+}
