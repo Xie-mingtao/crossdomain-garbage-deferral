@@ -1,0 +1,35 @@
+{
+ "weights": "artifacts/clip/ViT-B-32.pt",
+ "kind": "clip_knn_bias",
+ "bank": "artifacts/clip/bank_clip_real.npz",
+ "bank_n": 8350,
+ "views": [
+  "center",
+  "center_flip"
+ ],
+ "k": 20,
+ "beta": 20.0,
+ "fit": {
+  "datasets": [
+   "garbage12:val"
+  ],
+  "fit_n": 2278,
+  "objective": "macro_f1",
+  "bias": [
+   -0.25,
+   0.0,
+   1.0,
+   -0.5
+  ],
+  "note": "per-class additive logit bias for the CLIP-kNN channel; fitted on garbage12:val ONLY"
+ },
+ "evidence": {
+  "eval_on": "household30:test",
+  "n": 2332,
+  "knn_acc": 0.6835,
+  "knn_macro_f1": 0.5843,
+  "fusion_alpha_0.5_acc": 0.7007,
+  "fusion_alpha_0.5_macro_f1": 0.625
+ },
+ "honest_scope": "bank contains real photographs only (garbage12/realwaste/trashbox/trashnet). household30 (synthetic) is excluded from the bank and used only as the never-trained evaluation domain."
+}

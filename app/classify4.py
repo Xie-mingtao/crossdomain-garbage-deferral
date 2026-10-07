@@ -166,6 +166,16 @@ class Classifier4Service:
             "clip_novelty_cos": float(cfg.get("clip_novelty_cos", 0.0)),
             "clip_views": str(cfg.get("clip_views") or ""),
             "fuse_w_clip": float(cfg.get("fuse_w_clip", 0.0)),
+            # ---- D-45 CLIP-embedding kNN bank (retrieval side of the open vocabulary;
+            # independent of the zero-shot channel and complementary to it) ----
+            "clip_knn_enabled": bool(cfg.get("clip_knn_enabled", False)),
+            "clip_knn_bank": str(cfg.get("clip_knn_bank")
+                                 or "artifacts/clip/bank_clip_live.npz"),
+            "clip_knn_k": int(cfg.get("clip_knn_k") or 20),
+            "clip_knn_beta": float(cfg.get("clip_knn_beta", 20.0)),
+            "clip_knn_bias": str(cfg.get("clip_knn_bias") or ""),
+            "clip_knn_views": str(cfg.get("clip_knn_views") or ""),
+            "fuse_w_clipknn": float(cfg.get("fuse_w_clipknn", 0.0)),
         }
         self.store = store
         self._preprocess = preprocess_fn
@@ -188,6 +198,11 @@ class Classifier4Service:
         self.review_bank_error = None
         self._combined_bank = None
         self._combined_key = None
+        # D-45: CLIP-embedding kNN bank (independent of the coarse embedding bank)
+        self.clip_bank = None
+        self.clip_bank_error = None
+        self._clip_bank_mtime = None
+        self._load_clip_bank()
 
     # ---------------- 装载 ----------------
     def _load(self) -> None:
@@ -287,6 +302,36 @@ class Classifier4Service:
             self.review_bank_error = type(exc).__name__ + ": " + str(exc)
             return None
 
+    # ---------------- D-45: CLIP-embedding kNN bank ----------------
+    def _load_clip_bank(self):
+        """Load the CLIP-embedding kNN bank (hot reload by mtime).
+
+        Missing file / malformed npz degrade to None: the channel is additive
+        and must never break ``/classify`` (same contract as ``clip``).
+        """
+        if not self.cfg["clip_enabled"] or not self.cfg["clip_knn_enabled"]:
+            return None
+        try:
+            from app.fine4 import _resolve
+            path = Path(_resolve(self.cfg["clip_knn_bank"]))
+            if not path.is_file():
+                self.clip_bank = None
+                self._clip_bank_mtime = None
+                self.clip_bank_error = "CLIP bank missing: " + str(path)
+                return None
+            mtime = path.stat().st_mtime
+            if self.clip_bank is not None and self._clip_bank_mtime == mtime:
+                return self.clip_bank
+            from clf4.clip_bank import ClipBank
+            self.clip_bank = ClipBank.load(path)
+            self._clip_bank_mtime = mtime
+            self.clip_bank_error = None
+            return self.clip_bank
+        except Exception as exc:                                    # noqa: BLE001
+            self.clip_bank = None
+            self.clip_bank_error = type(exc).__name__ + ": " + str(exc)
+            return None
+
     def _bank_for_query(self):
         """合并 kNN 库：训练池库 + 人工确认原型（后者优先参与投票）。
 
@@ -330,7 +375,8 @@ class Classifier4Service:
         也必须可用，否则配置里把 fuse_w_clip 设成 0 会连带丢掉整个开放词表能力。
         """
         w = {"coarse": self.cfg["fuse_w_coarse"], "fine": self.cfg["fuse_w_fine"],
-             "knn": self.cfg["fuse_w_knn"], "clip": self.cfg["fuse_w_clip"]}
+             "knn": self.cfg["fuse_w_knn"], "clip": self.cfg["fuse_w_clip"],
+             "clipknn": self.cfg["fuse_w_clipknn"]}
         parts = [(np.asarray(coarse_probs, dtype=np.float64), w["coarse"])]
         fine_probs = None
         if self.fine.loaded:
@@ -354,15 +400,45 @@ class Classifier4Service:
         clip = clip_predict(self.cfg, img)
         if clip is not None and w["clip"] > 0.0:
             parts.append((np.asarray(clip["probs"], dtype=np.float64), w["clip"]))
+        # D-45: CLIP-embedding kNN channel. Computed whenever the CLIP encode
+        # succeeded, regardless of the zero-shot fusion weight, so the payload
+        # can still report it (same invariant as `clip` above).
+        clipknn = None
+        clip_bank = self._load_clip_bank()
+        if (clip is not None and clip_bank is not None
+                and clip.get("knn_emb") is not None):
+            try:
+                from app.clip4 import load_bias as _load_clip_bias
+                kb = (_load_clip_bias(self.cfg["clip_knn_bias"])
+                      if self.cfg["clip_knn_bias"] else None)
+                kp = np.asarray(
+                    clip_bank.probs(clip["knn_emb"], k=self.cfg["clip_knn_k"],
+                                    beta=self.cfg["clip_knn_beta"], bias=kb),
+                    dtype=np.float64)[0]
+                clipknn = {"probs": [round(float(v), 6) for v in kp],
+                           "label": int(np.argmax(kp)),
+                           "conf": round(float(np.max(kp)), 6),
+                           "bank_size": len(clip_bank),
+                           "dim": int(clip_bank.dim),
+                           "k": int(self.cfg["clip_knn_k"]),
+                           "beta": float(self.cfg["clip_knn_beta"]),
+                           "bias_applied": kb is not None,
+                           "views": clip.get("knn_views")}
+                if w["clipknn"] > 0.0:
+                    parts.append((kp, w["clipknn"]))
+            except Exception as exc:                            # noqa: BLE001
+                clipknn = {"error": type(exc).__name__ + ": " + str(exc)}
         if len(parts) < 2:
             return None, np.asarray(coarse_probs, dtype=np.float64), clip
         from clf4.fuse import fuse_weighted
         fused = fuse_weighted(parts)      # 与评测/自检工具**同一实现**
         payload = {
-            "channels": [c for c in ("coarse", "fine", "knn", "clip")
+            "channels": [c for c in ("coarse", "fine", "knn", "clip", "clipknn")
                          if (c == "coarse") or (c == "fine" and fine_probs is not None)
                          or (c == "knn" and knn is not None)
-                         or (c == "clip" and clip is not None and w["clip"] > 0.0)],
+                         or (c == "clip" and clip is not None and w["clip"] > 0.0)
+                         or (c == "clipknn" and clipknn is not None
+                             and w["clipknn"] > 0.0 and "error" not in clipknn)],
             "weights": w, "fused_probs": [round(float(v), 6) for v in fused],
             "clip": (None if clip is None else {
                 "probs": [round(float(v), 6) for v in clip["probs"]],
@@ -381,6 +457,8 @@ class Classifier4Service:
                 "base_bank_size": (len(self.bank) if self.bank else 0),
                 "review_bank_size": (len(self._review_bank)
                                      if self._review_bank is not None else 0)}),
+            "clipknn": (None if clipknn is None
+                        else dict(clipknn, weight=w["clipknn"])),
             "agreement": (knn is not None
                           and int(knn["label"]) == int(np.argmax(np.asarray(coarse_probs)))),
         }

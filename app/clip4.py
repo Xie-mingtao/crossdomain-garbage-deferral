@@ -151,12 +151,34 @@ def clip_predict(cfg: dict, img) -> dict | None:
         p = np.exp(z)
         p = p / p.sum()
         label = int(np.argmax(p))
+        # D-45: the kNN bank query uses the FIXED bank view set (decoupled from the
+        # zero-shot views). Reuse the same forward pass when the view keys match.
+        _knn_views = [v.strip() for v in str(cfg.get("clip_knn_views") or "").split(",")
+                      if v.strip()]
+        _knn_emb = None
+        if _knn_views:
+            _cur = list(_views) if _views else ["center"]
+            if _knn_views == _cur:
+                _knn_emb = (None if res.get("image_emb") is None
+                            else np.asarray(res["image_emb"], dtype=np.float32))
+            else:
+                try:
+                    _knn_emb = np.asarray(
+                        clf.predict_views(img, views=tuple(_knn_views), topk=1)["image_emb"],
+                        dtype=np.float32)
+                except Exception as exc:                            # noqa: BLE001
+                    _note_error(exc)
+                    _knn_emb = None
         return {"probs": [float(v) for v in p], "label": label, "conf": float(p[label]),
                 "logits": [float(v) for v in logits], "bias_applied": bias is not None,
                 "obj_top": res["obj_top"], "obj_best_zh": res["obj_best_zh"],
                 "obj_best_key": res["obj_best_key"], "obj_cos": res["obj_cos"],
                 "views": (list(_views) if _views else ["center"]),
-                "clip_model": Path(str(cfg.get("clip_weights") or "")).stem}
+                "clip_model": Path(str(cfg.get("clip_weights") or "")).stem,
+                "image_emb": (None if res.get("image_emb") is None
+                              else np.asarray(res["image_emb"], dtype=np.float32)),
+                "knn_emb": _knn_emb,
+                "knn_views": (_knn_views or None)}
     except Exception as exc:                                    # noqa: BLE001
         # 说明（D-43 复盘）：静默降级是本通道最贵的缺陷——服务端 GPU venv 缺
         # ftfy/regex 时 CLIP 整条通道消失，接口仍 200、evidence.clip 只是 null，

@@ -1410,12 +1410,13 @@ function renderResult(res) {
     $("guessText").textContent = `${res.guess.zh}${res.guess.conf === null ? "" : "（" + pct(res.guess.conf) + "）"}`;
     show($("guessRow"));
   } else { hide($("guessRow")); }
-  /* D-21 证据通道：三通道融合（四分类头 + 12 细类头映射 + 嵌入 k 近邻）
-     只有 >=2 个通道时才展示；kNN 证据必须可解释（相似度 + 是否与头部一致）。 */
+  /* D-21/D-39/D-45 证据通道：四分类头 + 12 细类头映射 + 嵌入 k 近邻
+     + CLIP 开放词表（零样本）+ CLIP 嵌入检索。只有 >=2 个通道时才展示；
+     kNN / CLIP 证据必须可解释（相似度 + 是否与头部一致）。 */
   const ev = res.evidence || null;
   const basis = res.decisionBasis || null;
   if (ev && Array.isArray(ev.channels) && ev.channels.length >= 2) {
-    const CN = { coarse: "四分类头", fine: "12 细类头→四大类", knn: "嵌入 k 近邻", clip: "CLIP 开放词表" };
+    const CN = { coarse: "四分类头", fine: "12 细类头→四大类", knn: "嵌入 k 近邻", clip: "CLIP 开放词表", clipknn: "CLIP 嵌入检索" };
     const w = ev.weights || {};
     const chipsOut = ev.channels.map((c) => `<span class="chip${c === "knn" ? " is-top" : ""}">${esc(CN[c] || c)} <b>×${fmt(w[c], 2)}</b></span>`);
     if (ev.knn) {
@@ -1431,6 +1432,21 @@ function renderResult(res) {
           + (nt === null ? "" : ` &lt; 门限 <b>${fmt(nt, 2)}</b>`) + `，已转人工</span>`);
       }
       if (ev.knn.bank_size) { chipsOut.push(`<span class="chip">画像库 <b>${ev.knn.bank_size}</b> 张</span>`); }
+    }
+    /* D-45：CLIP 嵌入检索（开放词表的检索侧）——把「和库里哪张最像」显式拿出来，
+       与零样本词表结论并列，便于演示时解释"为什么这次改判成可回收物"。 */
+    if (ev.clipknn && !ev.clipknn.error) {
+      const ck = ev.clipknn;
+      const zs = ev.clip ? ev.clip.label : null;
+      const zh = (COARSE[ck.label] && COARSE[ck.label].zh) || ck.label;
+      const agreeText = (zs === null) ? "无零样本对照"
+        : (zs === ck.label ? "与开放词表一致" : "与开放词表不一致");
+      chipsOut.push(`<span class="chip${(zs !== null && zs !== ck.label) ? " is-warn" : ""}">`
+        + `CLIP 检索命中 <b>${esc(zh)}</b> · 置信 ${pct(ck.conf)} · ${agreeText}</span>`);
+      if (ck.bank_size) { chipsOut.push(`<span class="chip">CLIP 向量库 <b>${ck.bank_size}</b> 张</span>`); }
+      if (ck.bias_applied) { chipsOut.push(`<span class="chip">检索已校准</span>`); }
+    } else if (ev.clipknn && ev.clipknn.error) {
+      chipsOut.push(`<span class="chip is-warn">CLIP 检索不可用</span>`);
     }
     $("evidenceBasis").textContent = basis
       ? `融合置信 ${pct(basis.conf)} · 熵 ${fmt(basis.entropy, 2)}`

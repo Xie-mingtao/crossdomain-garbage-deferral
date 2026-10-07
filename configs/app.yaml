@@ -84,6 +84,18 @@ classifier4:
   # center/full/full_flip 在 household30:test 上优于单视图（见 docs/43）。
   clip_views: center,full,full_flip
   fuse_w_clip: 0.2500
+  # ---- D-45 CLIP-embedding kNN bank (retrieval side of the open vocabulary;
+  # complementary to zero-shot). clip_knn_views MUST match the bank build.
+  clip_knn_enabled: true
+  # Deployed bank = REAL photographs only (8350 vectors; garbage12 / realwaste /
+  # trashbox / trashnet). household30 is synthetic and is EXCLUDED from the bank,
+  # so the deployed artifact is the same one the honest 0.7007 was measured on.
+  clip_knn_bank: artifacts/clip/bank_clip_real.npz
+  clip_knn_k: 20
+  clip_knn_beta: 20.0
+  clip_knn_bias: artifacts/clip/bias_clipknn.json
+  clip_knn_views: center,center_flip
+  fuse_w_clipknn: 0.2500
   detect_image_size: 320
   detect_score_threshold: 0.35
   detect_max_items: 20

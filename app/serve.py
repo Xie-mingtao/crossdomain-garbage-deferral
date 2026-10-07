@@ -223,6 +223,17 @@ def load_app_config(path: str | Path) -> dict:
         # D-40 多视图：逗号分隔的视图名（center/full/wide，可加 _flip）；空 = 官方单视图
         "clip_views": str(c4.get("clip_views") or ""),
         "fuse_w_clip": float(c4.get("fuse_w_clip", 0.0)),
+        # ---- D-45 CLIP-embedding kNN bank (retrieval side of the open vocabulary).
+        # Views must match the bank build (tools/clip_bank.py), NOT necessarily
+        # clip_views: the bank stores vectors encoded with its own view set.
+        "clip_knn_enabled": bool(c4.get("clip_knn_enabled", False)),
+        "clip_knn_bank": str(c4.get("clip_knn_bank")
+                             or "artifacts/clip/bank_clip_live.npz"),
+        "clip_knn_k": int(c4.get("clip_knn_k") or 20),
+        "clip_knn_beta": float(c4.get("clip_knn_beta", 20.0)),
+        "clip_knn_bias": str(c4.get("clip_knn_bias") or ""),
+        "clip_knn_views": str(c4.get("clip_knn_views") or ""),
+        "fuse_w_clipknn": float(c4.get("fuse_w_clipknn", 0.0)),
     }
     for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "memory_margin",
                 "memory_override_cos", "detector_conf", "detector_iou"):
@@ -257,17 +268,29 @@ def load_app_config(path: str | Path) -> dict:
     for key in ("knn_k", "knn_per_class", "knn_pool"):
         if classifier4[key] <= 0:
             raise ConfigError(f"classifier4.{key} 必须 > 0，得到 {classifier4[key]!r}")
-    for key in ("fuse_w_coarse", "fuse_w_fine", "fuse_w_knn", "fuse_w_clip"):
+    for key in ("fuse_w_coarse", "fuse_w_fine", "fuse_w_knn", "fuse_w_clip",
+                "fuse_w_clipknn"):
         if classifier4[key] < 0.0:
             raise ConfigError(f"classifier4.{key} 必须 >= 0，得到 {classifier4[key]!r}")
     if (classifier4["fuse_w_coarse"] + classifier4["fuse_w_fine"]
-            + classifier4["fuse_w_knn"] + classifier4["fuse_w_clip"]) <= 0.0:
-        raise ConfigError("classifier4 四个 fuse_w_* 不能全为 0")
+            + classifier4["fuse_w_knn"] + classifier4["fuse_w_clip"]
+            + classifier4["fuse_w_clipknn"]) <= 0.0:
+        raise ConfigError("classifier4 的 fuse_w_* 不能全为 0")
+    for key in ("clip_knn_k",):
+        if classifier4[key] <= 0:
+            raise ConfigError(f"classifier4.{key} 必须 > 0，得到 {classifier4[key]!r}")
+    if classifier4["clip_knn_beta"] <= 0.0:
+        raise ConfigError(f"classifier4.clip_knn_beta 必须 > 0，"
+                          f"得到 {classifier4['clip_knn_beta']!r}")
     _allowed_views = {"center", "full", "wide",
                       "center_flip", "full_flip", "wide_flip"}
     for _v in [x.strip() for x in classifier4["clip_views"].split(",") if x.strip()]:
         if _v not in _allowed_views:
             raise ConfigError(f"classifier4.clip_views 含未知视图 {_v!r}；"
+                              f"允许：{sorted(_allowed_views)}")
+    for _v in [x.strip() for x in classifier4["clip_knn_views"].split(",") if x.strip()]:
+        if _v not in _allowed_views:
+            raise ConfigError(f"classifier4.clip_knn_views 含未知视图 {_v!r}；"
                               f"允许：{sorted(_allowed_views)}")
     if classifier4["clip_enabled"] and classifier4["clip_device"] not in ("cpu", "cuda"):
         raise ConfigError(f"classifier4.clip_device 必须是 cpu/cuda，"
