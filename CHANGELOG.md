@@ -93,3 +93,5 @@
 | 2026-10-07 | Codex | 新增 `tools/probe_classify.py`（对运行中服务发真实 multipart 请求的端到端探针，支持按 dataset:split:variant 自动选样与 OK/WRONG 判定）；`tools/clip_bank.py` 扩展 `--alpha` / `--dump-preds` / 按变体分解（`per_variant`） | 端到端验证 |
 | 2026-10-07 | Codex | 真实照片实测：`household30:test` `real_world` 40 张经真实 HTTP → **39 正确接受 / 1 正确弃权 / 0 错判**（top-1 97.5%，接受口径 100%）；用户现场失败用例（不锈钢盆）→ `accept / 可回收物` | 演示验收 |
 | 2026-10-07 | Codex | 新增 `docs\44_CLIP_kNN_银行与融合.md`、`docs\45_工作总结_2026-10-07.md`；`docs\01` 补 40–45 索引；`docs\08` 基线刷新为 **790 passed / 68 文件**；`DECISIONS.md` 追加 D-46（docs\27 §4 六项逐条裁定）/ D-47 / D-48 | 文档收口 |
+| 2026-10-07 | Codex | **D-49**：人工确认的 CLIP 向量并入 `prototypes_clip.npz`（schema 1.2.0，新表 `review_clip_embeddings`），`clipknn` 通道拼接训练库+人工库同权投票并回报 `review_bank_size`；空库删文件 / 宽度不符整库忽略 / 按 sha1 幂等；新增 `tests/app4/test_clipknn.py` D-49 五例 | D-49 |
+| 2026-10-07 | Codex | 全量回归 **803 passed / 69 文件**（exit 0）；`docs\44` §8 基线同步刷新 | 回归 |

@@ -259,3 +259,86 @@ def test_clip_knn_beta_must_be_positive(tmp_path):
                     clip_knn_beta=-1.0)
     with pytest.raises(ConfigError):
         load_app_config(str(_write_cfg(tmp_path / "b1w", bad)))
+
+
+# ------------------------------------------------- D-49 review -> CLIP kNN bank
+def _svc_review(tmp_path, onnx4, monkeypatch, **over):
+    _patch_clip(monkeypatch, _FakeClip())
+    return _svc(tmp_path, onnx4, _bank_file(tmp_path), **over)
+
+
+def test_review_clip_embedding_joins_the_clip_bank(tmp_path, onnx4, monkeypatch):
+    """D-49：人工确认的 CLIP 向量必须立刻进入 CLIP 检索通道并改变投票。"""
+    svc = _svc_review(tmp_path, onnx4, monkeypatch)
+    out = svc.classify(jpg((210, 60, 60)))
+    assert out["evidence"]["clipknn"]["bank_size"] == 4
+    assert out["evidence"]["clipknn"]["review_bank_size"] == 0
+
+    sha1 = out["sha1"]
+    svc.store.record_classification(sha1, decision="unknown",
+                                    clip_embedding=[0.9, 0.1, 0.0, 0.0],
+                                    clip_views="center,center_flip")
+    res = svc.store.submit_review(sha1, 2)
+    assert res["n_clip_prototypes"] == 1
+    assert svc.store.clip_proto_path.is_file()
+
+    ev = svc.classify(jpg((211, 60, 60)))["evidence"]
+    assert ev["clipknn"]["review_bank_size"] == 1
+    assert ev["clipknn"]["bank_size"] == 5
+    # the human vector is identical to the query -> it must take the top-1 slot
+    assert ev["clipknn"]["label"] == 2
+
+
+def test_review_clip_bank_is_idempotent_per_sha1(tmp_path, onnx4, monkeypatch):
+    svc = _svc_review(tmp_path, onnx4, monkeypatch)
+    sha1 = svc.classify(jpg((214, 60, 60)))["sha1"]
+    svc.store.record_classification(sha1, decision="unknown",
+                                    clip_embedding=[0.9, 0.1, 0.0, 0.0])
+    svc.store.submit_review(sha1, 1)
+    svc.store.submit_review(sha1, 3)          # same sha1 -> update, not insert
+    emb, labels, sha1s = svc.store.reviewed_clip_embeddings()
+    assert emb.shape[0] == 1 and sha1s == [sha1]
+    assert int(labels[0]) == 3
+
+
+def test_review_clip_bank_dim_mismatch_is_ignored(tmp_path, onnx4, monkeypatch):
+    """宽度与训练库不一致的 CLIP 原型库必须被忽略，且原因可观察。"""
+    svc = _svc_review(tmp_path, onnx4, monkeypatch)
+    p = svc.store.clip_proto_path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(p, emb=np.eye(3, dtype=np.float32),
+                        labels=np.array([0, 1, 2]), dim=3)
+    ev = svc.classify(jpg((215, 60, 60)))["evidence"]
+    assert ev["clipknn"]["review_bank_size"] == 0
+    assert ev["clipknn"]["bank_size"] == 4
+    assert svc.review_clip_bank_error
+
+
+def test_review_without_clip_vector_leaves_no_stale_file(tmp_path, onnx4, monkeypatch):
+    """没有 CLIP 向量的确认不能留下过期库（否则会用错空间的向量投票）。"""
+    svc = _svc_review(tmp_path, onnx4, monkeypatch)
+    p = svc.store.clip_proto_path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(p, emb=np.eye(4, dtype=np.float32),
+                        labels=np.arange(4), dim=4)
+    sha1 = "deadbeef" * 5                    # never classified -> really no CLIP vector
+    svc.store.record_classification(sha1, decision="unknown")     # no clip vector
+    res = svc.store.submit_review(sha1, 0)
+    assert res["n_clip_prototypes"] == 0
+    assert not p.is_file()
+    ev = svc.classify(jpg((217, 60, 60)))["evidence"]
+    assert ev["clipknn"]["review_bank_size"] == 0
+
+
+def test_reviewed_clip_embeddings_keeps_only_the_modal_width(tmp_path):
+    """换过 CLIP 骨干时，少数宽度的旧向量必须被剔除而不是混库。"""
+    from app.review_store import ReviewStore
+    store = ReviewStore(tmp_path / "rev", embed_dim=1536)
+    for sha, dim in (("aa", 512), ("bb", 3), ("cc", 512)):
+        store.record_classification(sha, decision="unknown",
+                                    clip_embedding=np.zeros(dim, dtype=np.float32))
+        store.submit_review(sha, 1)
+    emb, labels, sha1s = store.reviewed_clip_embeddings()
+    assert emb.shape == (2, 512)
+    assert sha1s == ["aa", "cc"] and list(labels) == [1, 1]
+    assert store.reviewed_clip_embeddings(dim=3)[0].shape == (1, 3)

@@ -98,10 +98,41 @@ Kaggle *Recyclable and Household Waste Classification* 的数据结构是
 | `clip_knn_views` | `center,center_flip` | **必须与建库一致** |
 | `fuse_w_clip` / `fuse_w_clipknn` | `0.1250` / `0.3750` | CLIP 家族内 1:3 |
 
+**与重训链的关系（2026-10-07 核对）**：`tools\retrain_v3.ps1` 的 step 7 调
+`tools.calibrate_evidence --search-weights --write-config`，该工具**只写**
+`fuse_w_coarse / fuse_w_fine / fuse_w_knn`（`calibrate_evidence.py:470-475`），
+**不触碰任何 `clip_*` 键**。因此重训链不会把本节的 CLIP 权重或银行路径改回默认值——
+这一点必须保持，否则就是 D-22 那类“静默落回默认值”的复发。
+
 不变式（与 D-42 同源）：`clipknn` 只要算出就写进 payload（便于演示与排障），
 但**只有权重 > 0 才进 `evidence.channels` 参与投票**；`object_hint` 与词表贴近度门
 保持独立于任何融合权重。退化契约：银行缺失/维度不符 → `clip_bank_error` 可观测、
 通道消失、绝不 500。
+
+### 5.1 人工确认样本并入 CLIP 证据库（D-49）
+
+`/review` 的人工确认现在**同时**写两个原型库：
+
+- `prototypes.npz`（CNN 1536 维，D-9 / D-37，原路径不变）；
+- **`prototypes_clip.npz`（CLIP 512 维，新增）**——来源是 `review_clip_embeddings` 表
+  （schema 1.1.0 → **1.2.0**），向量由 `/classify` 在当次请求内顺手落库
+  （`record_classification(..., clip_embedding=..., clip_views=...)`）。
+
+`/classify` 的 `clipknn` 通道把**训练库与人工库拼接后同权投票**，并在 payload 里回报
+`review_bank_size`（人工向量条数）、`bank_size`（拼接后的总条数）。mtime 热加载：
+`/review` 返回后**下一次 `/classify` 立即生效**，无需重启服务。
+
+三条硬化：
+
+1. **宽度不符整库忽略**——人工库宽度 ≠ 训练库宽度时整库不参与，并置
+   `review_clip_bank_error`，绝不 500；
+2. **空库删文件**——一条 CLIP 向量都没有时**删除** `prototypes_clip.npz`：
+   宁可退回训练库，也不许用过期向量投票（`_write_clip_prototypes`）；
+3. **按 `sha1` 幂等**——同一张图重复确认是**更新**而非插入。
+
+**边界（必须随能力一起披露）**：这是**检索记忆**，只对"与已确认图片足够接近"的查询
+生效，**它不改网络权重**；要让修正泛化到新图片，走 D-14 二级闭环
+`tools\retrain_from_reviews.py` 纠正回流再训练。
 
 ## 6 端到端实测（真实 HTTP，真实权重）
 
@@ -135,15 +166,18 @@ Kaggle *Recyclable and Household Waste Classification* 的数据结构是
    不等于任意手机照片。
 4. 银行体积随训练池增长（当前 12,350 × 512 float32 ≈ 24 MB），服务启动时全量加载。
 5. CLIP 在 CPU 上约为每张 1.6–2.1 s（含 3 视图零样本 + 2 视图检索）。
+6. 人工确认经 D-49 进入 CLIP 库后是**检索记忆**（近邻生效），对远离已确认样本的新物体无效；
+   泛化只能靠纠正回流再训练（D-14 二级闭环）。
 
 ## 8 复现清单
 
 1. 数据集就位（`docs\16`）→ 2. `clf4.prepare` 出 `data4/splits/samples4v3.csv` →
 3. §3 命令建库并评测 → 4. 重启服务（`tools\serve_demo.ps1`）→
-5. §6 探针验证 → 6. `python -m pytest tests -q`（当前基线 **790 passed**）。
+5. §6 探针验证 → 6. `python -m pytest tests -q`（当前基线 **803 passed / 69 文件**）。
 
 ## 9 变更记录
 
 | 日期 | 变更 | 依据 |
 | --- | --- | --- |
 | 2026-10-07 | 初版：方法定义、建库协议、两口径与变体分解、服务接线、端到端实测、局限 | D-44 / D-45 / D-48 |
+| 2026-10-07 | 补 §5.1：D-49 人工确认 CLIP 向量并入 `prototypes_clip.npz`，`clipknn` 拼接投票 + `review_bank_size`；空库删文件 / 宽度不符整库忽略 / 按 sha1 幂等；§7 补检索记忆边界 | D-49 |

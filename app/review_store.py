@@ -2,9 +2,12 @@
 
 存什么
 ------
-- ``review.db``（WAL）：``schema_version`` / ``review_records`` / ``review_embeddings``
+- ``review.db``（WAL）：``schema_version`` / ``review_records`` / ``review_embeddings`` /
+  ``review_clip_embeddings``
 - ``images/<sha1>.jpg``：上传原图（**含用户数据，绝不入 git**）
 - ``prototypes.npz``：人工已确认样本的画像（分类头前池化特征）最近邻索引，落库后重建
+- ``prototypes_clip.npz``：同一批样本的 **CLIP 图像向量**（512 维），供 ``/classify`` 的
+  CLIP kNN 通道（D-45）热加载，使人工修正同时作用在两条检索通道上（D-49）
 
 闭环（docs\\30）
 ---------------
@@ -27,9 +30,11 @@ from pathlib import Path
 
 import numpy as np
 
-SCHEMA_VERSION = "1.1.0"          # 1.1.0：新增 detections / human_decision 列（幂等迁移）
+SCHEMA_VERSION = "1.2.0"          # 1.2.0：新增 review_clip_embeddings 表（D-49，幂等建表）
+                                  # 1.1.0：新增 detections / human_decision 列（幂等迁移）
 DEFAULT_REVIEW_DIR = "artifacts/review"
 EMBED_DTYPE = np.float16
+CLIP_EMBED_DIM = 512              # D-49：CLIP ViT-B/32 图像向量宽度
 
 # 契约 v2 的导出/统计口径（写进 stats.definitions，避免口径漂移）
 DEFINITIONS = {
@@ -75,6 +80,14 @@ CREATE TABLE IF NOT EXISTS review_embeddings (
     dtype TEXT NOT NULL,
     emb BLOB NOT NULL,
     model_run_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS review_clip_embeddings (
+    sha1 TEXT PRIMARY KEY,
+    dim INTEGER NOT NULL,
+    dtype TEXT NOT NULL,
+    views TEXT,
+    emb BLOB NOT NULL,
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_review_status ON review_records(status);
@@ -133,6 +146,7 @@ class ReviewStore:
         self.db_path = self.root / "review.db"
         self.images_dir = self.root / "images"
         self.proto_path = self.root / "prototypes.npz"
+        self.clip_proto_path = self.root / "prototypes_clip.npz"
         self._lock = threading.Lock()
         self._proto: dict | None = None
         self._proto_mtime: float | None = None
@@ -184,7 +198,8 @@ class ReviewStore:
     def record_classification(self, sha1: str, *, decision: str, embedding=None,
                               predicted_category=None, predicted_fine=None, conf4=None,
                               entropy4=None, topk=None, memory_category=None, memory_cos=None,
-                              model_run_id: str | None = None, image_ext: str = "jpg") -> str:
+                              model_run_id: str | None = None, image_ext: str = "jpg",
+                              clip_embedding=None, clip_views=None) -> str:
         """写入/更新一条 ``pending`` 记录（不覆盖人工已确认的结论）。返回 action。"""
         topk_json = json.dumps(topk, ensure_ascii=False) if topk is not None else None
         with self._lock, self._connect() as conn:
@@ -210,6 +225,8 @@ class ReviewStore:
                 action = "updated"
             if embedding is not None:
                 self._store_embedding(conn, sha1, embedding, model_run_id)
+            if clip_embedding is not None:
+                self._store_clip_embedding(conn, sha1, clip_embedding, clip_views)
         return action
 
     def _store_embedding(self, conn: sqlite3.Connection, sha1: str, embedding, run_id) -> None:
@@ -219,6 +236,17 @@ class ReviewStore:
             " VALUES (?,?,?,?,?,?) ON CONFLICT(sha1) DO UPDATE SET dim=excluded.dim,"
             " dtype=excluded.dtype, emb=excluded.emb, model_run_id=excluded.model_run_id",
             (sha1, int(arr.shape[0]), "float16", arr.tobytes(), run_id, _now()))
+
+    def _store_clip_embedding(self, conn: sqlite3.Connection, sha1: str, embedding,
+                              views=None) -> None:
+        """D-49：CLIP 图像向量（512 维）落库，供人工确认后并入 CLIP kNN 证据库。"""
+        arr = np.asarray(embedding, dtype=EMBED_DTYPE).reshape(-1)
+        conn.execute(
+            "INSERT INTO review_clip_embeddings (sha1, dim, dtype, views, emb, created_at)"
+            " VALUES (?,?,?,?,?,?) ON CONFLICT(sha1) DO UPDATE SET dim=excluded.dim,"
+            " dtype=excluded.dtype, views=excluded.views, emb=excluded.emb",
+            (sha1, int(arr.shape[0]), "float16", views or "",
+             arr.tobytes(), _now()))
 
     def submit_review(self, sha1: str, human_category: int, human_fine: str | None = None,
                       note: str | None = None, reviewer: str | None = None,
@@ -259,7 +287,8 @@ class ReviewStore:
         proto = self.rebuild_prototypes()
         return {"action": action, "sha1": sha1, "status": "reviewed", "record_id": sha1,
                 "created": action == "inserted", "prototypes_rebuilt": True,
-                "n_prototypes": int(proto.get("n_prototypes", 0))}
+                "n_prototypes": int(proto.get("n_prototypes", 0)),
+                "n_clip_prototypes": int(proto.get("n_clip_prototypes", 0))}
 
     def get(self, sha1: str) -> dict | None:
         with self._connect() as conn:
@@ -375,8 +404,43 @@ class ReviewStore:
                     [], [])
         return (np.stack(embs), np.array(labels, dtype=np.int64), sha1s, fines)
 
+    def reviewed_clip_embeddings(self, dim: int | None = None) -> tuple:
+        """D-49：返回 (emb float32 (N,d), labels int64 (N,), sha1 list)。
+
+        只收 ``status='reviewed'`` 且有人工结论的记录。``dim=None`` 时取**众数宽度**：
+        换过 CLIP 骨干后旧向量必须整体失效，绝不能把两个空间的向量混进同一个库；
+        ``dim=d`` 时只取宽度恰为 d 的行。返回的向量**未归一化**（原样浮点）。
+        """
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT c.sha1 AS sha1, c.emb AS emb, c.dim AS dim, r.human_category AS cat"
+                " FROM review_clip_embeddings c"
+                " JOIN review_records r ON r.sha1 = c.sha1"
+                " WHERE r.status='reviewed' AND r.human_category IS NOT NULL"
+                " ORDER BY c.sha1").fetchall()
+        if not rows:
+            want = CLIP_EMBED_DIM if dim is None else int(dim)
+            return (np.zeros((0, want), dtype=np.float32),
+                    np.zeros(0, dtype=np.int64), [])
+        if dim is None:
+            from collections import Counter
+            want = Counter(int(r["dim"]) for r in rows).most_common(1)[0][0]
+        else:
+            want = int(dim)
+        embs, labels, sha1s = [], [], []
+        for r in rows:
+            if int(r["dim"]) != want:
+                continue
+            embs.append(np.frombuffer(r["emb"], dtype=EMBED_DTYPE).astype(np.float32))
+            labels.append(int(r["cat"]))
+            sha1s.append(r["sha1"])
+        if not embs:
+            return (np.zeros((0, want), dtype=np.float32),
+                    np.zeros(0, dtype=np.int64), [])
+        return np.stack(embs), np.array(labels, dtype=np.int64), sha1s
+
     def rebuild_prototypes(self) -> dict:
-        """重建 ``prototypes.npz``（L2 归一化后存储）并立即热加载。"""
+        """重建 ``prototypes.npz`` 与 ``prototypes_clip.npz``（L2 归一化后存储）并热加载。"""
         emb, labels, sha1s, fines = self.reviewed_embeddings()
         norms = np.linalg.norm(emb, axis=1, keepdims=True)
         normed = np.divide(emb, norms, out=np.zeros_like(emb), where=norms > 0)
@@ -385,11 +449,33 @@ class ReviewStore:
                             sha1=np.array(sha1s, dtype=object),
                             fine=np.array(fines, dtype=object), dim=self.embed_dim)
         tmp.replace(self.proto_path)
+        n_clip = self._write_clip_prototypes()
         with self._lock:
             self._proto = None
             self._proto_mtime = None
         self._load_prototypes()
-        return {"n_prototypes": int(len(labels))}
+        return {"n_prototypes": int(len(labels)), "n_clip_prototypes": int(n_clip)}
+
+    def _write_clip_prototypes(self) -> int:
+        """D-49：重建 ``prototypes_clip.npz``（CLIP 512 维画像，L2 归一化）。
+
+        与 ``prototypes.npz``（CNN 1536 维）并列，供 ``/classify`` 的 CLIP kNN 通道热加载。
+        一条 CLIP 向量都没有时**删除**旧文件：宁可退回训练库，也不能用过期向量投票。
+        返回写入的向量数。
+        """
+        emb, labels, _sha1s = self.reviewed_clip_embeddings()
+        path = self.clip_proto_path
+        if emb.shape[0] == 0:
+            if path.is_file():
+                path.unlink()
+            return 0
+        norms = np.linalg.norm(emb, axis=1, keepdims=True)
+        normed = np.divide(emb, norms, out=np.zeros_like(emb), where=norms > 0)
+        tmp = path.parent / "prototypes_clip.tmp.npz"
+        np.savez_compressed(tmp, emb=normed.astype(np.float32), labels=labels,
+                            dim=int(emb.shape[1]))
+        tmp.replace(path)
+        return int(emb.shape[0])
 
     def _load_prototypes(self) -> dict:
         if not self.proto_path.is_file():

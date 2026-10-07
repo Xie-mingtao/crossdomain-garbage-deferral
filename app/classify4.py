@@ -203,6 +203,12 @@ class Classifier4Service:
         self.clip_bank_error = None
         self._clip_bank_mtime = None
         self._load_clip_bank()
+        # D-49: human-confirmed CLIP prototypes merged into the CLIP kNN channel
+        self._review_clip_bank = None
+        self._review_clip_bank_mtime = None
+        self.review_clip_bank_error = None
+        self._combined_clip_bank = None
+        self._combined_clip_key = None
 
     # ---------------- 装载 ----------------
     def _load(self) -> None:
@@ -353,6 +359,76 @@ class Classifier4Service:
         self._combined_key = key
         return self._combined_bank
 
+    # ---------------- D-49 人工确认样本并入 CLIP kNN 证据库 ----------------
+    def _load_review_clip_bank(self):
+        """读取 ``<review_dir>/prototypes_clip.npz``（人工确认样本的 CLIP 画像）。
+
+        与 D-37 的 CNN 原型库**并列且独立**：宽度与训练 CLIP 库不一致的文件一律忽略
+        并记录原因，绝不阻断 ``/classify``。mtime 热加载：``/review`` 重建后下一
+        次 ``/classify`` 立即生效。
+        """
+        if not self.cfg["clip_enabled"] or not self.cfg["clip_knn_enabled"]:
+            return None
+        try:
+            from app.fine4 import _resolve
+            path = Path(_resolve(self.cfg["review_dir"])) / "prototypes_clip.npz"
+            if not path.is_file():
+                self._review_clip_bank = None
+                self._review_clip_bank_mtime = None
+                return None
+            mtime = path.stat().st_mtime
+            if (self._review_clip_bank is not None
+                    and self._review_clip_bank_mtime == mtime):
+                return self._review_clip_bank
+            bank_dim = None
+            if self.clip_bank is not None:
+                try:
+                    bank_dim = int(self.clip_bank.dim)
+                except Exception:                                   # noqa: BLE001
+                    bank_dim = None
+            with np.load(path, allow_pickle=True) as z:
+                emb = np.asarray(z["emb"], dtype=np.float32)
+                labels = np.asarray(z["labels"], dtype=np.int64)
+                declared = (int(np.asarray(z["dim"]).reshape(-1)[0])
+                            if "dim" in z.files else None)
+            bad = (emb.ndim != 2 or emb.shape[0] == 0
+                   or emb.shape[0] != labels.shape[0]
+                   or (bank_dim is not None and emb.shape[1] != bank_dim)
+                   or (declared is not None and declared != emb.shape[1]))
+            if bad:
+                self._review_clip_bank = None
+                self._review_clip_bank_mtime = mtime
+                self.review_clip_bank_error = (
+                    "CLIP 原型库形状不合法：emb=%s labels=%s bank_dim=%s"
+                    % (emb.shape, labels.shape, bank_dim))
+                return None
+            from clf4.clip_bank import ClipBank
+            self._review_clip_bank = ClipBank(emb, labels)
+            self._review_clip_bank_mtime = mtime
+            self.review_clip_bank_error = None
+            return self._review_clip_bank
+        except Exception as exc:                                    # noqa: BLE001
+            self._review_clip_bank = None
+            self.review_clip_bank_error = type(exc).__name__ + ": " + str(exc)
+            return None
+
+    def _clip_bank_for_query(self):
+        """合并 CLIP kNN 库：训练库 + 人工确认 CLIP 原型（人工修正与训练票同权）。"""
+        rb = self._load_review_clip_bank()
+        if rb is None or len(rb) == 0:
+            return self.clip_bank
+        if self.clip_bank is None:
+            return rb
+        key = (self._review_clip_bank_mtime, len(rb), len(self.clip_bank))
+        if self._combined_clip_bank is not None and self._combined_clip_key == key:
+            return self._combined_clip_bank
+        from clf4.clip_bank import ClipBank
+        emb = np.concatenate([self.clip_bank.emb, rb.emb], axis=0)
+        label = np.concatenate([self.clip_bank.label, rb.label], axis=0)
+        self._combined_clip_bank = ClipBank(emb, label)
+        self._combined_clip_key = key
+        return self._combined_clip_bank
+
     @staticmethod
     def _fine_to_coarse(p12) -> np.ndarray:
         """12 细类概率按 GB/T 映射求和到四大类（与 tools/eval_open_set 同口径）。"""
@@ -404,7 +480,8 @@ class Classifier4Service:
         # succeeded, regardless of the zero-shot fusion weight, so the payload
         # can still report it (same invariant as `clip` above).
         clipknn = None
-        clip_bank = self._load_clip_bank()
+        self._load_clip_bank()
+        clip_bank = self._clip_bank_for_query()
         if (clip is not None and clip_bank is not None
                 and clip.get("knn_emb") is not None):
             try:
@@ -423,7 +500,9 @@ class Classifier4Service:
                            "k": int(self.cfg["clip_knn_k"]),
                            "beta": float(self.cfg["clip_knn_beta"]),
                            "bias_applied": kb is not None,
-                           "views": clip.get("knn_views")}
+                           "views": clip.get("knn_views"),
+                           "review_bank_size": (len(self._review_clip_bank)
+                                                if self._review_clip_bank is not None else 0)}
                 if w["clipknn"] > 0.0:
                     parts.append((kp, w["clipknn"]))
             except Exception as exc:                            # noqa: BLE001
@@ -624,12 +703,21 @@ class Classifier4Service:
                               "note": type(exc).__name__ + ": " + str(exc)}
         t4 = time.perf_counter()
 
+        # D-49：把 CLIP 图像向量一并落库，人工确认后立即并入 CLIP kNN 证据库。
+        # 取不到（CLIP 不可用、视图集为空）时静默跳过：该通道本来就是附加项。
+        _clip_emb = None
+        _clip_views = None
+        if isinstance(clip_meta, dict) and clip_meta.get("knn_emb") is not None:
+            _clip_emb = clip_meta.get("knn_emb")
+            _cv = clip_meta.get("knn_views")
+            _clip_views = ",".join(_cv) if isinstance(_cv, (list, tuple)) else None
         action = self.store.record_classification(
             sha1, decision=state, embedding=emb[0], predicted_category=pred,
             conf4=round(conf, 6), entropy4=round(entropy, 6), topk=topk,
             memory_category=(int(memory["category"]) if memory_hit else None),
             memory_cos=(round(float(memory["cos"]), 6) if memory_hit else None),
-            model_run_id=self.cfg["run_id"] or None)
+            model_run_id=self.cfg["run_id"] or None,
+            clip_embedding=_clip_emb, clip_views=_clip_views)
 
         total_ms = (time.perf_counter() - t0) * 1000.0
         coarse4 = {
