@@ -113,3 +113,8 @@ artifacts/clf4r_lodo/logs/
 !artifacts/clf4r_lodo/figures/**
 !artifacts/clf4r_lodo/logits/
 !artifacts/clf4r_lodo/logits/**
+
+# ---- D-55：Cloudflare Pages 构建产物、ngrok 二进制与本地隧道配置（均不入库）----
+deploy/
+tools/bin/
+configs/tunnel.local.json
