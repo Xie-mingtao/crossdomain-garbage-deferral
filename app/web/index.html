@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="wood-api-base" content="">
 <title>跨域图像识别 · 过度自信与选择性弃权演示（研究原型）</title>
 <style>
   :root { --bg:#0f1420; --panel:#1a2233; --line:#2c3852; --text:#e8edf7; --dim:#94a3b8;
@@ -113,6 +114,9 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
+const API_META = document.querySelector('meta[name="wood-api-base"]');
+const API_BASE = ((API_META && API_META.content) || "").trim().replace(/\/+$/, "");
+const API_XORIGIN = /^https?:/i.test(API_BASE);
 const CN = { cardboard:"纸板", glass:"玻璃", metal:"金属", paper:"纸张", plastic:"塑料", trash:"其他垃圾" };
 
 // 投放引导：TrashNet 六类 -> 中国「四分类」示意映射（仅前端展示层，不参与 /predict 契约）
@@ -147,7 +151,8 @@ function showErr(msg) { $("err").textContent = msg || ""; }
 
 async function loadCard() {
   try {
-    const r = await fetch("/model_card"); const j = await r.json();
+    const r = await fetch(API_BASE + "/model_card", API_XORIGIN ? { headers: { "ngrok-skip-browser-warning": "1" } } : undefined);
+    const j = await r.json();
     cardData = j;
     $("card").textContent = JSON.stringify({
       run_id: j.run_id, method: j.method, backbone: j.backbone, ts_setting: j.ts_setting,
@@ -166,7 +171,9 @@ go.addEventListener("click", async () => {
   fd.append("image", currentFile);
   fd.append("method", $("method").value);
   try {
-    const r = await fetch("/predict", { method:"POST", body:fd });
+    const r = await fetch(API_BASE + "/predict", API_XORIGIN
+      ? { method:"POST", body:fd, headers: { "ngrok-skip-browser-warning": "1" } }
+      : { method:"POST", body:fd });
     const j = await r.json();
     if (!r.ok) { $("result").style.display = "none"; $("empty").style.display = "block";
                  showErr(`HTTP ${r.status} ${j.error?.code || ""}：${j.error?.message || ""}`); return; }

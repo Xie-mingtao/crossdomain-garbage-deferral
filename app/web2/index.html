@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="wood-api-base" content="">
 <meta name="color-scheme" content="dark" />
 <title>垃圾投放引导与不确定性研究台 · Dashboard v2</title>
 <!--
@@ -1740,14 +1741,21 @@ function renderStats(st) {
 }
 
 /* ==========================================================================
-   10. 网络层（同源请求，无任何外部资源；超时 + 失败降级）
+   10. 网络层（默认同源；基址由构建期注入的 meta wood-api-base 提供；
+       跨域时附带 ngrok 跳过提醒页头；超时 + 失败降级）
    ========================================================================== */
+const API_META = document.querySelector('meta[name="wood-api-base"]');
+const API_BASE = ((API_META && API_META.content) || "").trim().replace(/\/+$/, "");
+const API_XORIGIN = /^https?:/i.test(API_BASE);
 async function fetchJSON(url, opts, timeoutMs) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs || 8000);
   try {
     const o = Object.assign({ signal: ctl.signal, cache: "no-store" }, opts || {});
-    const r = await fetch(url, o);
+    if (API_XORIGIN) {
+      o.headers = Object.assign({}, o.headers || {}, { "ngrok-skip-browser-warning": "1" });
+    }
+    const r = await fetch(API_BASE + url, o);
     let data = null;
     try { data = await r.json(); } catch (e) { data = null; }
     return { ok: r.ok, status: r.status, data: data };
