@@ -1,0 +1,467 @@
+{
+ "split": "household30:val",
+ "variant": null,
+ "n": 200,
+ "target_acc": 0.98,
+ "accuracy_all_accepted": 0.955,
+ "selected": {
+  "tau_conf": 0.6,
+  "tau_entropy": 0.8,
+  "coverage": 0.975,
+  "accuracy_accepted": 0.9641025641025641,
+  "n_accepted": 195,
+  "note": "no grid point reached target_acc; fell back to max accuracy"
+ },
+ "selected_defer_rate": 0.025000000000000022,
+ "grid": [
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 0.8,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 0.95,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 1.05,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 1.1,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 1.2,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 1.35,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 1.5,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.3,
+   "tau_entropy": 1.79,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 0.8,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 0.95,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 1.05,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 1.1,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 1.2,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 1.35,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 1.5,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.35,
+   "tau_entropy": 1.79,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 0.8,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 0.95,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 1.05,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 1.1,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 1.2,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 1.35,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 1.5,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.4,
+   "tau_entropy": 1.79,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 0.8,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 0.95,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 1.05,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 1.1,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 1.2,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 1.35,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 1.5,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.45,
+   "tau_entropy": 1.79,
+   "coverage": 1.0,
+   "accuracy_accepted": 0.955,
+   "n_accepted": 200
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 0.8,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 0.95,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 1.05,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 1.1,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 1.2,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 1.35,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 1.5,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.5,
+   "tau_entropy": 1.79,
+   "coverage": 0.995,
+   "accuracy_accepted": 0.9547738693467337,
+   "n_accepted": 199
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 0.8,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 0.95,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 1.05,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 1.1,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 1.2,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 1.35,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 1.5,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.55,
+   "tau_entropy": 1.79,
+   "coverage": 0.99,
+   "accuracy_accepted": 0.9545454545454546,
+   "n_accepted": 198
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 0.8,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 0.95,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 1.05,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 1.1,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 1.2,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 1.35,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 1.5,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.6,
+   "tau_entropy": 1.79,
+   "coverage": 0.975,
+   "accuracy_accepted": 0.9641025641025641,
+   "n_accepted": 195
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 0.8,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 0.95,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 1.05,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 1.1,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 1.2,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 1.35,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 1.5,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  },
+  {
+   "tau_conf": 0.65,
+   "tau_entropy": 1.79,
+   "coverage": 0.97,
+   "accuracy_accepted": 0.9639175257731959,
+   "n_accepted": 194
+  }
+ ],
+ "note": "gate = accept iff conf >= tau_conf and entropy <= tau_entropy; conf/entropy are the fused values reported in decision_basis"
+}

@@ -20,7 +20,11 @@ param(
   [switch]$SkipTrain,
   [switch]$SkipBank,
   [int]$Port = 5080,
-  [switch]$SkipRestart
+  [switch]$SkipRestart,
+  # D-52: step 7 (calibrate_evidence --objective acc-floor --write-config) collapses
+  # tau_conf to the grid floor and rewrites fuse_w_*. When the gate has been
+  # calibrated separately (tools/calibrate_gate4.py) that step must not run.
+  [switch]$SkipCalib
 )
 $ErrorActionPreference = 'Continue'
 $env:PYTHONIOENCODING = 'utf-8'
@@ -103,6 +107,9 @@ if ($SkipBank) {
   if ($rc -ne 0) { W "FATAL: kNN bank exit=$rc"; exit 3 }
 }
 
+if ($SkipCalib) {
+  W '=== step 7/7 skipped (SkipCalib): tau_*/fuse_w_* left as-is ==='
+} else {
 W '=== step 7/7 recalibrate: search fusion weights on CALIB domains only, then write config ==='
 # --search-weights is mandatory here; without it --write-config updates tau only and the new
 # weights never reach the service (the D-22/D-25 class of drift).
@@ -110,6 +117,7 @@ $fineArg = ''
 if ($HAVE_FINE) { $fineArg = "--fine-onnx $FINE_ONNX --fine-run-id gcnet_eb3-s0$Tag-fine" }
 $rc = Run $CPU "-m tools.calibrate_evidence --objective acc-floor --onnx $COARSE_ONNX $fineArg --bank $BANK --calib realwaste_split:val,garbage12:val@0,taco:val@0,household30:val@0 --report realwaste_split:test,taco:val@1,household30:test,trashbox:test --search-weights --write-config --run-id gcnet_eb3-s0$Tag"
 if ($rc -ne 0) { W "FATAL: calibration exit=$rc"; exit 3 }
+}
 
 if ($SkipRestart) {
   # D-51: config is on disk but the running service still holds the OLD model. Use this

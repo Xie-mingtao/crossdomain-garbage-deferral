@@ -1,0 +1,63 @@
+{
+ "url": "http://127.0.0.1:5080",
+ "n": 20,
+ "warmup": 8,
+ "image": ".tmp\\probe\\basin_test.jpg",
+ "warmup_os_threads_before": 121,
+ "warmup_os_threads_after": 145,
+ "warmup_os_thread_growth": 24,
+ "max_os_per_request": 1.0,
+ "max_per_request": 0.5,
+ "max_idle_cores": 0.5,
+ "idle_seconds": 15.0,
+ "threads_before": {
+  "active_threads": 3,
+  "cpu_seconds": 422.641,
+  "omp_wait_policy": "PASSIVE",
+  "os_threads": 145,
+  "pinned": true,
+  "request_threads": 1,
+  "worker_alive": true,
+  "worker_busy_s": 15.822,
+  "worker_err": 0,
+  "worker_ident": 54868,
+  "worker_ok": 16,
+  "worker_queue_depth": 0,
+  "worker_timeout": 0
+ },
+ "threads_after": {
+  "active_threads": 3,
+  "cpu_seconds": 1241.953,
+  "omp_wait_policy": "PASSIVE",
+  "os_threads": 144,
+  "pinned": true,
+  "request_threads": 1,
+  "worker_alive": true,
+  "worker_busy_s": 42.8,
+  "worker_err": 0,
+  "worker_ident": 54868,
+  "worker_ok": 56,
+  "worker_queue_depth": 0,
+  "worker_timeout": 0
+ },
+ "os_thread_growth": -1,
+ "os_per_request_growth": -0.05,
+ "thread_growth": 0,
+ "request_thread_growth": 0,
+ "per_request_thread_growth": 0.0,
+ "idle_cores": 0.0031,
+ "worker_ok_delta": 40,
+ "states": {
+  "accept": 20
+ },
+ "http_ok": true,
+ "checks": {
+  "os_threads": true,
+  "idle_cpu": true,
+  "python_threads": true,
+  "worker_alive": true,
+  "http_200": true
+ },
+ "pass": true,
+ "elapsed_s": 44.6
+}
