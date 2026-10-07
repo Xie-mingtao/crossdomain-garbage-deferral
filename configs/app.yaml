@@ -24,6 +24,13 @@ server:
   host: 127.0.0.1
   port: 5000
   max_content_mb: 10
+  # D-55 跨域白名单：只在 Origin 命中时回应 Access-Control-Allow-Origin。
+  # 用于 Cloudflare Pages 静态页（永久在线）调用本机 ngrok 固定域名的真实推理。
+  # 同源访问（直接开 127.0.0.1:5080 或 ngrok 域名）不需要这里登记。
+  cors_origins:
+    - http://127.0.0.1:5080
+    - http://localhost:5080
+    - https://wood-demo.pages.dev
 
 # 标定来源：D:/wood/artifacts/clf4/runs/gcnet_eb3-s0（val n=2330，目标复核率 10.0%）
 #   tau_conf=0.5592  tau_entropy=1.1526

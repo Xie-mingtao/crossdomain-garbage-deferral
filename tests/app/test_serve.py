@@ -388,3 +388,101 @@ def test_calibration_variants_none_without_fit():
     assert svc._calibration_variants(np.zeros(6, dtype=np.float32)) is None
     svc.temperature_fit = {"settings": {}}
     assert svc._calibration_variants(np.zeros(6, dtype=np.float32)) is None
+
+
+
+# ---------- D-55：CORS 白名单（供 Cloudflare Pages 静态页跨域调用真实推理） ----------
+
+CORS_ORIGIN = "https://wood-demo.pages.dev"
+
+
+def _cfg_with_cors(tmp_path, origins, onnx=None, temp=None):
+    """把 cors_origins 写进一份合法配置：None = 删除该键（验默认值）。"""
+    cfg_path = _cfg(tmp_path, onnx=onnx, temp=temp)
+    raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    if origins is None:
+        raw["server"].pop("cors_origins", None)
+    else:
+        raw["server"]["cors_origins"] = origins
+    out = tmp_path / "app_cors.yaml"
+    out.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
+    return out
+
+
+@pytest.fixture()
+def trained_cors(tmp_path):
+    onnx_path = _make_onnx(tmp_path / "model_cors.onnx")
+    temp_path = _make_temp(tmp_path / "temp_cors.json")
+    p = _cfg_with_cors(tmp_path, [CORS_ORIGIN, "http://127.0.0.1:5080"],
+                       onnx=onnx_path, temp=temp_path)
+    return load_app_config(p)
+
+
+class TestCorsConfig:
+    def test_default_is_empty_list(self, tmp_path):
+        cfg_path = _cfg(tmp_path)
+        assert load_app_config(cfg_path)["server"]["cors_origins"] == []
+
+    def test_valid_origins_roundtrip(self, tmp_path):
+        cfg = load_app_config(_cfg_with_cors(
+            tmp_path, ["http://127.0.0.1:5080", CORS_ORIGIN]))
+        assert cfg["server"]["cors_origins"] == ["http://127.0.0.1:5080", CORS_ORIGIN]
+
+    @pytest.mark.parametrize("bad", [
+        CORS_ORIGIN,                      # 字符串而非列表
+        [123],                            # 非字符串元素
+        ["wood-demo.pages.dev"],          # 缺 scheme
+        ["https://a.example/path"],       # 带路径
+        ["*"],                            # 不支持通配符
+    ])
+    def test_bad_origins_rejected(self, tmp_path, bad):
+        with pytest.raises(ConfigError):
+            load_app_config(_cfg_with_cors(tmp_path, bad))
+
+
+class TestCorsHeaders:
+    def test_whitelisted_origin_echoed(self, trained_cors):
+        client, _ = _client(trained_cors)
+        r = client.get("/healthz", headers={"Origin": CORS_ORIGIN})
+        assert r.headers.get("Access-Control-Allow-Origin") == CORS_ORIGIN
+        assert r.headers.get("Vary") == "Origin"
+        assert r.headers.get("Access-Control-Allow-Methods") == "GET, POST, OPTIONS"
+
+    def test_non_whitelisted_origin_gets_nothing(self, trained_cors):
+        client, _ = _client(trained_cors)
+        r = client.get("/healthz", headers={"Origin": "https://evil.example"})
+        assert "Access-Control-Allow-Origin" not in r.headers
+
+    def test_no_origin_gets_nothing(self, trained_cors):
+        client, _ = _client(trained_cors)
+        r = client.get("/healthz")
+        assert "Access-Control-Allow-Origin" not in r.headers
+
+    @pytest.mark.parametrize("route", ["/classify", "/predict", "/review", "/classifier_card"])
+    def test_options_preflight_ok(self, trained_cors, route):
+        client, _ = _client(trained_cors)
+        r = client.options(route, headers={
+            "Origin": CORS_ORIGIN,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,ngrok-skip-browser-warning",
+        })
+        assert 200 <= r.status_code < 300, route + " 预检非 2xx"
+        assert r.headers.get("Access-Control-Allow-Origin") == CORS_ORIGIN
+        allow = r.headers.get("Access-Control-Allow-Headers", "")
+        assert "ngrok-skip-browser-warning" in allow and "Content-Type" in allow
+
+    def test_cors_does_not_change_response_bodies(self, trained_cors):
+        """加不加 Origin，返回体必须逐字段相同（只能多响应头）。"""
+        client, _ = _client(trained_cors)
+        png = _make_png_bytes()
+        plain = _post_image(client, png).get_json()
+        form = {"image": (io.BytesIO(png), "a.png")}
+        crossed = client.post("/predict", data=form, content_type="multipart/form-data",
+                              headers={"Origin": CORS_ORIGIN})
+        assert crossed.headers.get("Access-Control-Allow-Origin") == CORS_ORIGIN
+        drop = {"request_id", "timing"}
+        strip = lambda d: {k: v for k, v in d.items() if k not in drop}   # noqa: E731
+        assert strip(crossed.get_json()) == strip(plain)
+        card = client.get("/model_card", headers={"Origin": CORS_ORIGIN})
+        assert card.headers.get("Access-Control-Allow-Origin") == CORS_ORIGIN
+        assert card.get_json()["run_id"] == "deadbeef0000-s0"

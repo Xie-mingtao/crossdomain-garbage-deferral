@@ -46,6 +46,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import sys
 import time
 import uuid
@@ -72,6 +73,8 @@ IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 MAX_BATCH = 32
 MAX_PIXELS = 40_000_000  # 超尺寸保护：>4000 万像素直接拒绝（invalid_image）
+# server.cors_origins 合法来源：scheme + host[:port]，不支持路径与通配符（D-55）
+CORS_ORIGIN_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d+)?$")
 
 
 class ConfigError(ValueError):
@@ -149,6 +152,13 @@ def load_app_config(path: str | Path) -> dict:
     if not isinstance(max_mb, (int, float)) or isinstance(max_mb, bool) or not \
             (0.0 < float(max_mb) <= 4096.0):
         raise ConfigError(f"server.max_content_mb 非法：{max_mb!r}")
+
+    cors_origins = server.get("cors_origins") or []
+    if not isinstance(cors_origins, list) or not all(isinstance(o, str) for o in cors_origins):
+        raise ConfigError(f"server.cors_origins 必须是字符串列表，得到 {cors_origins!r}")
+    for origin in cors_origins:
+        if not CORS_ORIGIN_RE.match(origin):
+            raise ConfigError(f"server.cors_origins 含非法来源：{origin!r}")
 
     c4 = raw.get("classifier4") or {}
     if not isinstance(c4, dict):
@@ -306,7 +316,8 @@ def load_app_config(path: str | Path) -> dict:
                      "entropy_threshold": float(entropy_threshold),
                      "estimated_review_rate_pct": None if rate is None else float(rate),
                      "work_point_note": str(defer.get("work_point_note") or "")},
-        "server": {"host": host, "port": int(port), "max_content_mb": float(max_mb)},
+        "server": {"host": host, "port": int(port), "max_content_mb": float(max_mb),
+                   "cors_origins": list(cors_origins)},
         "classifier4": classifier4,
     }
 
@@ -650,6 +661,21 @@ def create_app(cfg: dict, log_name: str = "serve"):
     app = Flask(__name__, static_folder=None)
     max_bytes = int(cfg["server"]["max_content_mb"] * 1024 * 1024)
     app.config["MAX_CONTENT_LENGTH"] = max_bytes
+
+    # D-55：CORS 白名单（仅在 Origin 命中时回应跨域头；不碰任何已有端点语义）
+    _allowed = set(cfg["server"].get("cors_origins") or [])
+
+    @app.after_request
+    def _cors(resp):
+        _o = request.headers.get("Origin")
+        if _o and _o in _allowed:
+            resp.headers["Access-Control-Allow-Origin"] = _o
+            resp.headers["Vary"] = "Origin"
+            resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            resp.headers["Access-Control-Allow-Headers"] = "Content-Type, ngrok-skip-browser-warning"
+            resp.headers["Access-Control-Max-Age"] = "600"
+        return resp
+
     service = ModelService(cfg)
     logger = RunLogger(log_name, run_id=str(cfg["model"]["run_id"]), echo=False)
     app.extensions["wood_service"] = service
