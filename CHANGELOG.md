@@ -110,3 +110,4 @@
 | 2026-10-07 | Codex | 新增 `docs\47_长期固定地址与分享方案.md`；`docs\36` 重写为 v2.0；`docs\01` 升至 v1.7；tests **876 用例全绿**（基线 846） | D-55 |
 | 2026-10-07 | Codex | 静态页发布改用 **GitHub Pages**（零注册，替代 Cloudflare Pages）：`https://xie-mingtao.github.io/wood-demo/` 与 `/research.html` 实测 **200**；发布前敏感串扫描全 0 命中；`cors_origins` 追加该来源 | D-56 |
 | 2026-10-07 | Codex | `tools\build_pages.py` 跑通并发布 `deploy/pages`（独立仓库 `Xie-mingtao/wood-demo`，仅 3 HTML + README）；`docs\47` 升至 v1.1（§11 实测回填） | D-56 |
+| 2026-10-28 | Lead（DeepSeek） | **论文方向定稿为「轻量化迁移学习驱动的垃圾投放引导系统研究与实现」，文档体系按系统实现重组**：新增 `docs\00_项目总方案_轻量化系统.md`、`docs\48_论文大纲_系统实现.md`、`docs\49_系统需求与测试规格.md`、`docs\50_测试与性能评估执行手册.md`、`docs\51_轻量化选型与部署.md`、`docs\04_系统接口契约.md`；`README.md` 重写；`docs\01` 升 v2.0；**17 份旧算法研究线文档 `git mv` 归档至 `docs\_archive_算法研究线\`**（历史可查）；`DECISIONS.md` 记 D-57。核心反转：主链路由「GCNet-EB3 42 MB ×2 + CLIP 337 MB + 检测 72 MB，CPU 1.6–2.1 s/张」改为「单模型多任务轻量骨干 + INT8 ≤10 MB + P95 ≤150 ms」 | D-57 |
