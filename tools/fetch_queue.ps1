@@ -2,7 +2,7 @@
 # 由计划任务 wood_fetch 调用（计划任务在 sandbox 之外，具备完整网络）。
 $ErrorActionPreference = 'Continue'
 $env:PYTHONIOENCODING = 'utf-8'
-$py = 'C:\Users\13399\anaconda3\envs\wood\python.exe'
+$py = 'D:\wood\_venv\gpu313\Scripts\python.exe'
 $log = 'D:\wood\logs\fetch_queue.log'
 
 function W($m) {

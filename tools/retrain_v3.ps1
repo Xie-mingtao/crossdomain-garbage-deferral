@@ -28,8 +28,8 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 $env:PYTHONIOENCODING = 'utf-8'
-$CPU = 'C:\Users\13399\anaconda3\envs\wood\python.exe'
-$GPU = 'D:\wood\_venv\gpu\Scripts\python.exe'
+$CPU = 'D:\wood\_venv\gpu313\Scripts\python.exe'
+$GPU = 'D:\wood\_venv\gpu313\Scripts\python.exe'
 $LOG = 'D:\wood\artifacts\clf4r\logs\retrain_v3.log'
 $PORT = $Port
 Set-Location 'D:\wood'

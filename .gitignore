@@ -81,6 +81,13 @@ _conda_envs/
 
 # 冒烟训练产物
 artifacts/clf4_smoke2/
+artifacts/clf4/runs_smoke/
+
+# 训练图片缓存（256x256 uint8 memmap，约 7.7 GB，tools/build_cache 产物，不入库）
+data4/cache256/
+
+# 论文模板压缩包（第三方材料，不入库）
+*毕业论文模板*.zip
 artifacts/clf4/tables/*_smoke*
 artifacts/clf4/figures/*_smoke*
 

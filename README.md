@@ -67,14 +67,14 @@ Dashboard(零 CDN 单页) -> Flask 服务 -> ONNX Runtime(CPU, INT8) -> 多任�
 
 ~~~powershell
 # 启动服务（轻量 profile）
-& "C:\Users\13399\anaconda3\envs\wood\python.exe" -m app.serve --config configs/app_lite.yaml --port 5080
+& "D:\wood\_venv\gpu313\Scripts\python.exe" -m app.serve --config configs/app_lite.yaml --port 5080
 # 浏览器打开 http://127.0.0.1:5080/dashboard
 
 # 全量测试
-& "C:\Users\13399\anaconda3\envs\wood\python.exe" -m pytest tests -q --basetemp=D:\wood\.tmp\pt -p no:cacheprovider
+& "D:\wood\_venv\gpu313\Scripts\python.exe" -m pytest tests -q --basetemp=D:\wood\.tmp\pt -p no:cacheprovider
 
 # 训练（GPU 环境）与量化
-& D:\wood\_venv\gpu\Scripts\python.exe -m clf4.train --model mobilenet_v3_large --seed 0 --multi-task
+& "D:\wood\_venv\gpu313\Scripts\python.exe" -m clf4.train --model mobilenet_v3_large --seed 0 --multi-task
 & D:\wood\_venv\gpu\Scripts\python.exe -m tools.quantize_onnx --input <fp32.onnx> --mode dynamic --out <int8.onnx>
 ~~~
 
