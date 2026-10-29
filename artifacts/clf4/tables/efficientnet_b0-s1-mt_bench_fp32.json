@@ -1,0 +1,22 @@
+{
+  "onnx": "D:\\wood\\artifacts\\clf4\\models\\efficientnet_b0-s1-mt.onnx",
+  "size_mb": 15.3614,
+  "params": 4007036,
+  "opset": 17,
+  "image_size": 224,
+  "n": 200,
+  "warmup": 20,
+  "threads": 4,
+  "images": 300,
+  "latency_ms": {
+    "p50": 19.3202,
+    "p95": 20.4786,
+    "mean": 15.5386,
+    "min": 7.94,
+    "max": 52.2399
+  },
+  "throughput_qps": 64.356,
+  "cold_start_ms": 12.6027,
+  "peak_rss_mb": 119.188,
+  "created_at": "2026-10-29T08:36:18+00:00"
+}

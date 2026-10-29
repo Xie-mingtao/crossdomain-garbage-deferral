@@ -1,0 +1,9 @@
+{
+  "input": "D:\\wood\\artifacts\\clf4\\models\\mobilenet_v3_large-s0-mt.onnx",
+  "out": "D:\\wood\\artifacts\\clf4\\models\\mobilenet_v3_large-s0-mt-int8.onnx",
+  "mode": "dynamic",
+  "size_mb_fp32": 16.1011,
+  "size_mb_out": 4.2454,
+  "delta_max": 0.84524703,
+  "status": "warn"
+}

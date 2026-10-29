@@ -1,0 +1,9 @@
+{
+  "input": "artifacts/clf4/models/efficientnet_b0-s1-mt.onnx",
+  "out": "artifacts/clf4/models/efficientnet_b0-s1-mt-static.onnx",
+  "mode": "static",
+  "size_mb_fp32": 15.3614,
+  "size_mb_out": 4.3254,
+  "delta_max": 3.53580213,
+  "status": "warn"
+}

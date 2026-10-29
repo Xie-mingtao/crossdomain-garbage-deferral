@@ -1,0 +1,14 @@
+{
+ "onnx": "artifacts/clf4/models/efficientnet_b0-s1-mt.onnx",
+ "split": "test",
+ "n": 800,
+ "acc_coarse": 0.9725,
+ "macro_f1_coarse": 0.966208,
+ "acc_fine": 0.947295,
+ "outputs": [
+  "logits_coarse",
+  "logits_fine",
+  "embedding"
+ ],
+ "size_mb": 15.361
+}

@@ -1,0 +1,22 @@
+{
+  "onnx": "D:\\wood\\artifacts\\clf4\\models\\mobilenet_v3_large-s1-mt-int8.onnx",
+  "size_mb": 4.2454,
+  "params": 4210706,
+  "opset": 17,
+  "image_size": 224,
+  "n": 200,
+  "warmup": 20,
+  "threads": 4,
+  "images": 300,
+  "latency_ms": {
+    "p50": 154.6862,
+    "p95": 160.0853,
+    "mean": 155.2192,
+    "min": 151.4702,
+    "max": 168.162
+  },
+  "throughput_qps": 6.443,
+  "cold_start_ms": 90.8299,
+  "peak_rss_mb": 102.449,
+  "created_at": "2026-10-29T08:38:23+00:00"
+}

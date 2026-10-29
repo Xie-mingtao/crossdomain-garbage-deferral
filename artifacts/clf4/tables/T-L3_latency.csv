@@ -1,0 +1,9 @@
+onnx,size_mb,params,p50,p95,mean,qps,threads,n
+D:\wood\artifacts\clf4\models\efficientnet_b0-s1-mt.onnx,15.3614,4007036,19.3202,20.4786,15.5386,64.356,4,200
+D:\wood\artifacts\clf4\models\efficientnet_b0-s1-mt-int8.onnx,4.1912,4007526,285.7033,294.178,285.9239,3.497,4,200
+D:\wood\artifacts\clf4\models\mobilenet_v3_large-s1-mt.onnx,16.1011,4210328,4.0939,8.6293,4.8526,206.076,4,200
+D:\wood\artifacts\clf4\models\mobilenet_v3_large-s1-mt-int8.onnx,4.2454,4210706,154.6862,160.0853,155.2192,6.443,4,200
+D:\wood\artifacts\clf4\models\efficientnet_b0-s0-mt.onnx,15.3614,4007036,9.5595,22.3769,14.1335,70.754,4,200
+D:\wood\artifacts\clf4\models\efficientnet_b0-s0-mt-int8.onnx,4.1912,4007526,285.6562,294.5979,285.793,3.499,4,200
+D:\wood\artifacts\clf4\models\mobilenet_v3_large-s0-mt.onnx,16.1011,4210328,3.9939,4.3609,4.0381,247.639,4,200
+D:\wood\artifacts\clf4\models\mobilenet_v3_large-s0-mt-int8.onnx,4.2454,4210706,154.6101,160.6838,147.9006,6.761,4,200

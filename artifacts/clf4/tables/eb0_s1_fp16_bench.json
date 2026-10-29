@@ -1,0 +1,22 @@
+{
+  "onnx": "artifacts/clf4/models/efficientnet_b0-s1-mt-fp16.onnx",
+  "size_mb": 7.7189,
+  "params": 4007036,
+  "opset": 17,
+  "image_size": 224,
+  "n": 200,
+  "warmup": 20,
+  "threads": 4,
+  "images": 300,
+  "latency_ms": {
+    "p50": 16.7503,
+    "p95": 20.6458,
+    "mean": 14.6157,
+    "min": 8.0274,
+    "max": 27.7447
+  },
+  "throughput_qps": 68.42,
+  "cold_start_ms": 16.4892,
+  "peak_rss_mb": 121.766,
+  "created_at": "2026-10-29T08:49:29+00:00"
+}

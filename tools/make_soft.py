@@ -31,12 +31,15 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--image-size", type=int, default=224)
     ap.add_argument("--cache-dir", default="data4/cache256")
+    ap.add_argument("--limit", type=int, default=0, help="冒烟用：只处理前 N 条")
     args = ap.parse_args(argv)
 
     from clf4.data import filter_split, load_samples
     from clf4.mt import MTDataset
 
     rows = filter_split(load_samples(args.samples), "train")
+    if args.limit:
+        rows = rows[: args.limit]
     cache = Path(args.cache_dir) if args.cache_dir else None
     ds = MTDataset(rows, raw_root=".", image_size=args.image_size, train=False,
                    cache_npy=str(cache / "images.npy") if cache and (cache / "images.npy").is_file() else None,

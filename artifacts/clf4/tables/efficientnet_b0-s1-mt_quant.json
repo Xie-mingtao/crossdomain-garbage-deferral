@@ -1,0 +1,9 @@
+{
+  "input": "D:\\wood\\artifacts\\clf4\\models\\efficientnet_b0-s1-mt.onnx",
+  "out": "D:\\wood\\artifacts\\clf4\\models\\efficientnet_b0-s1-mt-int8.onnx",
+  "mode": "dynamic",
+  "size_mb_fp32": 15.3614,
+  "size_mb_out": 4.1912,
+  "delta_max": 3.66339111,
+  "status": "warn"
+}
