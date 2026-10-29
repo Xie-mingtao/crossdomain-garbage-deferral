@@ -63,7 +63,8 @@ def test_fetchjson_splices_injected_base(dash: str) -> None:
 
 def test_fetchjson_call_sites_keep_route_literals(dash: str) -> None:
     """基址只能贴在 fetchJSON 里，路由字面量不得被改写。"""
-    for route in ("/classify", "/predict", "/healthz", "/classifier_card", "/model_card",
+    # v3 面板③ 改为「模型与性能」后不再调用六类 /predict；其余接口不变。
+    for route in ("/classify", "/healthz", "/classifier_card", "/model_card",
                   "/review", "/review/stats", "/review/queue?status=pending&limit=50"):
         assert '"' + route + '"' in dash, "缺路由引用 " + route
 

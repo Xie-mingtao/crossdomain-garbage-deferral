@@ -923,6 +923,31 @@ class Classifier4Service:
                           onnx_path=self.cfg["onnx_path"])
         card["model_loaded"] = self.loaded
         card["load_error"] = self.load_error
+        # ---- 轻量化指标（面板③ 直接展示）：体积取自 ONNX 文件，延迟取自同名 bench 报告 ----
+        try:
+            import json as _json
+            from pathlib import Path as _Path
+
+            _p = _Path(self.cfg["onnx_path"])
+            _perf = {
+                "model_size_mb": round(_p.stat().st_size / 1048576, 3) if _p.is_file() else None,
+                "precision": ("fp16" if "-fp16" in _p.name else
+                              ("int8" if "-int8" in _p.name else "fp32")),
+                "p50_ms": None, "p95_ms": None, "bench_source": None,
+            }
+            for _jf in sorted(_Path("artifacts/clf4/tables").glob("*bench*.json")):
+                try:
+                    _j = _json.loads(_jf.read_text(encoding="utf-8"))
+                except Exception:                                   # noqa: BLE001
+                    continue
+                if _Path(str(_j.get("onnx") or "")).name == _p.name:
+                    _lat = _j.get("latency_ms") or {}
+                    _perf.update({"p50_ms": _lat.get("p50"), "p95_ms": _lat.get("p95"),
+                                  "bench_source": _jf.name})
+                    break
+            card["performance"] = _perf
+        except Exception as exc:                                    # noqa: BLE001
+            card["performance"] = {"error": f"{type(exc).__name__}: {exc}"}
         try:
             card["review_stats"] = self.store.stats()
         except Exception as exc:                                    # noqa: BLE001

@@ -1,14 +1,16 @@
-"""tests/app4：M12 Dashboard v2（app/web2/index.html）静态验收。
+"""tests/app4：M12 Dashboard v3（app/web2/index.html）静态验收。
 
 覆盖任务硬约束：
   1. 零 CDN —— 无任何 http(s) 外链、无 script/link/@import/@font-face、SVG 不带 xmlns；
-  2. 深色玻璃拟态 token、深石墨底色与两枚极光光斑（Obsidian Lab 主题，见 docs\31 §14）；
+  2. 浅色极简瑞士风 token：浅底 + 深翡翠单强调 + 轻玻璃（仅顶栏与结果卡）；
   3. 四类语义色冻结（可回收物 #2563EB / 有害垃圾 #DC2626 / 厨余垃圾 #16A34A / 其他垃圾 #6E7A93）；
-  4. 字号层级 12/13/15/17/22/34、tabular-nums、圆角与间距尺度；
+  4. 字号层级 12/13/15/17/22/34、tabular-nums、圆角 20/999/14 与间距 4/8/12/16/24/32；
   5. 12 列栅格 + 1120 / 760 断点；五面板与关键元素 id；
-  6. 未知态主标签「无法识别 · 待人工补充」且模型猜测降级为次要 chip；
-  7. 多目标检测框与逐项列表；
-  8. ?demo=1 离线演示模式（四个样例覆盖 accept / accept_memory / 多目标 / unknown）。
+  6. 面板③ 由六类研究面板替换为「模型与性能」（run_id / 骨干 / 体积 / P95 / 标定 / 级联）；
+  7. 未知态主标签「无法识别 · 待人工补充」且模型猜测降级为次要 chip；
+  8. 多目标检测框与逐项列表；
+  9. ?demo=1 离线演示模式（四个样例覆盖 accept / accept_memory / 多目标 / unknown）；
+ 10. 平直按钮（无渐变）与极轻阴影。
 
 全部为静态检查：不启动 Flask、不依赖浏览器、不发起网络请求。
 """
@@ -77,19 +79,31 @@ def test_single_self_contained_style_and_script(html: str) -> None:
 
 
 # --------------------------------------------------------------- 设计 token
-def test_glassmorphism_tokens(html: str) -> None:
-    assert "rgba(255,255,255,.045)" in html, "玻璃卡底色 token 缺失"
+def test_light_glass_tokens(html: str) -> None:
+    assert "--glass:rgba(255,255,255,.62)" in html, "轻玻璃底色 token 缺失"
     assert "backdrop-filter:blur(18px) saturate(140%)" in html, "玻璃模糊 token 缺失"
-    assert "rgba(255,255,255,.10)" in html, "玻璃 1px 亮边 token 缺失"
-    assert "-webkit-backdrop-filter:blur(18px) saturate(140%)" in html
-    assert "--glass:rgba(255,255,255,.045)" in html
+    assert "-webkit-backdrop-filter:blur(18px) saturate(140%)" in html, "需要 Safari 前缀"
+    assert "rgba(255,255,255,.85)" in html, "玻璃 1px 亮边 token 缺失"
 
 
 def test_background_and_glow_spots(html: str) -> None:
-    assert "--bg:#06080D" in html
-    assert "#12E0F0" in html, "橙色低饱和光斑缺失"
-    assert "#6D5EF8" in html, "蓝色低饱和光斑缺失"
+    assert "--bg:#F6F7F5" in html
+    assert "#EAF3EE" in html, "浅绿光斑缺失"
+    assert "#EEF2FA" in html, "浅蓝光斑缺失"
     assert "radial-gradient" in html
+
+
+def test_light_surface_and_ink_tokens(html: str) -> None:
+    for token in ("--surface:#FFFFFF", "--ink:#101614", "--ink-2:#3F4A45",
+                  "--muted:#6B7671", "--line:#E4E8E5"):
+        assert token in html, "浅色基础 token 缺失：" + token
+
+
+def test_brand_and_info_tokens(html: str) -> None:
+    for token in ("--brand:#0E7C66", "--brand-soft:#D9F2EA", "--info:#2563EB"):
+        assert token in html, "品牌 / 信息色 token 缺失：" + token
+    for ink in ("--c-recyclable-ink:", "--c-hazardous-ink:", "--c-kitchen-ink:", "--c-residual-ink:"):
+        assert ink in html, "语义色正文变体缺失：" + ink
 
 
 SEMANTIC_COLORS = {
@@ -113,18 +127,12 @@ def test_coarse_labels_are_exact(html: str) -> None:
         assert en in html
 
 
-def test_accent_scales_and_info_blue(html: str) -> None:
-    for color in ("#2E1D06", "#B45309", "#F59E0B", "#FBBF24", "#FCD34D"):
-        assert color in html, "琥珀阶缺失 " + color
-    assert "--info:#3B82F6" in html, "信息蓝 token 缺失"
-    assert "--info:" in html
-
-
 def test_type_scale_tokens(html: str) -> None:
     for size in (12, 13, 15, 17, 22, 34):
         assert ("--fs-" + str(size) + ":" + str(size) + "px") in html, "字号层级缺失 " + str(size)
     for weight in (400, 500, 600, 700):
         assert ("--fw-" + str(weight // 100)) in html, "字重 token 缺失 " + str(weight)
+    assert "'Segoe UI'" in html and "'PingFang SC'" in html and "'Microsoft YaHei'" in html
 
 
 def test_numbers_use_tabular_numerals(html: str) -> None:
@@ -140,31 +148,34 @@ def test_radii_and_spacing_scale(html: str) -> None:
         assert ("--s" + str(step) + ":" + str(step) + "px") in html, "间距尺度缺失 " + str(step)
 
 
-def test_neumorphism_is_scoped_to_buttons_ring_and_toggles(html: str) -> None:
-    assert "--neu:" in html, "新拟态 token 缺失"
-    assert "var(--neu)" in rule_body(html, ".btn{"), "新拟态应作用于按钮"
-    assert "var(--neu)" in rule_body(html, ".toggle-track{"), "新拟态应作用于开关轨道"
-    assert "var(--neu)" in rule_body(html, ".cat{"), "四类按钮应使用新拟态底座"
-    assert ".ring-base{" in html and ".ring-base-hl{" in html, "进度环需要新拟态底座"
-    assert "var(--neu)" not in rule_body(html, ".glass{"), "玻璃卡不得混入新拟态阴影"
-    assert "var(--neu)" not in rule_body(html, ".card{"), "卡片不得混入新拟态阴影"
+def test_flat_buttons_soft_shadow_focus(html: str) -> None:
+    """极简瑞士风：按钮不得使用渐变，阴影只有一档 0 1px 2px，聚焦环统一 2px 品牌色。"""
+    btn = rule_body(html, ".btn{")
+    assert "linear-gradient" not in btn, "按钮不得使用渐变"
+    assert "0 1px 2px rgba(16,22,20,.04)" in html, "唯一允许的极轻阴影 token 缺失"
+    assert "0 16px 34px" not in html, "不得使用重阴影"
+    assert "outline:2px solid var(--brand)" in html, "聚焦环必须 2px 品牌色"
+    assert "outline-offset:2px" in html
+    assert "cursor:pointer" in html, "可点击元素需要 pointer"
 
 
 # ------------------------------------------------------------------- 布局
 def test_twelve_column_grid_and_breakpoints(html: str) -> None:
     assert "grid-template-columns:repeat(12,minmax(0,1fr))" in html, "需要 12 列栅格（minmax(0,1fr) 防溢出）"
+    assert "max-width:1320px" in html, "栅格最大宽 1320px"
     assert "@media (max-width:1119px)" in html, "缺 <1120px 断点"
-    assert "@media (max-width:760px)" in html, "缺 <760px 单列断点"
-    assert "@media (max-width:760px){" in html and "grid-template-columns:1fr" in html
+    assert "@media (max-width:760px){" in html, "缺 <760px 单列断点"
+    assert "grid-template-columns:1fr" in html
     assert "min-height:100dvh" in html
 
 
 def test_five_panels_with_required_spans(html: str) -> None:
-    for panel in ("cardUpload", "cardResult", "cardResearch", "cardReview", "cardStats"):
+    for panel in ("cardUpload", "cardResult", "cardModel", "cardReview", "cardStats"):
         assert attr("id", panel) in html, "缺少面板 " + panel
-    assert "glass card span4" in html
-    assert "glass card span7" in html
-    assert "glass card span5" in html
+    assert "glass card span4" in html, "结果卡是唯一的玻璃内容卡（4 列）"
+    assert "card span4" in html
+    assert "card span7" in html
+    assert "card span5" in html
 
 
 KEY_IDS = (
@@ -176,8 +187,8 @@ KEY_IDS = (
     "fineName", "fineTopk", "guessRow", "guessText", "decisionReason",
     "guideTitle", "guideSteps", "guideBin",
     "detectBlock", "detectList", "nItems", "boxesToggle", "correctBtn", "resultHint",
-    "decisionBadge", "rawTop1Chip", "dualBars", "entropyValue", "tValue",
-    "tauConf", "tauEnt", "tPre", "tFwd", "tTotal",
+    "decisionTag",
+    "mRunId", "mBackbone", "mSize", "mP95", "mCalib", "mTau", "mEsc", "mTiming", "mCascade", "modelNote",
     "reviewNote", "reviewStatus", "catButtons", "fineSelect", "reviewerInput",
     "noteInput", "submitReview", "reloadQueue", "reviewMsg", "queueCount", "queueList",
     "statDefer", "statMem", "statRecovered", "statConfirmed", "confusionSvg", "coarseLegend",
@@ -195,26 +206,23 @@ def test_four_coarse_category_buttons(html: str) -> None:
     assert html.count("class=" + q("cat")) >= 4
 
 
-def test_tech_cyan_scale_present(html: str) -> None:
-    """科技青阶：主强调色（按钮 / 聚焦环 / 校准条 / 热力图）。"""
-    for color in ("#0E7490", "#06B6D4", "#22D3EE", "#A5F3FC", "--a4:#22D3EE"):
-        assert color in html, "科技青阶缺失 " + color
-
-
-def test_panel3_three_state_bars_are_side_by_side(html: str) -> None:
-    """面板③ 三态条必须逐类横向并列（三根并排），不再上下堆叠。"""
-    assert ".c6-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" in html, \
-        "三态条需三列并排栅格"
-    assert 'class="c6"' in html and "c6-v" in html, "缺少逐类三态行结构"
-    assert ".dual-row{" not in html, "旧的上下堆叠双条结构应已移除"
-    assert "bar-fill--raw" in html and "bar-fill--src" in html and "bar-fill--oracle" in html
+def test_panel3_is_model_and_performance(html: str) -> None:
+    """面板③ 已由「六类弃权研究」替换为「模型与性能」，旧结构不得回归。"""
+    assert "模型与性能" in html
+    assert "cardResearch" not in html, "旧六类研究面板不得回归"
+    assert "research6" not in html, "旧六类字段不得回归"
+    assert "rawTop1Chip" not in html
+    assert "dual-row" not in html
+    assert ".c6-grid{" not in html
+    for field in ("cascade", "escalated", "final_model", "teacher_label_zh",
+                  "latency_p95_ms", "model_size_mb", "params_m"):
+        assert field in html, "面板③ 契约字段未引用：" + field
 
 
 def test_no_redundant_prose_blocks(html: str) -> None:
     """删冗余说明：口径长段 / 逐指标长解释 / 读法段不得回归。"""
     assert "scope-tag" not in html, "冗余口径长段不得回归"
     assert "tech-hint" not in html, "冗余「读法」段不得回归"
-    assert "metric-h" in html, "温度拟合值行仍需保留（metric-h）"
     assert "三步搬到可交互界面" not in html
 
 
@@ -259,11 +267,12 @@ def test_api_v2_contract_surface(html: str) -> None:
         "schema_version", "image_sha1", "coarse4", "label_zh", "conf", "probs",
         "fine", "topk", "decision_reason_zh", "accept_memory", "memory",
         "detections", "n_items", "guidance", "steps_zh", "bin_color",
-        "research6", "raw_top1", "calibrated_probs", "entropy", "timing_ms",
-        "preprocess", "forward", "total", "n_prototypes",
+        "timing_ms", "preprocess", "forward", "total", "n_prototypes",
+        "run_id", "backbone", "calibrated", "tau_conf", "tau_ent",
+        "cascade", "escalated", "final_model", "teacher_label_zh",
     ):
         assert field in html, "契约字段未引用：" + field
-    for route in ("/classify", "/review", "/review/stats", "/classifier_card", "/predict"):
+    for route in ("/classify", "/review", "/review/stats", "/classifier_card", "/model_card", "/healthz"):
         assert q(route) in html, "缺少接口引用 " + route
     assert "/review/queue?status=pending&limit=50" in html
     assert "/review/image/" in html
@@ -311,4 +320,3 @@ def test_novelty_gate_is_explained_in_the_evidence_block(html: str) -> None:
     assert "新颖度门未通过" in html, "缺少新颖度门的可解释 chip"
     assert "novelty_cos: firstNum(" in html, "模型卡里的门限阈值没有接入界面"
     assert "&lt; 门限" in html, "chip 必须同时给出相似度与门限（不可只给结论）"
-
