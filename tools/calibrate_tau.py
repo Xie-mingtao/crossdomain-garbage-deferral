@@ -20,7 +20,7 @@ def _softmax(x):
     return e / e.sum(axis=1, keepdims=True)
 
 
-def _probs(onnx_path, rows, batch, image_size):
+def _probs(onnx_path, rows, batch, image_size, temp=1.0):
     import onnxruntime as ort
     from PIL import Image
 
@@ -34,7 +34,8 @@ def _probs(onnx_path, rows, batch, image_size):
     for i in range(0, len(rows), batch):
         chunk = rows[i:i + batch]
         xs = np.stack([np.asarray(tf(Image.open(r["rel_path"]).convert("RGB"))) for r in chunk])
-        out.append(_softmax(sess.run(names, {iname: xs.astype(np.float32)})[0]))
+        z = sess.run(names, {iname: xs.astype(np.float32)})[0]
+        out.append(_softmax(np.asarray(z, dtype=np.float64) / float(temp)))
     return np.concatenate(out)
 
 
@@ -48,6 +49,7 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--image-size", type=int, default=224)
     ap.add_argument("--max-defer", type=float, default=0.10)
+    ap.add_argument("--temp", type=float, default=1.0, help="温度标定 T（与线上一致再标定 tau）")
     ap.add_argument("--out", default="artifacts/clf4/tables/T-L9_calibration.json")
     args = ap.parse_args(argv)
 
@@ -57,10 +59,10 @@ def main(argv=None) -> int:
     if args.limit:
         rows = rows[: args.limit]
     y = np.array([int(r["category_id"]) for r in rows])
-    p1 = _probs(args.t1, rows, args.batch, args.image_size)
+    p1 = _probs(args.t1, rows, args.batch, args.image_size, args.temp)
     c1, a1 = p1.max(axis=1), p1.argmax(axis=1)
     if args.t2:
-        p2 = _probs(args.t2, rows, args.batch, args.image_size)
+        p2 = _probs(args.t2, rows, args.batch, args.image_size, args.temp)
         a2 = p2.argmax(axis=1)
     else:
         a2 = a1

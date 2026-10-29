@@ -1,0 +1,508 @@
+{
+ "t1": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "t2": "artifacts/clf4/models/efficientnet_b0-s1-mt-fp16.onnx",
+ "split": "val",
+ "n": 6229,
+ "max_defer": 0.1,
+ "acc_t1_only": 0.92551,
+ "recommended": {
+  "tau": 0.8,
+  "coverage": 0.921336,
+  "defer_rate": 0.078664,
+  "acc_t1_only": 0.92551,
+  "acc_cascade": 0.933697
+ },
+ "grid": [
+  {
+   "tau": 0.3,
+   "coverage": 1.0,
+   "defer_rate": 0.0,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.92551
+  },
+  {
+   "tau": 0.31,
+   "coverage": 1.0,
+   "defer_rate": 0.0,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.92551
+  },
+  {
+   "tau": 0.32,
+   "coverage": 1.0,
+   "defer_rate": 0.0,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.92551
+  },
+  {
+   "tau": 0.33,
+   "coverage": 1.0,
+   "defer_rate": 0.0,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.92551
+  },
+  {
+   "tau": 0.34,
+   "coverage": 0.999518,
+   "defer_rate": 0.000482,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.925831
+  },
+  {
+   "tau": 0.35,
+   "coverage": 0.999197,
+   "defer_rate": 0.000803,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.925991
+  },
+  {
+   "tau": 0.36,
+   "coverage": 0.999197,
+   "defer_rate": 0.000803,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.925991
+  },
+  {
+   "tau": 0.37,
+   "coverage": 0.999197,
+   "defer_rate": 0.000803,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.925991
+  },
+  {
+   "tau": 0.38,
+   "coverage": 0.998876,
+   "defer_rate": 0.001124,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926312
+  },
+  {
+   "tau": 0.39,
+   "coverage": 0.998395,
+   "defer_rate": 0.001605,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926152
+  },
+  {
+   "tau": 0.4,
+   "coverage": 0.997913,
+   "defer_rate": 0.002087,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.925991
+  },
+  {
+   "tau": 0.41,
+   "coverage": 0.997431,
+   "defer_rate": 0.002569,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926152
+  },
+  {
+   "tau": 0.42,
+   "coverage": 0.996147,
+   "defer_rate": 0.003853,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926633
+  },
+  {
+   "tau": 0.43,
+   "coverage": 0.995505,
+   "defer_rate": 0.004495,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926794
+  },
+  {
+   "tau": 0.44,
+   "coverage": 0.994221,
+   "defer_rate": 0.005779,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926955
+  },
+  {
+   "tau": 0.45,
+   "coverage": 0.9939,
+   "defer_rate": 0.0061,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926955
+  },
+  {
+   "tau": 0.46,
+   "coverage": 0.992134,
+   "defer_rate": 0.007866,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.926955
+  },
+  {
+   "tau": 0.47,
+   "coverage": 0.99117,
+   "defer_rate": 0.00883,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.927436
+  },
+  {
+   "tau": 0.48,
+   "coverage": 0.990207,
+   "defer_rate": 0.009793,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.927597
+  },
+  {
+   "tau": 0.49,
+   "coverage": 0.988602,
+   "defer_rate": 0.011398,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.927597
+  },
+  {
+   "tau": 0.5,
+   "coverage": 0.986354,
+   "defer_rate": 0.013646,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.928078
+  },
+  {
+   "tau": 0.51,
+   "coverage": 0.983786,
+   "defer_rate": 0.016214,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.929523
+  },
+  {
+   "tau": 0.52,
+   "coverage": 0.982341,
+   "defer_rate": 0.017659,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.929363
+  },
+  {
+   "tau": 0.53,
+   "coverage": 0.979933,
+   "defer_rate": 0.020067,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.929363
+  },
+  {
+   "tau": 0.54,
+   "coverage": 0.977203,
+   "defer_rate": 0.022797,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.930486
+  },
+  {
+   "tau": 0.55,
+   "coverage": 0.975759,
+   "defer_rate": 0.024241,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.930647
+  },
+  {
+   "tau": 0.56,
+   "coverage": 0.973993,
+   "defer_rate": 0.026007,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.930808
+  },
+  {
+   "tau": 0.57,
+   "coverage": 0.971745,
+   "defer_rate": 0.028255,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.930968
+  },
+  {
+   "tau": 0.58,
+   "coverage": 0.970461,
+   "defer_rate": 0.029539,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931931
+  },
+  {
+   "tau": 0.59,
+   "coverage": 0.968534,
+   "defer_rate": 0.031466,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932092
+  },
+  {
+   "tau": 0.6,
+   "coverage": 0.967089,
+   "defer_rate": 0.032911,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  },
+  {
+   "tau": 0.61,
+   "coverage": 0.964521,
+   "defer_rate": 0.035479,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  },
+  {
+   "tau": 0.62,
+   "coverage": 0.962915,
+   "defer_rate": 0.037085,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931931
+  },
+  {
+   "tau": 0.63,
+   "coverage": 0.960828,
+   "defer_rate": 0.039172,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932252
+  },
+  {
+   "tau": 0.64,
+   "coverage": 0.958741,
+   "defer_rate": 0.041259,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932252
+  },
+  {
+   "tau": 0.65,
+   "coverage": 0.957618,
+   "defer_rate": 0.042382,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  },
+  {
+   "tau": 0.66,
+   "coverage": 0.954567,
+   "defer_rate": 0.045433,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932734
+  },
+  {
+   "tau": 0.67,
+   "coverage": 0.952641,
+   "defer_rate": 0.047359,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932252
+  },
+  {
+   "tau": 0.68,
+   "coverage": 0.950554,
+   "defer_rate": 0.049446,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  },
+  {
+   "tau": 0.69,
+   "coverage": 0.94943,
+   "defer_rate": 0.05057,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  },
+  {
+   "tau": 0.7,
+   "coverage": 0.947183,
+   "defer_rate": 0.052817,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932092
+  },
+  {
+   "tau": 0.71,
+   "coverage": 0.945096,
+   "defer_rate": 0.054904,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931771
+  },
+  {
+   "tau": 0.72,
+   "coverage": 0.943009,
+   "defer_rate": 0.056991,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932092
+  },
+  {
+   "tau": 0.73,
+   "coverage": 0.94044,
+   "defer_rate": 0.05956,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  },
+  {
+   "tau": 0.74,
+   "coverage": 0.938674,
+   "defer_rate": 0.061326,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932573
+  },
+  {
+   "tau": 0.75,
+   "coverage": 0.936908,
+   "defer_rate": 0.063092,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932895
+  },
+  {
+   "tau": 0.76,
+   "coverage": 0.933376,
+   "defer_rate": 0.066624,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932734
+  },
+  {
+   "tau": 0.77,
+   "coverage": 0.930486,
+   "defer_rate": 0.069514,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932573
+  },
+  {
+   "tau": 0.78,
+   "coverage": 0.927757,
+   "defer_rate": 0.072243,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932895
+  },
+  {
+   "tau": 0.79,
+   "coverage": 0.924386,
+   "defer_rate": 0.075614,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933216
+  },
+  {
+   "tau": 0.8,
+   "coverage": 0.921336,
+   "defer_rate": 0.078664,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933697
+  },
+  {
+   "tau": 0.81,
+   "coverage": 0.916841,
+   "defer_rate": 0.083159,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933216
+  },
+  {
+   "tau": 0.82,
+   "coverage": 0.911703,
+   "defer_rate": 0.088297,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933055
+  },
+  {
+   "tau": 0.83,
+   "coverage": 0.90769,
+   "defer_rate": 0.09231,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933376
+  },
+  {
+   "tau": 0.84,
+   "coverage": 0.902874,
+   "defer_rate": 0.097126,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933216
+  },
+  {
+   "tau": 0.85,
+   "coverage": 0.897094,
+   "defer_rate": 0.102906,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933376
+  },
+  {
+   "tau": 0.86,
+   "coverage": 0.890512,
+   "defer_rate": 0.109488,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.933055
+  },
+  {
+   "tau": 0.87,
+   "coverage": 0.882164,
+   "defer_rate": 0.117836,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932252
+  },
+  {
+   "tau": 0.88,
+   "coverage": 0.8751,
+   "defer_rate": 0.1249,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932573
+  },
+  {
+   "tau": 0.89,
+   "coverage": 0.865468,
+   "defer_rate": 0.134532,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932734
+  },
+  {
+   "tau": 0.9,
+   "coverage": 0.853267,
+   "defer_rate": 0.146733,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932252
+  },
+  {
+   "tau": 0.91,
+   "coverage": 0.840263,
+   "defer_rate": 0.159737,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932092
+  },
+  {
+   "tau": 0.92,
+   "coverage": 0.818109,
+   "defer_rate": 0.181891,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932092
+  },
+  {
+   "tau": 0.93,
+   "coverage": 0.788249,
+   "defer_rate": 0.211751,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931931
+  },
+  {
+   "tau": 0.94,
+   "coverage": 0.733986,
+   "defer_rate": 0.266014,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931771
+  },
+  {
+   "tau": 0.95,
+   "coverage": 0.652272,
+   "defer_rate": 0.347728,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931931
+  },
+  {
+   "tau": 0.96,
+   "coverage": 0.549205,
+   "defer_rate": 0.450795,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.931931
+  },
+  {
+   "tau": 0.97,
+   "coverage": 0.438594,
+   "defer_rate": 0.561406,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.93161
+  },
+  {
+   "tau": 0.98,
+   "coverage": 0.350136,
+   "defer_rate": 0.649864,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932092
+  },
+  {
+   "tau": 0.99,
+   "coverage": 0.289292,
+   "defer_rate": 0.710708,
+   "acc_t1_only": 0.92551,
+   "acc_cascade": 0.932413
+  }
+ ],
+ "created_at": "2026-10-29T23:13:46+08:00"
+}

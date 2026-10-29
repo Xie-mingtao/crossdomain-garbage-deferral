@@ -39,8 +39,10 @@ classifier4:
   # 阈值来自 T-L8 级联扫描（tau=0.68 时升级率 5.8%、准确率 0.9318、均值 5.2ms）；标定口径见 docs/51 §14
   # val 标定（tools/calibrate_tau，n=6,229，约束弃权率<=10%，取级联准确率最优）：
   # tau=0.81 -> 弃权 7.8%，级联准确率 0.9335（T1 单独 0.9255）；0.60~0.81 曲线平坦（差<0.1 点）
-  tau_conf: 0.81
+  tau_conf: 0.80
   tau_entropy: 1.10
+  # B 温度标定：ECE 最优 T=1.039（val ECE 1.35% -> 1.05%），tau 已按同一 T 重新标定
+  temperature: 1.039
   calibrated: true
   memory_accept_cos: 0.90
   memory_hint_cos: 0.95
@@ -74,8 +76,8 @@ classifier4:
   novelty_bank: artifacts/clf4/novelty/bank.npz
   novelty_tau: 0.58
   novelty_margin: 0.02
-  # C TTA 三视图一致性门：默认关闭（+8~12 ms），待一致性阈值标定后开启
-  tta_enabled: false
+  # C TTA 三视图一致性门：已开启（产品决定）；三视图标签全同才算一致
+  tta_enabled: true
   tta_views: [center, full, flip]
 
   # ---- T2 教师兜底（三级决策）：学生不确定时才升级；教师缺失自动降级 ----

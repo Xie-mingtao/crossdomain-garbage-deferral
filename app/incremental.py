@@ -511,13 +511,18 @@ class RegressionGate:
             reasons.append("new_class: metric missing, cannot certify")
         else:
             gain = float(new_new["acc"]) - float(old_new["acc"])
-            if gain < float(self.cfg["new_class_gain_min"]) - 1e-12:
+            # 天花板：旧模型在该集合上已经 >=0.98，"+5pt" 数学上不可达，
+            # 此时只要求不回退（gain >= -unseen_drop_max），否则门禁永远拒绝。
+            ceiling = float(old_new["acc"]) >= 0.98
+            need = -float(self.cfg["unseen_drop_max"]) if ceiling \
+                else float(self.cfg["new_class_gain_min"])
+            if gain < need - 1e-12:
                 ok = False
-                reasons.append("new_class: gain %+.4f < %.4f"
-                               % (gain, self.cfg["new_class_gain_min"]))
+                reasons.append("new_class: gain %+.4f < %+.4f%s"
+                               % (gain, need, " (ceiling)" if ceiling else ""))
             else:
-                reasons.append("new_class: gain %+.4f >= %.4f"
-                               % (gain, self.cfg["new_class_gain_min"]))
+                reasons.append("new_class: gain %+.4f >= %+.4f%s"
+                               % (gain, need, " (ceiling)" if ceiling else ""))
 
         return {"pass": bool(ok), "reasons": reasons}
 

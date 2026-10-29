@@ -72,7 +72,11 @@ class _MockSession:
     def run(self, names, feeds):
         x = np.array(feeds["input"], copy=True)
         self.calls.append(x)
-        return [np.asarray(self.fn(x, len(self.calls)), dtype=np.float32)]
+        out = np.asarray(self.fn(x, len(self.calls)), dtype=np.float32)
+        # TTA 现在把三视图拼成一次 batch 前向；单行返回值自动铺满 batch
+        if out.ndim == 2 and out.shape[0] == 1 and x.shape[0] > 1:
+            out = np.repeat(out, x.shape[0], axis=0)
+        return [out]
 
 
 def _softmax_t(z):
@@ -216,8 +220,9 @@ def test_tta_identical_views_are_consistent():
 
 def test_tta_disagreeing_views_break_agreement():
     def fn(x, i):
-        vec = np.array([[0.0, 0.0, 0.0, 0.0]], dtype=np.float32)
-        vec[0, (i - 1) % 4] = 5.0
+        n = int(x.shape[0]) if np.ndim(x) == 4 else 1
+        vec = np.zeros((n, 4), dtype=np.float32)
+        vec[np.arange(n), np.arange(n) % 4] = 5.0
         return vec
 
     sess = _MockSession(fn)
@@ -244,8 +249,10 @@ def test_tta_view_construction_matches_spec():
 
     img = _pattern_png_bytes(size=(90, 70))
     out = tta_probs(sess, preprocess, img, image_size=224)
-    assert len(sess.calls) == 3
-    center, full, flip = sess.calls
+    assert len(sess.calls) == 1                      # 三视图合并为一次 batch 前向
+    batch = sess.calls[0]
+    assert batch.shape[0] == 3
+    center, full, flip = batch[0:1], batch[1:2], batch[2:3]
     np.testing.assert_allclose(center, preprocess(img, 224), atol=1e-6)
     np.testing.assert_allclose(flip, center[:, :, :, ::-1], atol=1e-6)
     assert not np.allclose(full, center)                 # 整图缩放 != 中心裁剪

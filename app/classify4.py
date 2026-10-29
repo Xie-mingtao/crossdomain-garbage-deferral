@@ -236,7 +236,13 @@ class Classifier4Service:
             if not path.is_file():
                 raise Classifier4NotLoaded(f"四分类 ONNX 不存在：{path}")
             import onnxruntime as ort
-            self.session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+            # 与 bench_light 对齐：ORT 默认会按物理核开满线程，单张前向实测 40 ms；
+            # 固定 4 线程后同一模型单张约 4-6 ms（阈值来自 docs/51 §14 的 CPU 基准口径）。
+            _so = ort.SessionOptions()
+            _so.intra_op_num_threads = int(self.cfg.get("intra_op_threads") or 4)
+            _so.inter_op_num_threads = 1
+            self.session = ort.InferenceSession(
+                str(path), sess_options=_so, providers=["CPUExecutionProvider"])
             inputs = self.session.get_inputs()
             outputs = {o.name: o for o in self.session.get_outputs()}
             if len(inputs) != 1 or len(inputs[0].shape) != 4:
@@ -609,6 +615,10 @@ class Classifier4Service:
         t1 = time.perf_counter()
         x = self._preprocess(img, self.cfg["image_size"])
         logits, emb = self._run(x)
+        # B：温度标定（ECE 最优 T，只压置信度不改 argmax；tau 已按同一 T 重新标定）
+        _temp = float(self.cfg.get("temperature") or 1.0)
+        if _temp > 0.0 and abs(_temp - 1.0) > 1e-6:
+            logits = logits / _temp
         t2 = time.perf_counter()
         probs = to_probs(logits)[0]
         entropy = float(predictive_entropy(to_probs(logits))[0])
@@ -672,8 +682,10 @@ class Classifier4Service:
                 novelty_payload = {"error": type(exc).__name__ + ": " + str(exc)}
 
         # ---- C：TTA 三视图一致性门（lite profile；默认关闭，开启后 +8~12 ms）----
+        # 按需 TTA：只在基础判定已不确定（低置信/高熵）时多跑三视图，避免每张 +85 ms
         tta_payload = None
-        if self.tta_enabled:
+        if self.tta_enabled and (dec_conf < float(self.cfg["tau_conf"])
+                                 or dec_entropy > float(self.cfg["tau_entropy"])):
             try:
                 from app.tta import tta_probs
 
