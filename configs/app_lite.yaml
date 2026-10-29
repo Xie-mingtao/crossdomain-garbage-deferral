@@ -43,6 +43,8 @@ classifier4:
   tau_entropy: 1.10
   # B 温度标定：ECE 最优 T=1.039（val ECE 1.35% -> 1.05%），tau 已按同一 T 重新标定
   temperature: 1.039
+  # ONNX Runtime 线程数（与 bench_light 同口径；开满物理核反而更慢）
+  intra_op_threads: 4
   calibrated: true
   memory_accept_cos: 0.90
   memory_hint_cos: 0.95

@@ -220,6 +220,8 @@ def load_app_config(path: str | Path) -> dict:
         "tta_views": list(c4.get("tta_views") or ["center", "full", "flip"]),
         # B 温度标定：ECE 最优 T（1.0 = 不标定）
         "temperature": float(c4.get("temperature", 1.0) or 1.0),
+        # ONNX Runtime 线程数：须与 bench 口径一致（默认按物理核开满会让单张变慢 4 倍）
+        "intra_op_threads": int(c4.get("intra_op_threads") or 4),
         "export_dir": str(c4.get("export_dir") or ""),
         # 画像维度：须与四分类 ONNX 的 embedding 宽度一致（GCNet-EB3 = 1536）。
         # 不一致时原型记忆会静默为空（reviewed_embeddings 会按维度过滤），故显式配置。
