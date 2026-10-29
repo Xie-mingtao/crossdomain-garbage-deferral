@@ -1,0 +1,14 @@
+{
+ "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "split": "test",
+ "n": 2830,
+ "acc_coarse": 0.918021,
+ "macro_f1_coarse": 0.893529,
+ "acc_fine": 0.893111,
+ "outputs": [
+  "logits_coarse",
+  "logits_fine",
+  "embedding"
+ ],
+ "size_mb": 8.071
+}

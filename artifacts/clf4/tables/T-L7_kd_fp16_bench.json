@@ -1,0 +1,22 @@
+{
+  "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+  "size_mb": 8.0708,
+  "params": 4210328,
+  "opset": 17,
+  "image_size": 224,
+  "n": 200,
+  "warmup": 20,
+  "threads": 4,
+  "images": 300,
+  "latency_ms": {
+    "p50": 4.1575,
+    "p95": 9.127,
+    "mean": 5.0024,
+    "min": 3.7619,
+    "max": 22.5729
+  },
+  "throughput_qps": 199.904,
+  "cold_start_ms": 6.8699,
+  "peak_rss_mb": 107.699,
+  "created_at": "2026-10-29T11:58:24+00:00"
+}

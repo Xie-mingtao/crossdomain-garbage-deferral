@@ -1,0 +1,9 @@
+{
+  "input": "artifacts/clf4/models/efficientnet_b0-s0-mt.onnx",
+  "out": "artifacts/clf4/models/efficientnet_b0-s0-mt-fp16.onnx",
+  "mode": "fp16",
+  "size_mb_fp32": 15.3614,
+  "size_mb_out": 7.7189,
+  "delta_max": 8.69410133,
+  "status": "warn"
+}

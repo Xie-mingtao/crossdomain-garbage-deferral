@@ -96,6 +96,15 @@ class CascadeRouter:
             import onnxruntime as ort
 
             self._sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+            # 预热：首次前向要建 ORT 执行计划/内存池（实测 150 ms），不预热会让第一张
+            # 升级请求直接撞上 timeout_ms 而被判成 teacher_infer_failed。
+            try:
+                iname = self._sess.get_inputs()[0].name
+                oname = [o.name for o in self._sess.get_outputs()][0]
+                self._sess.run([oname], {iname: np.zeros((1, 3, self.size, self.size),
+                                                          dtype=np.float32)})
+            except Exception:                                     # noqa: BLE001
+                pass
             return True
         except Exception as exc:                                  # noqa: BLE001
             self._err = type(exc).__name__ + ": " + str(exc)

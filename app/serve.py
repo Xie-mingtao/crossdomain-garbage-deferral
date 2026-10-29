@@ -206,6 +206,11 @@ def load_app_config(path: str | Path) -> dict:
         "detector_max_items": int(c4.get("detect_max_items")
                                   or c4.get("detector_max_items") or 20),
         "research6": bool(c4.get("research6", True)),
+        # 单模型多任务（lite profile）：ONNX 三输出，一次前向给 coarse/fine/embedding
+        "multi_task": bool(c4.get("multi_task", False)),
+        # T2 教师兜底（三级决策）：原样透传，由 app.cascade.CascadeRouter 解析
+        "cascade": (dict(c4.get("cascade") or {})
+                    if isinstance(c4.get("cascade"), dict) else {}),
         "export_dir": str(c4.get("export_dir") or ""),
         # 画像维度：须与四分类 ONNX 的 embedding 宽度一致（GCNet-EB3 = 1536）。
         # 不一致时原型记忆会静默为空（reviewed_embeddings 会按维度过滤），故显式配置。

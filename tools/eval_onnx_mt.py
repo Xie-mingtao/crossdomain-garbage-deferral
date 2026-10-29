@@ -29,7 +29,9 @@ def main(argv=None) -> int:
 
     from clf4.data import build_transforms, filter_split, load_samples
 
-    rows = filter_split(load_samples(args.samples), args.split)[: args.limit]
+    rows = filter_split(load_samples(args.samples), args.split)
+    if args.limit:
+        rows = rows[: args.limit]
     tf = build_transforms(args.image_size, train=False)
     import onnxruntime as ort
 

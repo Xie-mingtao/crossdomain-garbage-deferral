@@ -2,7 +2,7 @@
 param(
   [string]$Root = "D:\wood",
   [string]$Models = "mobilenet_v3_large,efficientnet_b0",
-  [string]$Seeds = "0,1,2",
+  [string]$Seeds = "0,1",
   [int]$Batch = 64,
   [int]$Workers = 4
 )
@@ -27,10 +27,10 @@ foreach ($m in $Models.Split(",")) {
     $runDir = Join-Path $Root ("artifacts\clf4\runs\" + $m + "-s" + $s + "-mt")
     if (Test-Path (Join-Path $runDir "best.pt")) { Say "skip $m-s$s (exists)"; continue }
     Say "=== train $m seed $s ==="
-    & $py -m tools.train_lite --model $m --seed $s --samples data4/splits/samples4v3.csv --raw . --out artifacts/clf4/runs --batch $Batch --num-workers $Workers --aug-profile base --epochs2 15 --patience 4 2>&1 | ForEach-Object { Add-Content -Path $log -Value $_ -Encoding utf8 }
+    & $py -m tools.train_lite --model $m --seed $s --samples data4/splits/samples4v3.csv --raw . --out artifacts/clf4/runs --batch $Batch --num-workers $Workers --aug-profile base --epochs2 15 --patience 4 --resume 2>&1 | ForEach-Object { Add-Content -Path $log -Value $_ -Encoding utf8 }
     Say "train $m-s$s rc=$LASTEXITCODE"
     if ($LASTEXITCODE -ne 0) { Say "failed -> retry once"; Start-Sleep -Seconds 30;
-      & $py -m tools.train_lite --model $m --seed $s --samples data4/splits/samples4v3.csv --raw . --out artifacts/clf4/runs --batch $Batch --num-workers $Workers --aug-profile base --epochs2 15 --patience 4 2>&1 | ForEach-Object { Add-Content -Path $log -Value $_ -Encoding utf8 } }
+      & $py -m tools.train_lite --model $m --seed $s --samples data4/splits/samples4v3.csv --raw . --out artifacts/clf4/runs --batch $Batch --num-workers $Workers --aug-profile base --epochs2 15 --patience 4 --resume 2>&1 | ForEach-Object { Add-Content -Path $log -Value $_ -Encoding utf8 } }
   }
 }
 Say "lite queue done"

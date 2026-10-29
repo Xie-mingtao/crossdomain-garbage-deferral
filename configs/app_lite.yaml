@@ -32,13 +32,13 @@ classifier4:
   enabled: true
   # ---- 单模型多任务（4 大类 + 12 细类，一次前向）----
   multi_task: true
-  onnx_path: artifacts/clf4/models/mobilenet_v3_large-mt-int8.onnx
-  run_id: mobilenet_v3_large-s0-mt
+  onnx_path: artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx
+  run_id: mobilenet_v3_large-s0-kd-mt
   backbone: mobilenet_v3_large
   image_size: 224
-  # 阈值：由 tools/wire_clf4_config 在 val 上标定后回填；未标定时 calibrated=false，界面如实回显
-  tau_conf: 0.55
-  tau_entropy: 1.15
+  # 阈值来自 T-L8 级联扫描（tau=0.68 时升级率 5.8%、准确率 0.9318、均值 5.2ms）；标定口径见 docs/51 §14
+  tau_conf: 0.68
+  tau_entropy: 1.10
   calibrated: false
   memory_accept_cos: 0.90
   memory_hint_cos: 0.95
@@ -46,6 +46,8 @@ classifier4:
   memory_margin: 0.02
   memory_novelty_cos: 0.0
   review_dir: artifacts/review
+  # 多任务学生（MobileNetV3-L）的 embedding 宽度是 1280；不写会默认 1536 导致原型记忆被维度过滤
+  embed_dim: 1280
 
   # ---- 细类：由多任务模型的第二个头直接给出，不再单独加载 fine ONNX ----
   fine_enabled: true
@@ -64,11 +66,11 @@ classifier4:
   # ---- T2 教师兜底（三级决策）：学生不确定时才升级；教师缺失自动降级 ----
   cascade:
     enabled: true
-    teacher_onnx: artifacts/clf4/models/gcnet_eb3v3-int8.onnx
-    tau_conf: 0.60
+    teacher_onnx: artifacts/clf4/models/efficientnet_b0-s1-mt-fp16.onnx
+    tau_conf: 0.68
     tau_entropy: 1.20
-    teacher_accept: 0.60
-    max_rate: 0.15
-    timeout_ms: 400
+    teacher_accept: 0.50
+    max_rate: 0.10
+    timeout_ms: 800
     image_size: 224
     window: 100

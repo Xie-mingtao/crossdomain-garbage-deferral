@@ -184,6 +184,10 @@ class Classifier4Service:
         self.input_name = None
         self.logits_name = None
         self.emb_name = None
+        # 单模型多任务（lite profile）：一次前向输出 logits_coarse / logits_fine / embedding
+        self.mt = False
+        self.fine_logits_name = None
+        self._last_fine_logits = None
         self.load_error = None
         self._load()
         # 细类头与检测器：构造自身不抛错（内部全部 try/except），失败只降级
@@ -222,12 +226,20 @@ class Classifier4Service:
             outputs = {o.name: o for o in self.session.get_outputs()}
             if len(inputs) != 1 or len(inputs[0].shape) != 4:
                 raise Classifier4NotLoaded(f"ONNX 输入非法：{[i.shape for i in inputs]}")
-            if "logits" not in outputs or "embedding" not in outputs:
-                raise Classifier4NotLoaded(
-                    f"ONNX 缺少 logits/embedding 双输出：{list(outputs)}（用 clf4.export_onnx 导出）")
             self.input_name = inputs[0].name
-            self.logits_name = "logits"
-            self.emb_name = "embedding"
+            if {"logits_coarse", "logits_fine", "embedding"} <= set(outputs):
+                self.mt = True
+                self.logits_name = "logits_coarse"
+                self.fine_logits_name = "logits_fine"
+                self.emb_name = "embedding"
+            elif {"logits", "embedding"} <= set(outputs):
+                self.mt = False
+                self.logits_name = "logits"
+                self.emb_name = "embedding"
+            else:
+                raise Classifier4NotLoaded(
+                    f"ONNX 输出非法：{list(outputs)}（需 logits+embedding 或 "
+                    f"logits_coarse+logits_fine+embedding）")
         except Classifier4NotLoaded as exc:
             self.load_error = str(exc)
             self.session = None
@@ -241,14 +253,45 @@ class Classifier4Service:
 
     # ---------------- 推理 ----------------
     def _run(self, x: np.ndarray) -> tuple:
-        outs = self.session.run([self.logits_name, self.emb_name], {self.input_name: x})
+        names = [self.logits_name, self.emb_name] + ([self.fine_logits_name] if self.mt else [])
+        outs = self.session.run(names, {self.input_name: x})
         logits = np.asarray(outs[0], dtype=np.float32)
         emb = np.asarray(outs[1], dtype=np.float32)
+        if self.mt:
+            self._last_fine_logits = np.asarray(outs[2], dtype=np.float32)
         if logits.ndim != 2 or logits.shape[1] != len(CATEGORY_KEYS):
             raise Classify4Error(f"logits shape 非法：{logits.shape}（期望 (N,4)）")
         if not np.all(np.isfinite(logits)):
             raise Classify4Error("logits 含 NaN/Inf")
         return logits, emb
+
+    def _mt_fine_payload(self, override_code=None, override_conf=None):
+        """单模型多任务：用第二个头的 logits 生成契约 v2 的 fine 字段（不加载额外模型）。"""
+        lg = self._last_fine_logits
+        if lg is None:
+            return None
+        from analysis.lib.probs import to_probs
+
+        probs = to_probs(lg)[0]
+        order = np.argsort(probs)[::-1]
+        codes = taxonomy4.fine_codes()
+        topk = []
+        for idx in order[:3]:
+            i = int(idx)
+            code = codes[i] if i < len(codes) else ("class_%d" % i)
+            info = taxonomy4.fine_info(code)
+            topk.append({"code": info["code"], "label_zh": info["label_zh"],
+                         "label_en": info["label_en"], "conf": round(float(probs[i]), 6)})
+        if override_code is not None:
+            info = taxonomy4.fine_info(override_code)
+            return {"code": info["code"], "label_zh": info["label_zh"],
+                    "label_en": info["label_en"],
+                    "conf": (None if override_conf is None else round(float(override_conf), 6)),
+                    "topk": topk, "source": "human_memory"}
+        best = topk[0]
+        return {"code": best["code"], "label_zh": best["label_zh"],
+                "label_en": best["label_en"], "conf": best["conf"], "topk": topk,
+                "source": "model", "backend": "multi_task"}
 
     # ---------------- D-21：嵌入库与多证据融合 ----------------
     def _load_bank(self) -> None:
@@ -675,7 +718,15 @@ class Classifier4Service:
         # ---- 契约 v2：细类头（缺失 -> fine=None，不报错） ----
         fine_payload = None
         try:
-            if self.fine.loaded:
+            if self.mt:
+                mem_fine = (memory or {}).get("fine")
+                if state == "accept_memory" and mem_fine:
+                    fine_payload = self._mt_fine_payload(
+                        override_code=mem_fine,
+                        override_conf=float((memory or {}).get("cos") or 0.0))
+                else:
+                    fine_payload = self._mt_fine_payload()
+            elif self.fine.loaded:
                 fx = x
                 if self.fine.image_size != self.cfg["image_size"]:
                     fx = self._preprocess(img, self.fine.image_size)
@@ -777,7 +828,8 @@ class Classifier4Service:
             "schema_version": SCHEMA4_CONTRACT_VERSION,
             "image_sha1": sha1,
             "object_hint": object_hint,
-            "fallback": bool(not self.detector.loaded or not self.fine.loaded),
+            # fallback 只表示「细类能力缺失」；检测器在 lite profile 是**主动关闭**，不算降级
+            "fallback": bool(not (self.fine.loaded or self.mt)),
             "fallback_detail": fallback_detail,
             "coarse4": coarse4,
             # ---- D-21：多证据通道（关闭时 evidence=None，字段保留以便前端统一处理） ----

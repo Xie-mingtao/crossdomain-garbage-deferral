@@ -1,0 +1,9 @@
+{
+  "input": "artifacts/clf4/models/mobilenet_v3_large-s0-mt.onnx",
+  "out": "artifacts/clf4/models/mobilenet_v3_large-s0-mt-fp16.onnx",
+  "mode": "fp16",
+  "size_mb_fp32": 16.1011,
+  "size_mb_out": 8.0708,
+  "delta_max": 0.00698543,
+  "status": "ok"
+}
