@@ -111,3 +111,15 @@ classifier4:
   detect_image_size: 320
   detect_score_threshold: 0.35
   detect_max_items: 20
+  # ---- T2 教师兜底（docs\51 §13 三级决策）----
+  # 默认关闭：等轻量主模型与学生选型完成、扫出 tau 后再启用（升级率上限 15%、超时 400ms）。
+  cascade:
+    enabled: false
+    teacher_onnx: artifacts/clf4/models/gcnet_eb3v3-int8.onnx
+    tau_conf: 0.60
+    tau_entropy: 1.20
+    teacher_accept: 0.60
+    max_rate: 0.15
+    timeout_ms: 400
+    image_size: 224
+    window: 100

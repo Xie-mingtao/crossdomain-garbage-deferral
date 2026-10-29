@@ -115,7 +115,11 @@ class MTDataset(torch.utils.data.Dataset):
     def __init__(self, rows, raw_root=DEFAULT_RAW, image_size: int = 224,
                  train: bool = False, transform=None, cache_npy=None,
                  cache_index=None) -> None:
-        self.rows = list(rows)
+        # 只保留数据集真正用到的 4 个字段：30k 行完整 dict pickle 给 worker 时约 10-30 MB，
+        # spawn 并发下会超过命名管道缓冲（实测 "pickle data was truncated"）。瘦身后 < 2 MB。
+        self.rows = [{"sample_id": r["sample_id"], "rel_path": r["rel_path"],
+                      "category_id": int(r["category_id"]), "class_id": int(r["class_id"])}
+                     for r in rows]
         self.raw_root = Path(raw_root)
         self.image_size = int(image_size)
         self.transform = transform if transform is not None else build_transforms(image_size, train)
@@ -223,7 +227,9 @@ def _downstream_cfg(args) -> dict:
             "weight_decay": args.weight_decay, "label_smoothing": args.label_smoothing,
             "patience": args.patience, "image_size": args.image_size,
             "lambda_fine": args.lambda_fine, "aug_profile": args.aug_profile,
-            "multi_task": True, "n_coarse": N_COARSE, "n_fine": N_FINE}
+            "multi_task": True, "n_coarse": N_COARSE, "n_fine": N_FINE,
+            "kd": getattr(args, "kd", ""), "kd_alpha": getattr(args, "kd_alpha", 0.5),
+            "kd_temp": getattr(args, "kd_temp", 4.0)}
 
 
 def train_mt(args) -> dict:
@@ -241,7 +247,8 @@ def train_mt(args) -> dict:
         val_rows = val_rows[: max(1, args.limit_train // 4)]
 
     tag = f"-{args.tag}" if args.tag else ""
-    run_id = f"{args.model}-s{args.seed}{tag}-mt"
+    kd_suffix = "-kd" if getattr(args, "kd", "") else ""
+    run_id = f"{args.model}-s{args.seed}{tag}{kd_suffix}-mt"
     out_dir = Path(args.out) / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -256,6 +263,31 @@ def train_mt(args) -> dict:
                                   train=False, batch_size=args.batch,
                                   num_workers=args.num_workers, shuffle=False,
                                   cache_npy=cache_npy, cache_index=cache_idx)
+    # ---- 集成蒸馏：加载教师软标签并对齐到 train_rows（缺失的样本 KD 项权重置 0）
+    kd_probs = None
+    kd_valid = None
+    kd_paths = getattr(args, "kd", "") or ""
+    if kd_paths:
+        sums = np.zeros((len(train_rows), N_COARSE), dtype=np.float64)
+        cnts = np.zeros(len(train_rows), dtype=np.int32)
+        for p in [x.strip() for x in kd_paths.split(",") if x.strip()]:
+            z = np.load(p, allow_pickle=True)
+            pos = {sid: i for i, sid in enumerate(z["sample_ids"])}
+            pr = z["probs"]
+            for i, r in enumerate(train_rows):
+                j = pos.get(r["sample_id"])
+                if j is not None:
+                    sums[i] += pr[j].astype(np.float64)
+                    cnts[i] += 1
+        kd_probs = np.divide(sums, cnts[:, None], out=np.zeros_like(sums),
+                             where=cnts[:, None] > 0).astype(np.float32)
+        kd_valid = (cnts > 0).astype(np.float32)
+        print(f"[{run_id}] KD 软标签已加载：覆盖 {int(kd_valid.sum())}/{len(kd_valid)} 条", flush=True)
+    kd_t = torch.from_numpy(kd_probs) if kd_probs is not None else None
+    kdv_t = torch.from_numpy(kd_valid) if kd_valid is not None else None
+    kd_T = float(getattr(args, "kd_temp", 4.0))
+    kd_a = float(getattr(args, "kd_alpha", 0.5))
+
     te_loader, te_ds = make_mt_loader(filter_split(rows, "test"), raw_root=args.raw,
                                       image_size=args.image_size, train=False,
                                       batch_size=args.batch, num_workers=args.num_workers,
@@ -292,6 +324,12 @@ def train_mt(args) -> dict:
                     loss_f = (crit_f(lf.float()[mask], yf[mask]) if mask.any()
                               else torch.zeros((), device=device))
                     loss = loss_c + args.lambda_fine * loss_f
+                    if kd_t is not None:
+                        tprob = kd_t[_i].to(device, non_blocking=True)
+                        vmask = kdv_t[_i].to(device, non_blocking=True)
+                        logp = F.log_softmax(lc.float() / kd_T, dim=1)
+                        kl = F.kl_div(logp, tprob.clamp_min(1e-8), reduction="none").sum(dim=1)
+                        loss = loss + kd_a * (kl * vmask).sum() / vmask.sum().clamp_min(1.0) * (kd_T * kd_T)
                 if train_mode:
                     opt.zero_grad(set_to_none=True)
                     if scaler is not None and scaler.is_enabled():
@@ -330,46 +368,80 @@ def train_mt(args) -> dict:
               f"fine={va['acc_fine']}", flush=True)
         return va
 
-    # ---- 阶段一：冻结骨干，只训双头（GCNet 的 GC 块也可训）
+    # ---- 统一可恢复训练循环：阶段一冻结骨干只训双头 -> 阶段二全解冻差分 lr
+    # 每完成一个 epoch 就落 ckpt.pt；进程被杀后带 --resume 可从下一个 epoch 继续，
+    # 避免「跑 30 分钟被宿主清理、又从第 1 个 epoch 重来」的反复损失（实测一夜丢了 3 次）。
     set_frozen_mt(model, True)
     log["n_params_phase1"] = trainable_parameter_count_mt(model)
     opt1 = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
                              lr=args.lr_phase1, weight_decay=args.weight_decay)
-    epochs_run = 0
-    for ep in range(1, args.epochs1 + 1):
-        tr = run_epoch(tr_loader, opt1, amp=False)
-        va = record(ep, 1, tr)
-        epochs_run = ep
-        if va["macro_f1_coarse"] > best["macro_f1"]:
-            best = {"macro_f1": va["macro_f1_coarse"], "epoch": ep,
-                    "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}}
-        if args.smoke:
-            break
-
-    # ---- 阶段二：全解冻，差分学习率 + cosine + early-stop
     set_frozen_mt(model, False)
     log["n_params_phase2"] = trainable_parameter_count_mt(model)
     opt2 = torch.optim.AdamW(parameter_groups_mt(model, args.lr_backbone, args.lr_head),
                              weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt2, T_max=max(1, args.epochs2))
-    scaler = torch.amp.GradScaler("cuda", enabled=args.amp and device.startswith("cuda"))
+    use_amp = bool(args.amp) and device.startswith("cuda")
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+    if args.smoke:
+        schedule = [(1, 1), (2, 1)]
+    else:
+        schedule = [(1, ep) for ep in range(1, args.epochs1 + 1)] + \
+                   [(2, ep) for ep in range(1, args.epochs2 + 1)]
+    done = 0
     since = 0
-    for ep in range(1, args.epochs2 + 1):
-        tr = run_epoch(tr_loader, opt2, scaler=scaler, amp=args.amp and device.startswith("cuda"))
-        sched.step()
-        va = record(ep, 2, tr)
-        epochs_run = args.epochs1 + ep
+    epochs_run = 0
+    ckpt_path = out_dir / "ckpt.pt"
+
+    def save_ckpt(idx_done):
+        torch.save({"model": model.state_dict(), "opt1": opt1.state_dict(),
+                    "opt2": opt2.state_dict(), "sched": sched.state_dict(),
+                    "scaler": scaler.state_dict(), "done": idx_done, "since": since,
+                    "best": {"macro_f1": best["macro_f1"], "epoch": best["epoch"],
+                             "state": best["state"]},
+                    "log_epochs": log["epochs"], "history": history,
+                    "epochs1": args.epochs1}, ckpt_path)
+
+    if getattr(args, "resume", False) and ckpt_path.is_file():
+        ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(ck["model"])
+        opt1.load_state_dict(ck["opt1"])
+        opt2.load_state_dict(ck["opt2"])
+        sched.load_state_dict(ck["sched"])
+        scaler.load_state_dict(ck["scaler"])
+        done = int(ck.get("done", 0))
+        since = int(ck.get("since", 0))
+        if ck.get("best"):
+            best = ck["best"]
+        log["epochs"] = list(ck.get("log_epochs") or [])
+        history.update(ck.get("history") or {})
+        print(f"[{run_id}] resume: 已完成 {done}/{len(schedule)} 个 epoch，从第 {done + 1} 个继续", flush=True)
+
+    for idx, (phase, ep) in enumerate(schedule):
+        if idx < done:
+            continue
+        if phase == 1:
+            set_frozen_mt(model, True)
+            tr = run_epoch(tr_loader, opt1, amp=False)
+            va = record(ep, 1, tr)
+            epochs_run = ep
+        else:
+            set_frozen_mt(model, False)
+            tr = run_epoch(tr_loader, opt2, scaler=scaler, amp=use_amp)
+            sched.step()
+            va = record(ep, 2, tr)
+            epochs_run = args.epochs1 + ep
         if va["macro_f1_coarse"] > best["macro_f1"]:
-            best = {"macro_f1": va["macro_f1_coarse"], "epoch": args.epochs1 + ep,
+            best = {"macro_f1": va["macro_f1_coarse"], "epoch": epochs_run,
                     "state": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}}
             since = 0
-        else:
+        elif phase == 2:
             since += 1
             if since >= args.patience:
                 print(f"[{run_id}] early stop @ ep{ep}（patience={args.patience}）", flush=True)
+                save_ckpt(idx + 1)
                 break
-        if args.smoke:
-            break
+        save_ckpt(idx + 1)
 
     if best["state"] is not None:
         model.load_state_dict(best["state"])
@@ -380,6 +452,10 @@ def train_mt(args) -> dict:
                out_dir / "best.pt")
     torch.save({"state_dict": model.state_dict(), "meta": {"run_id": run_id, "epoch": epochs_run}},
                out_dir / "last.pt")
+    try:
+        ckpt_path.unlink()
+    except OSError:
+        pass
 
     va = evaluate_mt(model, va_loader, device)
     te = evaluate_mt(model, te_loader, device)

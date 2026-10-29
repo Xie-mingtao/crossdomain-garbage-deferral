@@ -1,0 +1,74 @@
+# 轻量 profile（docs\\51 §10/§12/§13）：单模型多任务 + INT8 + 可选 T2 教师兜底
+# 与 app.yaml（完整版：双模型 + CLIP + kNN + 检测）共用同一套服务代码，用本文件切换。
+# 目标：主链路模型 <= 10 MB、CPU P95 <= 150 ms（N1/N2 口径见 docs/49）。
+
+model:
+  method: msp
+  run_id: "25d7e8fa2e30-s0"
+  onnx_path: artifacts/models/25d7e8fa2e30-s0.onnx
+  backbone: efficientnet_b0
+  image_size: 224
+  preprocess: resize224_centercrop_imagenet_norm
+
+temperature:
+  file: null
+  ts_setting: none
+
+deferral:
+  threshold: 0.5029
+  entropy_threshold: 1.6084
+  estimated_review_rate_pct: 10.04
+  work_point_note: "legacy 六类主线参数；lite profile 不暴露该入口"
+
+server:
+  host: 127.0.0.1
+  port: 5080
+  max_content_mb: 10
+  cors_origins:
+    - http://127.0.0.1:5080
+    - http://localhost:5080
+
+classifier4:
+  enabled: true
+  # ---- 单模型多任务（4 大类 + 12 细类，一次前向）----
+  multi_task: true
+  onnx_path: artifacts/clf4/models/mobilenet_v3_large-mt-int8.onnx
+  run_id: mobilenet_v3_large-s0-mt
+  backbone: mobilenet_v3_large
+  image_size: 224
+  # 阈值：由 tools/wire_clf4_config 在 val 上标定后回填；未标定时 calibrated=false，界面如实回显
+  tau_conf: 0.55
+  tau_entropy: 1.15
+  calibrated: false
+  memory_accept_cos: 0.90
+  memory_hint_cos: 0.95
+  memory_override_cos: 0.90
+  memory_margin: 0.02
+  memory_novelty_cos: 0.0
+  review_dir: artifacts/review
+
+  # ---- 细类：由多任务模型的第二个头直接给出，不再单独加载 fine ONNX ----
+  fine_enabled: true
+  fine_run_id: ""
+  fine_onnx_path: ""
+  fine_fallback_run: ""
+
+  # ---- 以下增强通道在轻量 profile 中全部关闭 ----
+  detect_enabled: false
+  evidence_fusion: false
+  knn_enabled: false
+  clip_enabled: false
+  clip_knn_enabled: false
+  research6: false
+
+  # ---- T2 教师兜底（三级决策）：学生不确定时才升级；教师缺失自动降级 ----
+  cascade:
+    enabled: true
+    teacher_onnx: artifacts/clf4/models/gcnet_eb3v3-int8.onnx
+    tau_conf: 0.60
+    tau_entropy: 1.20
+    teacher_accept: 0.60
+    max_rate: 0.15
+    timeout_ms: 400
+    image_size: 224
+    window: 100

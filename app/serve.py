@@ -702,6 +702,16 @@ def create_app(cfg: dict, log_name: str = "serve"):
     app.extensions["wood_service4"] = service4
     app.extensions["wood_service4_error"] = service4_error
 
+    # ---------- T2 教师兜底（docs\51 §13 三级决策；配置 classifier4.cascade） ----------
+    cascade4 = None
+    try:
+        from app.cascade import CascadeRouter
+
+        cascade4 = CascadeRouter(c4cfg.get("cascade") or {})
+    except Exception:                                           # noqa: BLE001
+        cascade4 = None
+    app.extensions["wood_cascade4"] = cascade4
+
     def _rid() -> str:
         return uuid.uuid4().hex[:12]
 
@@ -905,6 +915,13 @@ def create_app(cfg: dict, log_name: str = "serve"):
                 body["research6"] = None
                 body.setdefault("fallback_detail", {})["research6_error"] = (
                     f"{type(exc).__name__}: {exc}")
+        # ---- T2 教师兜底：只处理 T1 不确定样本；任何异常都不影响主结论 ----
+        if cascade4 is not None:
+            try:
+                body = cascade4.apply(body, data)
+            except Exception as exc:                            # noqa: BLE001
+                body["cascade"] = {"enabled": False,
+                                   "error": f"{type(exc).__name__}: {exc}"}
         out = {"request_id": rid, **body}
         logger.log("classify", request_id=rid, sha1=body["sha1"],
                    state=body["decision"]["state"],

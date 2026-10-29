@@ -54,6 +54,11 @@ def build_argparser() -> argparse.ArgumentParser:
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--aug-profile", default="strong", choices=["base", "strong"])
     ap.add_argument("--tag", default="")
+    ap.add_argument("--kd", default="", help="教师软标签 npz（可逗号分隔多个，取平均）")
+    ap.add_argument("--kd-alpha", type=float, default=0.5)
+    ap.add_argument("--kd-temp", type=float, default=4.0)
+    ap.add_argument("--resume", action="store_true",
+                    help="从 runs/<run_id>/ckpt.pt 继续（每 epoch 落盘，进程被杀可续跑）")
     ap.add_argument("--cache-dir", default="data4/cache256",
                     help="256x256 uint8 memmap 缓存目录（tools/build_cache 产物）；留空则直接读原图")
     return ap
