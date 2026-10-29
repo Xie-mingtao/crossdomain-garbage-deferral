@@ -1,0 +1,31 @@
+{
+ "tau_cos": 0.58,
+ "metric": "cos1",
+ "margin": 0.02,
+ "bank": "artifacts/clf4/novelty/bank.npz",
+ "bank_mb": 2.511,
+ "bank_n_prototypes": 7512,
+ "bank_centre": false,
+ "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "ood_reject": 0.801471,
+ "false_reject": 0.0265,
+ "feasible": true,
+ "targets": {
+  "ood_reject_min": 0.8,
+  "false_reject_max": 0.03,
+  "original_spec_ood_min": 0.85
+ },
+ "n_ood_primary": 272,
+ "n_ood_extended": 521,
+ "extended_ood_reject_at_tau": 0.46833,
+ "val_n": 2000,
+ "recommended": {
+  "tau_cos": 0.58,
+  "metric": "cos1",
+  "ood_reject": 0.801471,
+  "false_reject": 0.0265,
+  "feasible": true,
+  "why": "OOD>=0.80 且误拒<=0.03 可达 -> 取满足约束下 OOD 最大的点"
+ },
+ "calibrated_at": "2026-10-29 22:49:05"
+}

@@ -1,0 +1,1371 @@
+{
+ "tool": "tools/calibrate_novelty",
+ "rev": 2,
+ "method": "embedding_knn_cos1_threshold + knn5_alt",
+ "bank": "artifacts/clf4/novelty/bank.npz",
+ "bank_mb": 2.511,
+ "bank_n_prototypes": 7512,
+ "bank_centre": false,
+ "bank_pca_mode": "svd_uncentred",
+ "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "samples": "data4/splits/samples4v3.csv",
+ "val_n": 2000,
+ "seed": 0,
+ "margin": 0.02,
+ "targets": {
+  "ood_reject_min": 0.8,
+  "false_reject_max": 0.03,
+  "original_spec_ood_min": 0.85
+ },
+ "ood_definition": {
+  "primary": [
+   "taco_unresolved",
+   "synthetic"
+  ],
+  "extended": [
+   "taco_unresolved",
+   "synthetic",
+   "taco_raw_unused",
+   "trashnet_leftover"
+  ],
+  "rationale": "primary = 语义上不属于四类垃圾的真 OOD（TACO unresolved + 合成图），用于可行性与选点；extended = data4/raw/** 中不在 samples4v3.csv 的真实垃圾照片（TACO 整场景 / TrashNet），语义上仍在四类内，仅报告不参与选点。"
+ },
+ "n_ood_primary": 272,
+ "n_ood_extended": 521,
+ "ood_source_counts": {
+  "taco_unresolved": 72,
+  "synthetic": 200
+ },
+ "extended_source_counts": {
+  "taco_unresolved": 72,
+  "synthetic": 200,
+  "taco_raw_unused": 99,
+  "trashnet_leftover": 150
+ },
+ "chosen": {
+  "tau_cos": 0.58,
+  "metric": "cos1",
+  "ood_reject": 0.801471,
+  "false_reject": 0.0265,
+  "youden_j": 0.774971,
+  "rule": "max_ood_under_false_budget",
+  "feasible": true,
+  "deficit": {
+   "ood": 0.0,
+   "false_reject": 0.0
+  },
+  "feasible_tau_range": [
+   0.58,
+   0.58
+  ]
+ },
+ "recommended_operating_point": {
+  "tau_cos": 0.58,
+  "metric": "cos1",
+  "ood_reject": 0.801471,
+  "false_reject": 0.0265,
+  "feasible": true,
+  "why": "OOD>=0.80 且误拒<=0.03 可达 -> 取满足约束下 OOD 最大的点"
+ },
+ "operating_points": {
+  "max_ood_under_false_budget": {
+   "tau_cos": 0.58,
+   "ood_reject": 0.801471,
+   "false_reject": 0.0265,
+   "youden_j": 0.774971,
+   "feasible": true
+  },
+  "min_false_reject_at_ood_target": {
+   "tau_cos": 0.58,
+   "ood_reject": 0.801471,
+   "false_reject": 0.0265,
+   "youden_j": 0.774971,
+   "feasible": true
+  }
+ },
+ "per_source": {
+  "taco_unresolved": {
+   "n": 72,
+   "is_ood": true,
+   "is_ood_extended": true,
+   "reject_rate_at_tau": 0.25,
+   "mean": 0.658,
+   "min": 0.4021,
+   "p01": 0.4037,
+   "p05": 0.4264,
+   "p10": 0.5063,
+   "p25": 0.5829,
+   "p50": 0.6539,
+   "p75": 0.7582,
+   "p90": 0.788,
+   "p95": 0.8467,
+   "p99": 0.8931,
+   "max": 0.9369
+  },
+  "synthetic": {
+   "n": 200,
+   "is_ood": true,
+   "is_ood_extended": true,
+   "reject_rate_at_tau": 1.0,
+   "mean": 0.4184,
+   "min": 0.3273,
+   "p01": 0.3382,
+   "p05": 0.3495,
+   "p10": 0.3663,
+   "p25": 0.3922,
+   "p50": 0.4205,
+   "p75": 0.4487,
+   "p90": 0.4675,
+   "p95": 0.4785,
+   "p99": 0.4956,
+   "max": 0.5286
+  },
+  "taco_raw_unused": {
+   "n": 99,
+   "is_ood": false,
+   "is_ood_extended": true,
+   "reject_rate_at_tau": 0.212121,
+   "mean": 0.6699,
+   "min": 0.4234,
+   "p01": 0.4383,
+   "p05": 0.5148,
+   "p10": 0.5407,
+   "p25": 0.5924,
+   "p50": 0.6755,
+   "p75": 0.7542,
+   "p90": 0.7961,
+   "p95": 0.8313,
+   "p99": 0.8691,
+   "max": 0.8789
+  },
+  "trashnet_leftover": {
+   "n": 150,
+   "is_ood": false,
+   "is_ood_extended": true,
+   "reject_rate_at_tau": 0.033333,
+   "mean": 0.7945,
+   "min": 0.4583,
+   "p01": 0.5669,
+   "p05": 0.608,
+   "p10": 0.6452,
+   "p25": 0.7258,
+   "p50": 0.8162,
+   "p75": 0.872,
+   "p90": 0.9065,
+   "p95": 0.9188,
+   "p99": 0.9489,
+   "max": 0.9774
+  },
+  "taco_mixed": {
+   "n": 21,
+   "is_ood": false,
+   "is_ood_extended": false,
+   "reject_rate_at_tau": 0.285714,
+   "mean": 0.6439,
+   "min": 0.4234,
+   "p01": 0.429,
+   "p05": 0.4515,
+   "p10": 0.5024,
+   "p25": 0.5565,
+   "p50": 0.6452,
+   "p75": 0.7512,
+   "p90": 0.7856,
+   "p95": 0.8145,
+   "p99": 0.854,
+   "max": 0.8638
+  },
+  "same_family_control": {
+   "n": 150,
+   "is_ood": false,
+   "is_ood_extended": false,
+   "reject_rate_at_tau": 0.02,
+   "mean": 0.8601,
+   "min": 0.5556,
+   "p01": 0.5649,
+   "p05": 0.6735,
+   "p10": 0.7155,
+   "p25": 0.8176,
+   "p50": 0.8912,
+   "p75": 0.9416,
+   "p90": 0.9522,
+   "p95": 0.9561,
+   "p99": 0.9737,
+   "max": 0.9834
+  },
+  "in_domain_val": {
+   "n": 2000,
+   "is_ood": false,
+   "reject_rate_at_tau": 0.0265,
+   "mean": 0.8347,
+   "min": 0.409,
+   "p01": 0.531,
+   "p05": 0.6242,
+   "p10": 0.6754,
+   "p25": 0.7707,
+   "p50": 0.8576,
+   "p75": 0.9184,
+   "p90": 0.9502,
+   "p95": 0.9707,
+   "p99": 0.9993,
+   "max": 1.0
+  }
+ },
+ "extended_at_chosen": {
+  "n": 521,
+  "ood_reject": 0.46833,
+  "group_reject": {
+   "taco_unresolved": 0.25,
+   "synthetic": 1.0,
+   "taco_raw_unused": 0.212121,
+   "trashnet_leftover": 0.033333
+  },
+  "note": "extended 含语义上仍是四类垃圾的真实照片（TACO 整场景 / TrashNet），门接受它们是正确的；该数字不参与可行性判定。"
+ },
+ "sweep": [
+  {
+   "tau_cos": 0.3,
+   "ood_reject": 0.0,
+   "false_reject": 0.0,
+   "youden_j": 0.0,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.31,
+   "ood_reject": 0.0,
+   "false_reject": 0.0,
+   "youden_j": 0.0,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.32,
+   "ood_reject": 0.0,
+   "false_reject": 0.0,
+   "youden_j": 0.0,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.33,
+   "ood_reject": 0.003676,
+   "false_reject": 0.0,
+   "youden_j": 0.003676,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.34,
+   "ood_reject": 0.011029,
+   "false_reject": 0.0,
+   "youden_j": 0.011029,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.35,
+   "ood_reject": 0.040441,
+   "false_reject": 0.0,
+   "youden_j": 0.040441,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.36,
+   "ood_reject": 0.069853,
+   "false_reject": 0.0,
+   "youden_j": 0.069853,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.37,
+   "ood_reject": 0.102941,
+   "false_reject": 0.0,
+   "youden_j": 0.102941,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.38,
+   "ood_reject": 0.128676,
+   "false_reject": 0.0,
+   "youden_j": 0.128676,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.39,
+   "ood_reject": 0.165441,
+   "false_reject": 0.0,
+   "youden_j": 0.165441,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.4,
+   "ood_reject": 0.242647,
+   "false_reject": 0.0,
+   "youden_j": 0.242647,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.41,
+   "ood_reject": 0.319853,
+   "false_reject": 0.0005,
+   "youden_j": 0.319353,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.42,
+   "ood_reject": 0.375,
+   "false_reject": 0.0005,
+   "youden_j": 0.3745,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.43,
+   "ood_reject": 0.459559,
+   "false_reject": 0.001,
+   "youden_j": 0.458559,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.44,
+   "ood_reject": 0.518382,
+   "false_reject": 0.001,
+   "youden_j": 0.517382,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.45,
+   "ood_reject": 0.580882,
+   "false_reject": 0.0015,
+   "youden_j": 0.579382,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.46,
+   "ood_reject": 0.639706,
+   "false_reject": 0.0015,
+   "youden_j": 0.638206,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.47,
+   "ood_reject": 0.6875,
+   "false_reject": 0.0025,
+   "youden_j": 0.685,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.48,
+   "ood_reject": 0.724265,
+   "false_reject": 0.0035,
+   "youden_j": 0.720765,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.49,
+   "ood_reject": 0.735294,
+   "false_reject": 0.0045,
+   "youden_j": 0.730794,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.5,
+   "ood_reject": 0.757353,
+   "false_reject": 0.006,
+   "youden_j": 0.751353,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.51,
+   "ood_reject": 0.761029,
+   "false_reject": 0.007,
+   "youden_j": 0.754029,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.52,
+   "ood_reject": 0.764706,
+   "false_reject": 0.009,
+   "youden_j": 0.755706,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.53,
+   "ood_reject": 0.768382,
+   "false_reject": 0.01,
+   "youden_j": 0.758382,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.54,
+   "ood_reject": 0.783088,
+   "false_reject": 0.012,
+   "youden_j": 0.771088,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.55,
+   "ood_reject": 0.786765,
+   "false_reject": 0.016,
+   "youden_j": 0.770765,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.56,
+   "ood_reject": 0.786765,
+   "false_reject": 0.0185,
+   "youden_j": 0.768265,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.57,
+   "ood_reject": 0.794118,
+   "false_reject": 0.0235,
+   "youden_j": 0.770618,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.58,
+   "ood_reject": 0.801471,
+   "false_reject": 0.0265,
+   "youden_j": 0.774971,
+   "feasible": true
+  },
+  {
+   "tau_cos": 0.59,
+   "ood_reject": 0.805147,
+   "false_reject": 0.0315,
+   "youden_j": 0.773647,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.6,
+   "ood_reject": 0.808824,
+   "false_reject": 0.0355,
+   "youden_j": 0.773324,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.61,
+   "ood_reject": 0.830882,
+   "false_reject": 0.041,
+   "youden_j": 0.789882,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.62,
+   "ood_reject": 0.849265,
+   "false_reject": 0.0485,
+   "youden_j": 0.800765,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.63,
+   "ood_reject": 0.852941,
+   "false_reject": 0.052,
+   "youden_j": 0.800941,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.64,
+   "ood_reject": 0.856618,
+   "false_reject": 0.0585,
+   "youden_j": 0.798118,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.65,
+   "ood_reject": 0.863971,
+   "false_reject": 0.071,
+   "youden_j": 0.792971,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.66,
+   "ood_reject": 0.875,
+   "false_reject": 0.0835,
+   "youden_j": 0.7915,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.67,
+   "ood_reject": 0.875,
+   "false_reject": 0.095,
+   "youden_j": 0.78,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.68,
+   "ood_reject": 0.882353,
+   "false_reject": 0.105,
+   "youden_j": 0.777353,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.69,
+   "ood_reject": 0.882353,
+   "false_reject": 0.114,
+   "youden_j": 0.768353,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.7,
+   "ood_reject": 0.886029,
+   "false_reject": 0.1265,
+   "youden_j": 0.759529,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.71,
+   "ood_reject": 0.897059,
+   "false_reject": 0.138,
+   "youden_j": 0.759059,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.72,
+   "ood_reject": 0.908088,
+   "false_reject": 0.153,
+   "youden_j": 0.755088,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.73,
+   "ood_reject": 0.922794,
+   "false_reject": 0.172,
+   "youden_j": 0.750794,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.74,
+   "ood_reject": 0.926471,
+   "false_reject": 0.1925,
+   "youden_j": 0.733971,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.75,
+   "ood_reject": 0.926471,
+   "false_reject": 0.2125,
+   "youden_j": 0.713971,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.76,
+   "ood_reject": 0.9375,
+   "false_reject": 0.229,
+   "youden_j": 0.7085,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.77,
+   "ood_reject": 0.955882,
+   "false_reject": 0.2495,
+   "youden_j": 0.706382,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.78,
+   "ood_reject": 0.959559,
+   "false_reject": 0.273,
+   "youden_j": 0.686559,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.79,
+   "ood_reject": 0.974265,
+   "false_reject": 0.2955,
+   "youden_j": 0.678765,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.8,
+   "ood_reject": 0.974265,
+   "false_reject": 0.3185,
+   "youden_j": 0.655765,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.81,
+   "ood_reject": 0.977941,
+   "false_reject": 0.3445,
+   "youden_j": 0.633441,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.82,
+   "ood_reject": 0.977941,
+   "false_reject": 0.376,
+   "youden_j": 0.601941,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.83,
+   "ood_reject": 0.981618,
+   "false_reject": 0.406,
+   "youden_j": 0.575618,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.84,
+   "ood_reject": 0.981618,
+   "false_reject": 0.4395,
+   "youden_j": 0.542118,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.85,
+   "ood_reject": 0.988971,
+   "false_reject": 0.4755,
+   "youden_j": 0.513471,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.86,
+   "ood_reject": 0.988971,
+   "false_reject": 0.508,
+   "youden_j": 0.480971,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.87,
+   "ood_reject": 0.992647,
+   "false_reject": 0.539,
+   "youden_j": 0.453647,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.88,
+   "ood_reject": 0.996324,
+   "false_reject": 0.5745,
+   "youden_j": 0.421824,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.89,
+   "ood_reject": 0.996324,
+   "false_reject": 0.6205,
+   "youden_j": 0.375824,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.9,
+   "ood_reject": 0.996324,
+   "false_reject": 0.6645,
+   "youden_j": 0.331824,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.91,
+   "ood_reject": 0.996324,
+   "false_reject": 0.712,
+   "youden_j": 0.284324,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.92,
+   "ood_reject": 0.996324,
+   "false_reject": 0.7575,
+   "youden_j": 0.238824,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.93,
+   "ood_reject": 0.996324,
+   "false_reject": 0.805,
+   "youden_j": 0.191324,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.94,
+   "ood_reject": 1.0,
+   "false_reject": 0.8635,
+   "youden_j": 0.1365,
+   "feasible": false
+  },
+  {
+   "tau_cos": 0.95,
+   "ood_reject": 1.0,
+   "false_reject": 0.8995,
+   "youden_j": 0.1005,
+   "feasible": false
+  }
+ ],
+ "alt_metric_knn5": {
+  "k": 5,
+  "definition": "与 top-5 近邻余弦的均值（越大越像库内）",
+  "chosen": {
+   "tau_cos": 0.54,
+   "metric": "cos5",
+   "ood_reject": 0.797794,
+   "false_reject": 0.0235,
+   "youden_j": 0.774294,
+   "feasible": false
+  },
+  "operating_points": {
+   "max_ood_under_false_budget": {
+    "tau_cos": 0.54,
+    "ood_reject": 0.797794,
+    "false_reject": 0.0235,
+    "youden_j": 0.774294,
+    "feasible": false
+   },
+   "min_false_reject_at_ood_target": {
+    "tau_cos": 0.56,
+    "ood_reject": 0.8125,
+    "false_reject": 0.033,
+    "youden_j": 0.7795,
+    "feasible": false
+   }
+  },
+  "per_source": {
+   "taco_unresolved": {
+    "n": 72,
+    "is_ood": true,
+    "is_ood_extended": true,
+    "reject_rate_at_tau": 0.236111,
+    "mean": 0.6308,
+    "min": 0.3829,
+    "p01": 0.3866,
+    "p05": 0.4031,
+    "p10": 0.4793,
+    "p25": 0.5537,
+    "p50": 0.6318,
+    "p75": 0.73,
+    "p90": 0.7795,
+    "p95": 0.8172,
+    "p99": 0.8806,
+    "max": 0.9268
+   },
+   "synthetic": {
+    "n": 200,
+    "is_ood": true,
+    "is_ood_extended": true,
+    "reject_rate_at_tau": 1.0,
+    "mean": 0.384,
+    "min": 0.3096,
+    "p01": 0.319,
+    "p05": 0.3307,
+    "p10": 0.3402,
+    "p25": 0.3574,
+    "p50": 0.3803,
+    "p75": 0.4083,
+    "p90": 0.4318,
+    "p95": 0.4457,
+    "p99": 0.482,
+    "max": 0.4845
+   },
+   "taco_raw_unused": {
+    "n": 99,
+    "is_ood": false,
+    "is_ood_extended": true,
+    "reject_rate_at_tau": 0.212121,
+    "mean": 0.635,
+    "min": 0.3929,
+    "p01": 0.4048,
+    "p05": 0.4825,
+    "p10": 0.5086,
+    "p25": 0.5484,
+    "p50": 0.6385,
+    "p75": 0.7111,
+    "p90": 0.7691,
+    "p95": 0.7808,
+    "p99": 0.8321,
+    "max": 0.8543
+   },
+   "trashnet_leftover": {
+    "n": 150,
+    "is_ood": false,
+    "is_ood_extended": true,
+    "reject_rate_at_tau": 0.04,
+    "mean": 0.7527,
+    "min": 0.4403,
+    "p01": 0.5097,
+    "p05": 0.5742,
+    "p10": 0.6057,
+    "p25": 0.6773,
+    "p50": 0.7719,
+    "p75": 0.8386,
+    "p90": 0.8726,
+    "p95": 0.8879,
+    "p99": 0.9184,
+    "max": 0.9364
+   },
+   "taco_mixed": {
+    "n": 21,
+    "is_ood": false,
+    "is_ood_extended": false,
+    "reject_rate_at_tau": 0.285714,
+    "mean": 0.6158,
+    "min": 0.3929,
+    "p01": 0.3953,
+    "p05": 0.4051,
+    "p10": 0.4779,
+    "p25": 0.5358,
+    "p50": 0.6295,
+    "p75": 0.7165,
+    "p90": 0.7721,
+    "p95": 0.7747,
+    "p99": 0.8383,
+    "max": 0.8543
+   },
+   "same_family_control": {
+    "n": 150,
+    "is_ood": false,
+    "is_ood_extended": false,
+    "reject_rate_at_tau": 0.02,
+    "mean": 0.8354,
+    "min": 0.482,
+    "p01": 0.5108,
+    "p05": 0.6427,
+    "p10": 0.6608,
+    "p25": 0.7785,
+    "p50": 0.8729,
+    "p75": 0.9227,
+    "p90": 0.9393,
+    "p95": 0.9468,
+    "p99": 0.9662,
+    "max": 0.9729
+   },
+   "in_domain_val": {
+    "n": 2000,
+    "is_ood": false,
+    "reject_rate_at_tau": 0.0235,
+    "mean": 0.8028,
+    "min": 0.3951,
+    "p01": 0.4916,
+    "p05": 0.5846,
+    "p10": 0.6363,
+    "p25": 0.729,
+    "p50": 0.8265,
+    "p75": 0.8948,
+    "p90": 0.9285,
+    "p95": 0.9426,
+    "p99": 0.9618,
+    "max": 0.9847
+   }
+  },
+  "sweep": [
+   {
+    "tau_cos": 0.3,
+    "ood_reject": 0.0,
+    "false_reject": 0.0,
+    "youden_j": 0.0,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.31,
+    "ood_reject": 0.003676,
+    "false_reject": 0.0,
+    "youden_j": 0.003676,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.32,
+    "ood_reject": 0.011029,
+    "false_reject": 0.0,
+    "youden_j": 0.011029,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.33,
+    "ood_reject": 0.036765,
+    "false_reject": 0.0,
+    "youden_j": 0.036765,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.34,
+    "ood_reject": 0.073529,
+    "false_reject": 0.0,
+    "youden_j": 0.073529,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.35,
+    "ood_reject": 0.128676,
+    "false_reject": 0.0,
+    "youden_j": 0.128676,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.36,
+    "ood_reject": 0.213235,
+    "false_reject": 0.0,
+    "youden_j": 0.213235,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.37,
+    "ood_reject": 0.279412,
+    "false_reject": 0.0,
+    "youden_j": 0.279412,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.38,
+    "ood_reject": 0.363971,
+    "false_reject": 0.0,
+    "youden_j": 0.363971,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.39,
+    "ood_reject": 0.455882,
+    "false_reject": 0.0,
+    "youden_j": 0.455882,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.4,
+    "ood_reject": 0.518382,
+    "false_reject": 0.0005,
+    "youden_j": 0.517882,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.41,
+    "ood_reject": 0.577206,
+    "false_reject": 0.001,
+    "youden_j": 0.576206,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.42,
+    "ood_reject": 0.625,
+    "false_reject": 0.0015,
+    "youden_j": 0.6235,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.43,
+    "ood_reject": 0.672794,
+    "false_reject": 0.002,
+    "youden_j": 0.670794,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.44,
+    "ood_reject": 0.702206,
+    "false_reject": 0.0025,
+    "youden_j": 0.699706,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.45,
+    "ood_reject": 0.720588,
+    "false_reject": 0.0025,
+    "youden_j": 0.718088,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.46,
+    "ood_reject": 0.738971,
+    "false_reject": 0.0045,
+    "youden_j": 0.734471,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.47,
+    "ood_reject": 0.746324,
+    "false_reject": 0.0075,
+    "youden_j": 0.738824,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.48,
+    "ood_reject": 0.753676,
+    "false_reject": 0.009,
+    "youden_j": 0.744676,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.49,
+    "ood_reject": 0.772059,
+    "false_reject": 0.01,
+    "youden_j": 0.762059,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.5,
+    "ood_reject": 0.772059,
+    "false_reject": 0.013,
+    "youden_j": 0.759059,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.51,
+    "ood_reject": 0.783088,
+    "false_reject": 0.0145,
+    "youden_j": 0.768588,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.52,
+    "ood_reject": 0.786765,
+    "false_reject": 0.0185,
+    "youden_j": 0.768265,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.53,
+    "ood_reject": 0.794118,
+    "false_reject": 0.0205,
+    "youden_j": 0.773618,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.54,
+    "ood_reject": 0.797794,
+    "false_reject": 0.0235,
+    "youden_j": 0.774294,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.55,
+    "ood_reject": 0.797794,
+    "false_reject": 0.0285,
+    "youden_j": 0.769294,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.56,
+    "ood_reject": 0.8125,
+    "false_reject": 0.033,
+    "youden_j": 0.7795,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.57,
+    "ood_reject": 0.819853,
+    "false_reject": 0.041,
+    "youden_j": 0.778853,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.58,
+    "ood_reject": 0.823529,
+    "false_reject": 0.047,
+    "youden_j": 0.776529,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.59,
+    "ood_reject": 0.841912,
+    "false_reject": 0.0525,
+    "youden_j": 0.789412,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.6,
+    "ood_reject": 0.856618,
+    "false_reject": 0.059,
+    "youden_j": 0.797618,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.61,
+    "ood_reject": 0.856618,
+    "false_reject": 0.07,
+    "youden_j": 0.786618,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.62,
+    "ood_reject": 0.860294,
+    "false_reject": 0.0815,
+    "youden_j": 0.778794,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.63,
+    "ood_reject": 0.867647,
+    "false_reject": 0.0935,
+    "youden_j": 0.774147,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.64,
+    "ood_reject": 0.878676,
+    "false_reject": 0.106,
+    "youden_j": 0.772676,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.65,
+    "ood_reject": 0.882353,
+    "false_reject": 0.1195,
+    "youden_j": 0.762853,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.66,
+    "ood_reject": 0.889706,
+    "false_reject": 0.132,
+    "youden_j": 0.757706,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.67,
+    "ood_reject": 0.893382,
+    "false_reject": 0.142,
+    "youden_j": 0.751382,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.68,
+    "ood_reject": 0.900735,
+    "false_reject": 0.1555,
+    "youden_j": 0.745235,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.69,
+    "ood_reject": 0.908088,
+    "false_reject": 0.1765,
+    "youden_j": 0.731588,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.7,
+    "ood_reject": 0.911765,
+    "false_reject": 0.195,
+    "youden_j": 0.716765,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.71,
+    "ood_reject": 0.915441,
+    "false_reject": 0.212,
+    "youden_j": 0.703441,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.72,
+    "ood_reject": 0.926471,
+    "false_reject": 0.2295,
+    "youden_j": 0.696971,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.73,
+    "ood_reject": 0.933824,
+    "false_reject": 0.2515,
+    "youden_j": 0.682324,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.74,
+    "ood_reject": 0.941176,
+    "false_reject": 0.2685,
+    "youden_j": 0.672676,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.75,
+    "ood_reject": 0.955882,
+    "false_reject": 0.29,
+    "youden_j": 0.665882,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.76,
+    "ood_reject": 0.966912,
+    "false_reject": 0.3145,
+    "youden_j": 0.652412,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.77,
+    "ood_reject": 0.970588,
+    "false_reject": 0.333,
+    "youden_j": 0.637588,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.78,
+    "ood_reject": 0.970588,
+    "false_reject": 0.357,
+    "youden_j": 0.613588,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.79,
+    "ood_reject": 0.974265,
+    "false_reject": 0.3895,
+    "youden_j": 0.584765,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.8,
+    "ood_reject": 0.977941,
+    "false_reject": 0.4145,
+    "youden_j": 0.563441,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.81,
+    "ood_reject": 0.977941,
+    "false_reject": 0.443,
+    "youden_j": 0.534941,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.82,
+    "ood_reject": 0.985294,
+    "false_reject": 0.477,
+    "youden_j": 0.508294,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.83,
+    "ood_reject": 0.988971,
+    "false_reject": 0.5155,
+    "youden_j": 0.473471,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.84,
+    "ood_reject": 0.992647,
+    "false_reject": 0.5475,
+    "youden_j": 0.445147,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.85,
+    "ood_reject": 0.992647,
+    "false_reject": 0.586,
+    "youden_j": 0.406647,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.86,
+    "ood_reject": 0.992647,
+    "false_reject": 0.615,
+    "youden_j": 0.377647,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.87,
+    "ood_reject": 0.996324,
+    "false_reject": 0.6505,
+    "youden_j": 0.345824,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.88,
+    "ood_reject": 0.996324,
+    "false_reject": 0.682,
+    "youden_j": 0.314324,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.89,
+    "ood_reject": 0.996324,
+    "false_reject": 0.729,
+    "youden_j": 0.267324,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.9,
+    "ood_reject": 0.996324,
+    "false_reject": 0.774,
+    "youden_j": 0.222324,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.91,
+    "ood_reject": 0.996324,
+    "false_reject": 0.815,
+    "youden_j": 0.181324,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.92,
+    "ood_reject": 0.996324,
+    "false_reject": 0.857,
+    "youden_j": 0.139324,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.93,
+    "ood_reject": 1.0,
+    "false_reject": 0.908,
+    "youden_j": 0.092,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.94,
+    "ood_reject": 1.0,
+    "false_reject": 0.9415,
+    "youden_j": 0.0585,
+    "feasible": false
+   },
+   {
+    "tau_cos": 0.95,
+    "ood_reject": 1.0,
+    "false_reject": 0.969,
+    "youden_j": 0.031,
+    "feasible": false
+   }
+  ],
+  "comparison": {
+   "cos1": {
+    "target": 0.8,
+    "false_budget": 0.03,
+    "feasible": true,
+    "best_ood_under_false_budget": {
+     "tau_cos": 0.58,
+     "ood_reject": 0.801471,
+     "false_reject": 0.0265,
+     "youden_j": 0.774971,
+     "feasible": true
+    },
+    "false_reject_at_ood_target": {
+     "tau_cos": 0.58,
+     "ood_reject": 0.801471,
+     "false_reject": 0.0265,
+     "youden_j": 0.774971,
+     "feasible": true
+    }
+   },
+   "cos5": {
+    "target": 0.8,
+    "false_budget": 0.03,
+    "feasible": false,
+    "best_ood_under_false_budget": {
+     "tau_cos": 0.54,
+     "ood_reject": 0.797794,
+     "false_reject": 0.0235,
+     "youden_j": 0.774294,
+     "feasible": false
+    },
+    "false_reject_at_ood_target": {
+     "tau_cos": 0.56,
+     "ood_reject": 0.8125,
+     "false_reject": 0.033,
+     "youden_j": 0.7795,
+     "feasible": false
+    }
+   },
+   "winner": "cos1",
+   "note": "cos5（top-5 平均余弦）只是标定期对照，app.novelty 当前只输出 cos1；若 cos5 明显更好，需另行改库/接口后才能上生产。"
+  }
+ },
+ "taco_unresolved_detail": {
+  "unresolved_categories": [
+   "Other plastic",
+   "Unlabeled litter"
+  ],
+  "n_pure": 72,
+  "n_mixed_reported_only": 21,
+  "n_skipped_because_used_as_crop": 1329
+ },
+ "leftover_selection": {
+  "datasets": [
+   "taco",
+   "trashnet"
+  ],
+  "rule": "data4/raw/** 中 rel_path 不在 samples4v3.csv、内容 sha1 未与库内样本重复；TACO 原图须未产出训练 crop；同族 garbage12 余量单列为对照不算 OOD",
+  "n_taco_raw_unused": 99,
+  "n_trashnet_leftover": 150,
+  "n_control": 150
+ },
+ "notes": "rev2：bank 改为未中心化截断 SVD（pca_mean=0），投影公式与 app.novelty 不变。cos1 仍是唯一生产指标；cos5 为标定期对照。可行性按 primary OOD 判定，extended（语义在域的未见真实照片）单独报告以免把标签错误算成 OOD。",
+ "calibrated_at": "2026-10-29 22:49:05",
+ "elapsed_s": 5.8
+}

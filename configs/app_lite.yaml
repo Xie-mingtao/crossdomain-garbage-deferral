@@ -65,6 +65,19 @@ classifier4:
   clip_knn_enabled: false
   research6: false
 
+  # ---- 可靠性三件套 ----
+  # A 新颖度门：嵌入 kNN（未中心化截断 SVD，PCA-128，7512 原型，2.51 MB）
+  #   标定（T-L10_novelty.json）：tau=0.58 -> OOD 拒识 0.8015，域内误拒 2.65%
+  #   如实口径：0.80 主要由"明显非垃圾图"贡献（合成图 100%）；"像垃圾但池外"仅
+  #   TACO 未映射 25% / 真实余量 47% —— 论文按分来源报告，不合并成一个数
+  novelty_enabled: true
+  novelty_bank: artifacts/clf4/novelty/bank.npz
+  novelty_tau: 0.58
+  novelty_margin: 0.02
+  # C TTA 三视图一致性门：默认关闭（+8~12 ms），待一致性阈值标定后开启
+  tta_enabled: false
+  tta_views: [center, full, flip]
+
   # ---- T2 教师兜底（三级决策）：学生不确定时才升级；教师缺失自动降级 ----
   cascade:
     enabled: true

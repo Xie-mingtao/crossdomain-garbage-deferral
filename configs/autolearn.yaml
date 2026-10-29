@@ -1,0 +1,46 @@
+# 自动学习闭环配置（D1 候选池 / D3 多通道检索 + 共识自动标注）
+# 读取方：app/autolearn/config.py；tools/autolearn_collect.py；tools/fetch_datasets.py
+# 原则：线上零训练，检索/标注/训练全部离线；开发期不注册 Windows 计划任务（只由 CLI 手动触发）。
+enabled: true
+
+schedule:
+  daily: "00:05"                 # 每日全量检索（本地时区，由外部调度器/手动执行）
+  idle_interval_minutes: 30      # 空闲轻量检索间隔（分钟）
+  note: "开发期只用 CLI 手动触发，不注册 Windows 计划任务"
+
+channels:
+  local: true
+  huggingface: true
+  openverse: true
+  wikimedia: true
+
+thresholds:
+  conf: 0.80                 # min(conf1, conf2) 共识门（docs/52 §3）
+  fine_conf: 0.50            # 细类标签的额外置信门（细类标签是比大类更强的断言）
+  slow_factor: 3.0           # 慢样本触发：elapsed_ms > slow_factor * 滚动 p50（只收集，不做标签）
+  max_per_class: 20          # 每类每轮下载上限
+  daily_download_cap: 300    # 全库每日下载上限（论文附录可核对数据量）
+
+network:
+  timeout_s: 20
+  max_bytes: 8388608
+  rate_limit_s: 1.0
+  user_agent: "wood-thesis-research"
+
+store:
+  db_path: artifacts/autolearn/autolearn.db
+  raw_dir: artifacts/autolearn/raw
+
+image:
+  t1_onnx: artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx
+  t2_onnx: artifacts/clf4/models/efficientnet_b0-s1-mt-fp16.onnx
+  size: 224
+
+splits_csv: data4/splits/samples4v3.csv
+
+# 新类检索关键词（中文 + 英文；local 通道按目录名匹配，API 通道按关键词搜索）
+classes:
+  灯管: [灯管, 废荧光灯管, fluorescent tube, fluorescent lamp, light bulb]
+  陶瓷: [陶瓷, 陶瓷碎片, ceramic shard, porcelain]
+  大骨头: [大骨头, large bone, animal bone]
+  尿不湿: [尿不湿, diaper, disposable diaper]

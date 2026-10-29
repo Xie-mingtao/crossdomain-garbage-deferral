@@ -1,0 +1,56 @@
+{
+ "tool": "tools/novelty_bank",
+ "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "samples": "data4/splits/samples4v3.csv",
+ "split": "train",
+ "seed": 0,
+ "per_class_requested": 2000,
+ "n_prototypes_requested": 8000,
+ "centre": false,
+ "pca_mode": "svd_uncentred",
+ "n": 7512,
+ "class_counts": {
+  "recyclable": 2000,
+  "hazardous": 1512,
+  "kitchen": 2000,
+  "residual": 2000
+ },
+ "dataset_counts": {
+  "garbage12": 2691,
+  "household30": 2264,
+  "realwaste": 885,
+  "taco": 712,
+  "trashbox": 933,
+  "trashnet": 27
+ },
+ "embed_dim": 1280,
+ "pca_dim": 128,
+ "explained_variance_ratio": 0.753384,
+ "singular_values_head": [
+  853.664,
+  689.7,
+  449.1389,
+  408.6444,
+  345.5974,
+  314.282,
+  290.8908,
+  248.5035
+ ],
+ "vectors_dtype": "float16",
+ "vectors_shape": [
+  7512,
+  128
+ ],
+ "pca_mean_shape": [
+  1280
+ ],
+ "pca_comp_shape": [
+  128,
+  1280
+ ],
+ "bank_bytes": 2510989,
+ "bank_mb": 2.511,
+ "bank_path": "D:\\wood\\artifacts\\clf4\\novelty\\bank.npz",
+ "built_at": "2026-10-29 22:47:59",
+ "elapsed_s": 163.4
+}

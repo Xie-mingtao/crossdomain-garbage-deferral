@@ -211,6 +211,13 @@ def load_app_config(path: str | Path) -> dict:
         # T2 教师兜底（三级决策）：原样透传，由 app.cascade.CascadeRouter 解析
         "cascade": (dict(c4.get("cascade") or {})
                     if isinstance(c4.get("cascade"), dict) else {}),
+        # ---- 可靠性三件套：A 新颖度门 / C TTA 一致性门（B 温度标定走 temp 文件）----
+        "novelty_enabled": bool(c4.get("novelty_enabled", False)),
+        "novelty_bank": str(c4.get("novelty_bank") or "artifacts/clf4/novelty/bank.npz"),
+        "novelty_tau": float(c4.get("novelty_tau", 0.0) or 0.0),
+        "novelty_margin": float(c4.get("novelty_margin", 0.0) or 0.0),
+        "tta_enabled": bool(c4.get("tta_enabled", False)),
+        "tta_views": list(c4.get("tta_views") or ["center", "full", "flip"]),
         "export_dir": str(c4.get("export_dir") or ""),
         # 画像维度：须与四分类 ONNX 的 embedding 宽度一致（GCNet-EB3 = 1536）。
         # 不一致时原型记忆会静默为空（reviewed_embeddings 会按维度过滤），故显式配置。

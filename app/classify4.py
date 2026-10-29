@@ -193,6 +193,21 @@ class Classifier4Service:
         # 细类头与检测器：构造自身不抛错（内部全部 try/except），失败只降级
         self.fine = FineHead(self.cfg)
         self.detector = Detector4(self.cfg)
+        # ---- 可靠性三件套（lite profile 可选）：A 新颖度门 / C TTA 一致性门 ----
+        self.novelty = None
+        if cfg.get("novelty_enabled"):
+            try:
+                from app.novelty import NoveltyGate
+
+                self.novelty = NoveltyGate({
+                    "bank_path": cfg.get("novelty_bank") or "artifacts/clf4/novelty/bank.npz",
+                    "tau_cos": cfg.get("novelty_tau") or 0.0,
+                    "margin": cfg.get("novelty_margin") or 0.0,
+                })
+            except Exception:                                   # noqa: BLE001
+                self.novelty = None
+        self.tta_enabled = bool(cfg.get("tta_enabled", False))
+        self.tta_views = tuple(cfg.get("tta_views") or ("center", "full", "flip"))
         self.bank = None
         self.bank_error = None
         self._load_bank()
@@ -644,6 +659,33 @@ class Classifier4Service:
         if clip_novelty_fail:
             novelty_fail = True
 
+        # ---- A：嵌入 kNN 新颖度门（lite profile；与 evidence 的 kNN 通道独立）----
+        novelty_payload = None
+        if self.novelty is not None and self.novelty.available:
+            try:
+                novelty_payload = self.novelty.score(emb[0])
+                if novelty_payload.get("novel"):
+                    novelty_fail = True
+                    if nov_cos1 is None:
+                        nov_cos1 = novelty_payload.get("cos1")
+            except Exception as exc:                                # noqa: BLE001
+                novelty_payload = {"error": type(exc).__name__ + ": " + str(exc)}
+
+        # ---- C：TTA 三视图一致性门（lite profile；默认关闭，开启后 +8~12 ms）----
+        tta_payload = None
+        if self.tta_enabled:
+            try:
+                from app.tta import tta_probs
+
+                tta_payload = tta_probs(
+                    self.session,
+                    lambda im, s=None: self._preprocess(im, s or self.cfg["image_size"]),
+                    img, views=self.tta_views, image_size=self.cfg["image_size"])
+                if not tta_payload.get("agreement"):
+                    novelty_fail = True
+            except Exception as exc:                                # noqa: BLE001
+                tta_payload = {"error": type(exc).__name__ + ": " + str(exc)}
+
         needs_review = bool(dec_conf < self.cfg["tau_conf"]
                             or dec_entropy > self.cfg["tau_entropy"]
                             or novelty_fail)
@@ -653,6 +695,9 @@ class Classifier4Service:
                 reason = "calibrated_confidence_below_threshold"
             elif dec_entropy > self.cfg["tau_entropy"]:
                 reason = "predictive_entropy_above_threshold"
+            elif tta_payload is not None and not tta_payload.get("agreement") \
+                    and isinstance(tta_payload, dict) and "error" not in tta_payload:
+                reason = "tta_inconsistent"
             else:
                 reason = ("clip_novelty_below_threshold" if clip_novelty_fail
                           else "novelty_below_threshold")
@@ -830,6 +875,9 @@ class Classifier4Service:
             "object_hint": object_hint,
             # fallback 只表示「细类能力缺失」；检测器在 lite profile 是**主动关闭**，不算降级
             "fallback": bool(not (self.fine.loaded or self.mt)),
+            # 可靠性三件套的可观测输出（未启用 -> null）
+            "novelty": novelty_payload,
+            "tta": tta_payload,
             "fallback_detail": fallback_detail,
             "coarse4": coarse4,
             # ---- D-21：多证据通道（关闭时 evidence=None，字段保留以便前端统一处理） ----

@@ -1,0 +1,17 @@
+{
+ "T": 1.253615,
+ "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "samples": "data4/splits/samples4v3.csv",
+ "split": "val",
+ "n": 2000,
+ "nll_before": 0.308393,
+ "nll_after": 0.295315,
+ "ece_before": 0.013496,
+ "ece_after": 0.034876,
+ "accuracy": 0.9325,
+ "fit_target": "nll_logits_coarse",
+ "T_alt_ece_optimal": 1.038618,
+ "ece_at_T_alt": 0.010524,
+ "nll_at_T_alt": 0.304389,
+ "calibrated_at": "2026-10-29 22:40:40"
+}

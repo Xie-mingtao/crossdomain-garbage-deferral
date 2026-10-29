@@ -91,6 +91,9 @@ data4/cache256/
 
 # 教师软标签（由 tools/make_soft 生成，约 0.44 MB/教师，可复现故不入库）
 artifacts/clf4/soft/
+
+# 新颖度原型库（tools/novelty_bank 可重建；meta 与标定曲线入库）
+artifacts/clf4/novelty/bank.npz
 artifacts/clf4/tables/*_smoke*
 artifacts/clf4/figures/*_smoke*
 
@@ -128,3 +131,7 @@ artifacts/clf4r_lodo/logs/
 deploy/
 tools/bin/
 configs/tunnel.local.json
+
+# ---- D1/D3 自动学习闭环运行时数据（docs/52）：候选池 SQLite(WAL) + 下载的授权图片，
+# 属于运行时审计数据，可重建/含外部内容，不入库。----
+artifacts/autolearn/
