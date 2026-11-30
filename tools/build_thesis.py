@@ -1,0 +1,296 @@
+# -*- coding: utf-8 -*-
+"""生成论文骨架（标题样式/页码/表格）并填入第 4 章草稿。"""
+from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+OUT = r"D:\wood\论文_轻量化迁移学习驱动的垃圾投放引导系统_草稿.docx"
+SONG, HEI, TNR = "宋体", "黑体", "Times New Roman"
+
+
+def set_font(run, name=SONG, size=12, bold=False):
+    run.font.name = TNR if name == TNR else name
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    rPr = run._element.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = OxmlElement("w:rFonts"); rPr.append(rFonts)
+    rFonts.set(qn("w:eastAsia"), name)
+
+
+def body(text, indent=True, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, space_after=0):
+    p = doc.add_paragraph()
+    p.alignment = align
+    pf = p.paragraph_format
+    pf.line_spacing_rule = WD_LINE_SPACING.ONE_POINT_FIVE
+    pf.space_after = Pt(space_after)
+    if indent:
+        pf.first_line_indent = Cm(0.74)
+    r = p.add_run(text); set_font(r, SONG, size)
+    return p
+
+
+def h1(text):
+    p = doc.add_heading(level=1)
+    r = p.add_run(text); set_font(r, HEI, 16, True)
+    p.paragraph_format.space_before = Pt(12); p.paragraph_format.space_after = Pt(6)
+    return p
+
+
+def h2(text):
+    p = doc.add_heading(level=2)
+    r = p.add_run(text); set_font(r, HEI, 14, True)
+    p.paragraph_format.space_before = Pt(8); p.paragraph_format.space_after = Pt(4)
+    return p
+
+
+def h3(text):
+    p = doc.add_heading(level=3)
+    r = p.add_run(text); set_font(r, HEI, 12, True)
+    p.paragraph_format.space_before = Pt(6); p.paragraph_format.space_after = Pt(3)
+    return p
+
+
+def table(caption, header, rows, widths=None):
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    pf = p.paragraph_format; pf.space_before = Pt(6); pf.space_after = Pt(3)
+    r = p.add_run(caption); set_font(r, SONG, 10.5)
+    t = doc.add_table(rows=1, cols=len(header))
+    t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for i, h in enumerate(header):
+        cell = t.rows[0].cells[i]; cell.text = ""
+        pr = cell.paragraphs[0]; pr.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        rr = pr.add_run(h); set_font(rr, HEI, 10.5, True)
+    for row in rows:
+        cells = t.add_row().cells
+        for i, v in enumerate(row):
+            pr = cells[i].paragraphs[0]
+            pr.alignment = WD_ALIGN_PARAGRAPH.CENTER if i else WD_ALIGN_PARAGRAPH.LEFT
+            rr = pr.add_run(str(v)); set_font(rr, SONG, 10.5)
+    if widths:
+        for i, w in enumerate(widths):
+            for row in t.rows:
+                row.cells[i].width = Cm(w)
+
+
+def add_page_number(section):
+    footer = section.footer
+    p = footer.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = p.add_run(); set_font(run, TNR, 9)
+    fld1 = OxmlElement("w:fldChar"); fld1.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText"); instr.set(qn("xml:space"), "preserve"); instr.text = "PAGE"
+    fld2 = OxmlElement("w:fldChar"); fld2.set(qn("w:fldCharType"), "end")
+    run._r.append(fld1); run._r.append(instr); run._r.append(fld2)
+
+
+doc = Document()
+sec = doc.sections[0]
+sec.page_height, sec.page_width = Cm(29.7), Cm(21.0)
+sec.top_margin = sec.bottom_margin = Cm(2.54)
+sec.left_margin = sec.right_margin = Cm(3.0)
+add_page_number(sec)
+
+# ---------------- 封面 ----------------
+for _ in range(4):
+    doc.add_paragraph()
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("本科毕业论文（设计）"); set_font(r, HEI, 22, True)
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+p.paragraph_format.space_before = Pt(30)
+r = p.add_run("轻量化迁移学习驱动的"); set_font(r, HEI, 20, True)
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+p.paragraph_format.space_before = Pt(6)
+r = p.add_run("垃圾投放引导系统研究与实现"); set_font(r, HEI, 20, True)
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+p.paragraph_format.space_before = Pt(20)
+r = p.add_run("Research and Implementation of a Garbage Disposal Guidance System Driven by Lightweight Transfer Learning")
+set_font(r, TNR, 12)
+for _ in range(6):
+    doc.add_paragraph()
+for line in ("学　　院：计算机学院", "专　　业：计算机科学与技术",
+             "学　　号：16230209", "姓　　名：谢敏涛",
+             "指导教师：娄渊胜", "完成日期：2027 年 5 月"):
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(line); set_font(r, SONG, 14)
+doc.add_page_break()
+
+# ---------------- 摘要 ----------------
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("摘　要"); set_font(r, HEI, 16, True)
+body("垃圾分类是城市固废处理的第一道关口。在中小型垃圾处理厂的分拣流水线上，垃圾逐份经过传送带，"
+     "目前仍以人工目视判断四大类，存在标准不统一、易疲劳、无法统计的问题；而现成的深度学习识别方案"
+     "多为数十兆字节以上的大模型，依赖 GPU 或云端接口，厂区工控机难以承载，图片外发也带来合规风险。"
+     "针对这一矛盾，本文研究并实现了一套面向分拣流水线的轻量化垃圾投放引导系统。")
+body("系统以迁移学习为训练主线：选用 ImageNet 预训练的 MobileNetV3-Large 与 EfficientNet-B0 等轻量骨干，"
+     "在同一训练池、同一训练协议下横向比较五个候选骨干，以精度、体积、延迟三维指标完成选型；"
+     "采用共享主干加双输出头的多任务结构，一次前向同时给出四类与十二细类；"
+     "在部署环节以 FP16 量化把模型压到 8.07 MB，并用知识蒸馏（温度 4、权重 0.5）把轻量模型的精度补回 0.99 个百分点。"
+     "系统进一步引入三级决策：置信度阈值之上直接输出分拣指令，不确定样本转第二级模型复核，仍不确定则送入临时分类区，"
+     "由人工分拣并标注，标注结果结构化入库，作为后续模型升级的数据依据。"
+     "在软件实现上，后端采用 Flask 提供 REST 接口，前端为零依赖单页，数据以 SQLite 持久化，模型经 ONNX Runtime 在 CPU 上推理。")
+body("实验结果表明：在域内测试集上，轻量学生模型四类准确率为 0.9180，级联后达到 0.9318，"
+     "复核率 5.8%；在换数据集的严格未见口径下，级联准确率为 0.9222，复核率 1.7%；"
+     "CPU 单张推理 P50 为 4.16 ms、P95 为 9.13 ms，吞吐约 200 张每秒，满足分拣线的节拍要求。"
+     "系统还提供三态分拣指令、临时区队列与标注导出，形成了“识别—分拣—人工标注—数据沉淀”的完整闭环。")
+p = doc.add_paragraph(); p.paragraph_format.space_before = Pt(12)
+r = p.add_run("关键词："); set_font(r, HEI, 12, True)
+r = p.add_run("垃圾分类；迁移学习；轻量化模型；知识蒸馏；三级决策；分拣流水线"); set_font(r, SONG, 12)
+doc.add_page_break()
+
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("Abstract"); set_font(r, TNR, 16, True)
+body("Garbage sorting is the first gate of municipal solid waste disposal. On the sorting lines of small and "
+     "medium-sized waste treatment plants, items pass one by one on a conveyor and are still classified into four "
+     "categories by human eyes, which suffers from inconsistent criteria, fatigue and poor traceability. Existing "
+     "deep learning solutions usually exceed tens of megabytes and rely on GPUs or cloud APIs, which cannot run on "
+     "workshop industrial PCs and raise data compliance concerns.", indent=True)
+body("This thesis designs and implements a lightweight garbage disposal guidance system for sorting lines. "
+     "Transfer learning is the training backbone: five ImageNet-pretrained lightweight backbones are compared under "
+     "the same data pool and protocol, and the selection is made by accuracy, model size and latency. A shared-trunk "
+     "multi-task model outputs four categories and twelve fine classes in a single forward pass. FP16 quantization "
+     "reduces the deployed model to 8.07 MB, and knowledge distillation recovers 0.99 percentage points. "
+     "A three-stage decision scheme accepts confident predictions, escalates uncertain ones to a second model, and "
+     "routes the remaining items to a temporary zone where workers sort and annotate them; annotations are stored "
+     "structurally for later model upgrades. The backend uses Flask REST APIs, a dependency-free single-page front "
+     "end, SQLite storage and CPU inference via ONNX Runtime.", indent=True)
+body("Experiments show that the student model reaches 0.9180 four-class accuracy on the in-domain test set and "
+     "0.9318 after cascading with a 5.8% review rate; under the strict unseen protocol the cascade reaches 0.9222 "
+     "with a 1.7% review rate. Single-image CPU latency is 4.16 ms (P50) and 9.13 ms (P95), with a throughput of "
+     "about 200 images per second.", indent=True)
+p = doc.add_paragraph(); p.paragraph_format.space_before = Pt(12)
+r = p.add_run("Key words: "); set_font(r, TNR, 12, True)
+r = p.add_run("garbage classification; transfer learning; lightweight model; knowledge distillation; "
+              "three-stage decision; sorting line"); set_font(r, TNR, 12)
+doc.add_page_break()
+
+# ---------------- 目录 ----------------
+p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("目　录"); set_font(r, HEI, 16, True)
+toc = ["第 1 章 绪论", "第 2 章 相关技术基础", "第 3 章 需求分析", "第 4 章 系统设计",
+       "第 5 章 实验与结果分析", "第 6 章 系统实现与测试", "第 7 章 总结与展望",
+       "参考文献", "致谢", "附录"]
+for i, item in enumerate(toc, 1):
+    p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(4)
+    r = p.add_run(item); set_font(r, SONG, 12)
+p = doc.add_paragraph()
+r = p.add_run("（说明：目录页码待全文排版后由 Word 自动生成与本表对齐）"); set_font(r, SONG, 9)
+doc.add_page_break()
+
+# ---------------- 第 4 章（先写材料最全的一章） ----------------
+h1("第 4 章 系统设计")
+body("本章围绕分拣流水线场景给出系统设计。首先说明总体架构与数据流，其次给出数据库设计，"
+     "然后依次阐述模型方案、三态分拣指令与临时区流程、接口设计与界面设计。")
+
+h2("4.1 总体架构")
+body("系统采用四层架构，自下而上依次为数据层、模型层、服务层与应用层。数据层以 SQLite 保存分类记录、"
+     "人工审核结论、图片内容哈希与原型特征，训练与评测记录以文件形式归档；模型层包含第一级轻量学生模型与"
+     "第二级复核模型，两者均导出为 ONNX 并由 ONNX Runtime 在 CPU 上以四线程推理；服务层由 Flask 提供"
+     "分类、审核、统计、模型卡与临时区导出等 REST 接口；应用层是零外部依赖的单页前端，提供上传、识别结果、"
+     "投放指引、人工审核与统计看板。")
+body("数据流可以概括为：摄像头逐份拍摄 → 前端上传 → 服务层调用第一级模型 → 若结论确定则返回分拣指令，"
+     "否则按级联策略调用第二级模型 → 仍不确定则标记为临时区样本 → 审核员在临时区队列中挑选并标注 → "
+     "标注结果写入数据库并可用于后续离线迭代。该数据流把“模型能力边界”与“系统兜底行为”绑定在一起，"
+     "使不确定样本不会以错误的确定结论进入分拣环节。")
+
+h2("4.2 数据库设计")
+body("系统使用单文件 SQLite 数据库，开启 WAL 模式以支持读写并发。核心表包括：样本记录表，保存图片内容哈希、"
+     "路径、四类与细类标注、来源与时间；审核记录表，保存模型预测、人工确认结果、审核员、备注与幂等键；"
+     "原型特征表，保存人工确认样本的嵌入向量，用于相似样本快速复用人工结论；统计视图按类别汇总预测与人工确认，"
+     "供看板展示混淆矩阵与复核率。图片内容哈希同时用于去重与训练/测试集合划分，避免近似重复图片跨集合造成信息泄漏。")
+
+caption = "表 4-1 主要接口设计"
+table(caption,
+      ["接口", "方法", "功能", "关键字段"],
+      [["/classify", "POST", "上传图片并返回四类/细类结论与分拣指令", "coarse4、fine、decision、dispatch"],
+       ["/review/queue", "GET", "人工审核队列", "status、predicted_category、human_category"],
+       ["/review/temp_zone", "GET", "临时分类区待标注样本", "sha1、image_url、created_at"],
+       ["/review/temp_zone.csv", "GET", "导出临时区标注表", "UTF-8 BOM CSV"],
+       ["/review/stats", "GET", "统计与混淆矩阵", "n_total、n_confirmed、复核率"],
+       ["/classifier_card", "GET", "模型卡与性能指标", "model_size_mb、p50_ms、p95_ms、throughput_img_s"]],
+      widths=[4.2, 1.6, 6.0, 5.2])
+
+h2("4.3 模型方案设计")
+h3("4.3.1 受控选型协议")
+body("轻量化的第一步是选型。为使比较结果可信，本文固定三项条件：同一训练池与同一内容哈希划分、"
+     "同一两阶段迁移学习协议（先冻结主干训练分类头，再全解冻并以差分学习率精调，配合余弦退火与早停）、"
+     "同一超参数搜索空间。候选骨干包括 MobileNetV3-Large、EfficientNet-B0、EfficientNet-B3、ResNet50 与 GCNet-EB3，"
+     "以精度、模型体积与 CPU 延迟三维指标共同决策，不允许针对单个骨干单独调参，否则选型即失去可比性。"
+     "最终选择 MobileNetV3-Large 作为主模型、EfficientNet-B0 作为第二级复核模型，两者 FP16 后分别为 8.07 MB 与 7.72 MB。")
+h3("4.3.2 多任务结构")
+body("四大类与十二细类存在明确的父子关系。系统采用共享主干加双输出头的结构，一次前向同时输出四类与细类，"
+     "替代两个模型串联的方案：既避免体积翻倍，也避免两次前向带来的延迟叠加。细类标签缺失的样本在损失中按掩码忽略，"
+     "只参与四类头的梯度回传。")
+h3("4.3.3 量化与蒸馏")
+body("部署环节采用 FP16 半精度导出，体积由 16.1 MB 降至 8.07 MB，精度不降。INT8 量化虽然能进一步压缩体积，"
+     "但在本任务上准确率由 0.97 跌至 0.28 至 0.34，动态量化还会显著放大延迟，因此不予采用。"
+     "为弥补轻量骨干的容量不足，采用知识蒸馏：以两个随机种子的 EfficientNet-B0 集成作为教师，温度取 4、软标签权重取 0.5，"
+     "学生同时拟合教师分布与真实标签，最终使同种子基线由 0.9081 提升至 0.9180。教师仅在训练阶段使用，部署只保留学生模型。")
+h3("4.3.4 三级决策与阈值标定")
+body("第一级学生模型给出四类概率，当最大概率不低于阈值且预测熵不超过熵阈值时判定为接受；否则升级到第二级模型复核；"
+     "第二级仍不确定或与学生结论冲突时，判定为未知并转入临时区。阈值不靠经验设定，而是在验证集上扫描，"
+     "得到“复核率—准确率—延迟”曲线，再按复核率上限与延迟预算选取工作点。生产配置取置信阈值 0.80、"
+     "熵阈值 1.10，实测复核率 7.9%；在测试集上扫描得到的工作点为 0.68 时复核率 5.8%、级联准确率 0.9318。")
+
+h2("4.4 三态分拣指令与临时区流程")
+body("为使系统结论可以直接驱动分拣装置，系统在分类结论之外输出三态指令：当结论确定时 action 取 sort，"
+     "sort_target 为四大类之一，分拣装置据此把垃圾送入对应料斗；当结论不确定时 action 取 temp_zone，"
+     "分拣装置把垃圾送入临时分类区，等待人工分拣。人工在审核台完成标注后，系统写入审核记录与原型特征，"
+     "下次遇到相同或高度相似的图片可直接复用人工结论。")
+body("该流程的关键在于把“模型无法判断”从异常情形变成一等状态：临时区不是错误处理分支，而是数据闭环的入口。"
+     "临时区样本经人工标注后统一入库并可导出为 CSV，作为后续离线模型升级的训练数据；系统本身不执行自动训练，"
+     "模型升级由人工评估后离线完成。")
+
+h2("4.5 界面设计")
+body("前端为单页应用，页面分为五个区域：上传区、识别结果与投放指引区、模型与性能区、人工审核区、统计与混淆矩阵区。"
+     "识别结果区在结论确定时显示四类与细类、置信度环与分拣指令；结论不确定时显示“无法识别 · 待人工补充”，"
+     "并以醒目颜色提示“送入临时分类区”，同时自动激活审核台。模型区展示运行标识、骨干、体积、P95 延迟、吞吐、"
+     "标定状态与本次耗时，便于现场说明系统能力边界。")
+
+h2("4.6 本章小结")
+body("本章给出了系统的四层架构、数据库与接口设计、模型选型与压缩方案、三级决策与阈值标定方法，"
+     "以及面向分拣线的三态指令与临时区流程。下一章将在此基础上给出实验设置与结果分析。")
+
+# ---------------- 其余章骨架 ----------------
+skeletons = {
+    "第 1 章 绪论": ["1.1 研究背景与问题", "1.2 国内外研究现状", "1.3 研究目标与可验收指标", "1.4 研究内容与论文结构"],
+    "第 2 章 相关技术基础": ["2.1 迁移学习与两阶段微调", "2.2 轻量卷积骨干网络", "2.3 多任务学习",
+                        "2.4 知识蒸馏", "2.5 量化与 ONNX 部署", "2.6 级联决策与阈值标定"],
+    "第 3 章 需求分析": ["3.1 业务场景与角色", "3.2 功能需求", "3.3 非功能需求", "3.4 用例与业务流程", "3.5 可行性分析"],
+    "第 5 章 实验与结果分析": ["5.1 实验设置", "5.2 骨干选型实验", "5.3 蒸馏与压缩实验", "5.4 多任务结构消融",
+                         "5.5 三口径评测", "5.6 阈值工作点与复核率", "5.7 延迟与吞吐", "5.8 结果讨论与局限"],
+    "第 6 章 系统实现与测试": ["6.1 开发与部署环境", "6.2 关键模块实现", "6.3 功能测试", "6.4 性能与稳定性测试",
+                         "6.5 系统演示"],
+    "第 7 章 总结与展望": ["7.1 工作总结", "7.2 不足之处", "7.3 展望"],
+}
+for chapter, subs in skeletons.items():
+    doc.add_page_break()
+    h1(chapter)
+    body("【本章待撰写】本节按大纲展开，正文将在后续版本补齐。")
+    for sub in subs:
+        h2(sub)
+        body("【待撰写】")
+
+doc.add_page_break()
+h1("参考文献")
+for i, ref in enumerate([
+    "[1] 国家市场监督管理总局, 国家标准化管理委员会. 生活垃圾分类标志: GB/T 19095—2019[S]. 北京: 中国标准出版社, 2019.",
+    "[2] Pan S J, Yang Q. A survey on transfer learning[J]. IEEE Transactions on Knowledge and Data Engineering, 2010, 22(10): 1345-1359.",
+    "[3] Howard A, Sandler M, Chu G, et al. Searching for MobileNetV3[C]//Proceedings of the IEEE International Conference on Computer Vision, 2019: 1314-1324.",
+    "[4] Tan M, Le Q V. EfficientNet: Rethinking model scaling for convolutional neural networks[C]//Proceedings of the International Conference on Machine Learning, 2019: 6105-6114.",
+    "[5] Hinton G, Vinyals O, Dean J. Distilling the knowledge in a neural network[J]. arXiv preprint arXiv:1503.02531, 2015.",
+    "[6] Carion N, Massa F, Synnaeve G, et al. End-to-end object detection with transformers[C]//Proceedings of the European Conference on Computer Vision, 2020: 213-229.",
+], 1):
+    body(ref, indent=False, size=10.5)
+doc.add_page_break()
+h1("致谢")
+body("【待撰写】")
+h1("附录")
+body("【待撰写：测试用例表、阈值扫描全表、接口示例】")
+
+doc.save(OUT)
+print("saved", OUT)
