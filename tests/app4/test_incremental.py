@@ -21,6 +21,7 @@ import pytest
 
 from app.incremental import (GateError, RegressionGate, _center_crop, _resize_short_edge,
                              load_gate_config, preprocess_image, resolve_onnx)
+from tools.retrain_incremental import exclude_holdout, split_holdout
 
 REPO = Path(__file__).resolve().parents[2]
 SCHEDULER = REPO / "tools" / "autolearn_scheduler.ps1"
@@ -308,6 +309,56 @@ def test_load_gate_config_merges_yaml_overrides(tmp_path):
     assert cfg["new_class_gain_min"] == pytest.approx(0.1)
     assert cfg["unseen_drop_max"] == pytest.approx(0.005)   # 未覆盖项用默认
     assert load_gate_config(tmp_path / "missing.yaml")["domain_drop_max"] == pytest.approx(0.003)
+
+
+# --------------------------------------- holdout 切分（tools/retrain_incremental）
+def _accepted_rows(n):
+    """模拟 build_new_train_rows 的 accepted 行（sample_id=auto:<sha1> 口径）。"""
+    return [{"sample_id": "auto:%04d" % i, "rel_path": "x/%04d.jpg" % i,
+             "category_id": i % 4, "class_id": -1, "auto_label": "recyclable",
+             "abs_path": "D:/wood/data4/raw/garbage12/battery/accept%04d.jpg" % i}
+            for i in range(n)]
+
+
+def test_split_holdout_deterministic_by_seed():
+    rows = _accepted_rows(100)
+    train_a, hold_a = split_holdout(rows, 0.2, seed=7)
+    assert len(hold_a) == 20 and len(train_a) == 80
+    # 同 seed + 同一集合 -> 切分与输入顺序无关（确定性）
+    train_b, hold_b = split_holdout(list(reversed(rows)), 0.2, seed=7)
+    assert [r["sample_id"] for r in hold_a] == [r["sample_id"] for r in hold_b]
+    assert sorted(r["sample_id"] for r in train_a) == sorted(r["sample_id"] for r in train_b)
+    # train / holdout 互补且不重叠
+    train_ids = {r["sample_id"] for r in train_a}
+    hold_ids = {r["sample_id"] for r in hold_a}
+    assert train_ids.isdisjoint(hold_ids)
+    assert train_ids | hold_ids == {r["sample_id"] for r in rows}
+    # 换 seed 换切分；holdout=0 关闭切分
+    _, hold_c = split_holdout(rows, 0.2, seed=8)
+    assert [r["sample_id"] for r in hold_c] != [r["sample_id"] for r in hold_a]
+    assert split_holdout(rows, 0.0, seed=7) == (rows, [])
+
+
+def test_holdout_excluded_from_training_and_replay():
+    rows = _accepted_rows(40)
+    train, hold = split_holdout(rows, 0.25, seed=3)
+    assert len(hold) == 10
+    hold_ids = {r["sample_id"] for r in hold}
+    assert hold_ids.isdisjoint({r["sample_id"] for r in train})
+    # 回放集里与 holdout 同图（resolved 路径相同）的样本被剔除，其它保留
+    replay = [{"sample_id": "replay:" + r["sample_id"], "rel_path": r["abs_path"],
+               "category_id": 0, "class_id": -1} for r in hold]
+    replay += [{"sample_id": "keep:%d" % i,
+                "rel_path": "D:/wood/data4/raw/garbage12/keep%d.jpg" % i,
+                "category_id": 0, "class_id": -1} for i in range(5)]
+    kept = exclude_holdout(replay, hold)
+    assert len(kept) == 5
+    assert all(r["sample_id"].startswith("keep:") for r in kept)
+    # 训练清单 = 训练切分 + 过滤后的回放：holdout 一条都不能出现
+    train_list = train + kept
+    assert hold_ids.isdisjoint({r["sample_id"] for r in train_list})
+    hold_paths = {str(Path(r["abs_path"]).resolve()) for r in hold}
+    assert all(str(Path(r["rel_path"]).resolve()) not in hold_paths for r in kept)
 
 
 # ------------------------------------------------------------- scheduler

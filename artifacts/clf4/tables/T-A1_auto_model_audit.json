@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "status": "manual_override",
+  "version": "auto_20261029_2333",
+  "current_json": "D:\\wood\\artifacts\\clf4\\models\\auto\\current.json",
+  "audit_jsonl": "D:\\wood\\artifacts\\clf4\\models\\auto\\audit.jsonl",
+  "onnx": "D:\\wood\\artifacts\\clf4\\models\\auto\\auto_20261029_2333\\model.onnx",
+  "onnx_exists": true,
+  "canary_share": 0.1,
+  "since": "2026-10-29T15:36:29+00:00",
+  "previous_version": null,
+  "rollback": null,
+  "gate": {
+    "pass": false,
+    "reasons": [
+      "domain: drop -0.0150 <= 0.0030",
+      "strict_unseen: drop -0.0070 <= 0.0050",
+      "new_class: gain +0.0027 < 0.0500"
+    ]
+  },
+  "gate_pass": false,
+  "gate_review": {
+    "failed_checks": [
+      "new_class: gain +0.0027 < 0.0500"
+    ],
+    "replay": {
+      "pass": true,
+      "reasons": [
+        "domain: drop -0.0150 <= 0.0030",
+        "strict_unseen: drop -0.0070 <= 0.0050",
+        "new_class: gain +0.0027 >= -0.0050 (ceiling)"
+      ],
+      "failed_checks": []
+    },
+    "policy_mismatch": true,
+    "replay_policy": "app.incremental.load_gate_config (current working tree)"
+  },
+  "promotion": {
+    "mode": "manual_override",
+    "counts_as_gate_pass": false
+  },
+  "audit": {
+    "n_events": 2,
+    "swap_found": true,
+    "reject_before_swap": true,
+    "events": [
+      {
+        "event": "reject",
+        "at": "2026-10-29T15:35:04+00:00",
+        "version": "auto_20261029_2333",
+        "reasons": [
+          "domain: drop -0.0150 <= 0.0030",
+          "strict_unseen: drop -0.0070 <= 0.0050",
+          "new_class: gain +0.0027 < 0.0500"
+        ]
+      },
+      {
+        "event": "swap",
+        "at": "2026-10-29T15:36:29+00:00",
+        "version": "auto_20261029_2333",
+        "onnx": "artifacts/clf4/models/auto/auto_20261029_2333/model.onnx",
+        "previous": null
+      }
+    ]
+  },
+  "metrics": {
+    "old": {
+      "onnx": "artifacts/clf4/models/mobilenet_v3_large-s0-mt-fp16.onnx",
+      "image_size": 224,
+      "domain": {
+        "acc": 0.9195,
+        "n": 2000,
+        "n_available": 2000,
+        "skipped": false,
+        "reason": null
+      },
+      "strict_unseen": {
+        "acc": 0.939691,
+        "n": 713,
+        "n_available": 713,
+        "skipped": false,
+        "reason": null
+      },
+      "new_class": {
+        "acc": 0.997347,
+        "n": 377,
+        "n_available": 377,
+        "skipped": false,
+        "reason": null
+      },
+      "created_at": "2026-10-29T15:34:44+00:00"
+    },
+    "new": {
+      "onnx": "artifacts/clf4/models/auto/auto_20261029_2333/model_fp16.onnx",
+      "image_size": 224,
+      "domain": {
+        "acc": 0.9345,
+        "n": 2000,
+        "n_available": 2000,
+        "skipped": false,
+        "reason": null
+      },
+      "strict_unseen": {
+        "acc": 0.946704,
+        "n": 713,
+        "n_available": 713,
+        "skipped": false,
+        "reason": null
+      },
+      "new_class": {
+        "acc": 1.0,
+        "n": 377,
+        "n_available": 377,
+        "skipped": false,
+        "reason": null
+      },
+      "created_at": "2026-10-29T15:35:04+00:00"
+    },
+    "delta": {
+      "domain": {
+        "old_acc": 0.9195,
+        "new_acc": 0.9345,
+        "delta": 0.015,
+        "old_n": 2000,
+        "new_n": 2000,
+        "old_skipped": false,
+        "new_skipped": false,
+        "source": null
+      },
+      "strict_unseen": {
+        "old_acc": 0.939691,
+        "new_acc": 0.946704,
+        "delta": 0.007013,
+        "old_n": 713,
+        "new_n": 713,
+        "old_skipped": false,
+        "new_skipped": false,
+        "source": null
+      },
+      "new_class": {
+        "old_acc": 0.997347,
+        "new_acc": 1.0,
+        "delta": 0.002653,
+        "old_n": 377,
+        "new_n": 377,
+        "old_skipped": false,
+        "new_skipped": false,
+        "source": null
+      }
+    },
+    "new_class_source": null,
+    "holdout": null
+  },
+  "warnings": [
+    "版本被门禁拒绝后仍由人工切换上线，不能写成“门禁通过”",
+    "历史门禁结论与当前策略重放不一致；论文须分别标注记录值与重放值"
+  ]
+}

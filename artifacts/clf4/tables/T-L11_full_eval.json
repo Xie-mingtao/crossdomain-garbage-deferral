@@ -1,0 +1,39 @@
+{
+ "rows": [
+  {
+   "set": "域内 test",
+   "n": 2830,
+   "t1_acc": 0.918021,
+   "t1_macro_f1": 0.893529,
+   "t1_ms": 5.15,
+   "t2_acc": 0.930389,
+   "t2_macro_f1": 0.909384,
+   "t2_ms": 9.67,
+   "cascade_acc": 0.930389,
+   "cascade_macro_f1": 0.91032,
+   "review_rate": 0.088693,
+   "tau": 0.8
+  },
+  {
+   "set": "严格未见（换数据集）",
+   "n": 5023,
+   "t1_acc": 0.918575,
+   "t1_macro_f1": 0.786599,
+   "t1_ms": 5.02,
+   "t2_acc": 0.916186,
+   "t2_macro_f1": 0.787478,
+   "t2_ms": 9.55,
+   "cascade_acc": 0.921163,
+   "cascade_macro_f1": 0.799075,
+   "review_rate": 0.040613,
+   "tau": 0.8
+  }
+ ],
+ "external_by_source": {
+  "garbage12": 2642,
+  "trashnet": 2381
+ },
+ "t1": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "t2": "artifacts/clf4/models/efficientnet_b0-s1-mt-fp16.onnx",
+ "tau": 0.8
+}

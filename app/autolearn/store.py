@@ -27,6 +27,7 @@
 
 from __future__ import annotations
 
+import array
 import hashlib
 import sqlite3
 import threading
@@ -36,6 +37,7 @@ from pathlib import Path
 __all__ = [
     "DEFAULT_DB_PATH", "DEFAULT_RAW_DIR", "STATUSES", "TRIGGERS",
     "AutoLearnStore", "sha1_hex", "sha1_file", "utc_now",
+    "pack_vector", "unpack_vector",
 ]
 
 DEFAULT_DB_PATH = "artifacts/autolearn/autolearn.db"
@@ -69,7 +71,8 @@ CREATE TABLE IF NOT EXISTS new_classes (
     n INTEGER NOT NULL DEFAULT 0,
     first_seen TEXT,
     keywords TEXT,
-    last_fetch TEXT
+    last_fetch TEXT,
+    coarse TEXT
 );
 
 CREATE TABLE IF NOT EXISTS fetch_log (
@@ -97,12 +100,38 @@ CREATE TABLE IF NOT EXISTS assets (
 CREATE INDEX IF NOT EXISTS idx_assets_channel ON assets(channel);
 CREATE INDEX IF NOT EXISTS idx_assets_license ON assets(license);
 CREATE INDEX IF NOT EXISTS idx_assets_created ON assets(created_at);
+
+CREATE TABLE IF NOT EXISTS class_embeddings (
+    sha1 TEXT PRIMARY KEY,
+    class_name TEXT NOT NULL,
+    dim INTEGER NOT NULL DEFAULT 0,
+    vector BLOB NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_class_embeddings_class
+    ON class_embeddings(class_name);
 """
 
 
 def utc_now() -> str:
     """UTC ISO8601（秒级），全库统一时间口径。"""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def pack_vector(vector) -> tuple:
+    """float 向量 -> (dim, BLOB)；Path B 的嵌入簇参考用（stdlib array，无 numpy 依赖）。"""
+    values = [float(x) for x in (vector or ())]
+    return len(values), array.array("f", values).tobytes()
+
+
+def unpack_vector(blob) -> list:
+    """BLOB -> list[float]（坏数据返回空列表，绝不抛）。"""
+    try:
+        arr = array.array("f")
+        arr.frombytes(bytes(blob or b""))
+        return arr.tolist()
+    except Exception:                                           # noqa: BLE001
+        return []
 
 
 def sha1_hex(data: bytes, n: int = _SHA1_HEX_LEN) -> str:
@@ -161,6 +190,11 @@ class AutoLearnStore:
             conn = self._connect()
             try:
                 conn.executescript(_SCHEMA)
+                # 向后兼容迁移：旧库的 new_classes 没有 coarse 列（Path B 共识映射）
+                cols = {str(r[1]) for r in conn.execute(
+                    "PRAGMA table_info(new_classes)").fetchall()}
+                if "coarse" not in cols:
+                    conn.execute("ALTER TABLE new_classes ADD COLUMN coarse TEXT")
                 conn.commit()
             finally:
                 conn.close()
@@ -304,8 +338,13 @@ class AutoLearnStore:
     # ---------------------------------------------------------------- 新类登记
     def upsert_new_class(self, name: str, *, keywords=None, n_delta: int = 0,
                          first_seen: str | None = None,
-                         last_fetch: str | None = None) -> dict:
-        """登记/更新新类。n 为累计「共识接受」样本数（按 n_delta 递增，不清零）。"""
+                         last_fetch: str | None = None,
+                         coarse: str | None = None) -> dict:
+        """登记/更新新类。n 为累计「共识接受」样本数（n_delta 递增，不清零）。
+
+        coarse：Path B（或 Path A 已接受图）给出的**共识大类映射**（如 灯管 -> hazardous）；
+        新类行保留这份映射供审计/后续人工复核，不参与 taxonomy 判定。
+        """
         name = str(name or "").strip()
         if not name:
             raise ValueError("新类名称不能为空")
@@ -316,20 +355,25 @@ class AutoLearnStore:
                 kw = keywords
             else:
                 kw = ",".join(str(k).strip() for k in keywords if str(k).strip())
+        coarse = None if coarse is None else (str(coarse).strip() or None)
         conn = self._connect()
         try:
             row = conn.execute("SELECT * FROM new_classes WHERE name=?", (name,)).fetchone()
             if row is None:
                 conn.execute(
-                    "INSERT INTO new_classes (name, n, first_seen, keywords, last_fetch)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (name, max(0, int(n_delta)), first_seen or now, kw, last_fetch or now))
+                    "INSERT INTO new_classes (name, n, first_seen, keywords, last_fetch,"
+                    " coarse) VALUES (?, ?, ?, ?, ?, ?)",
+                    (name, max(0, int(n_delta)), first_seen or now, kw,
+                     last_fetch or now, coarse))
             else:
                 n = max(0, int(row["n"]) + int(n_delta))
+                old_coarse = row["coarse"] if "coarse" in row.keys() else None
                 conn.execute(
-                    "UPDATE new_classes SET n=?, keywords=?, last_fetch=? WHERE name=?",
+                    "UPDATE new_classes SET n=?, keywords=?, last_fetch=?, coarse=?"
+                    " WHERE name=?",
                     (n, kw if kw is not None else row["keywords"],
-                     last_fetch if last_fetch is not None else row["last_fetch"], name))
+                     last_fetch if last_fetch is not None else row["last_fetch"],
+                     coarse if coarse is not None else old_coarse, name))
             conn.commit()
             out = conn.execute("SELECT * FROM new_classes WHERE name=?", (name,)).fetchone()
             return dict(out)
@@ -350,6 +394,46 @@ class AutoLearnStore:
             r["keywords"] = [k for k in str(r.get("keywords") or "").split(",") if k]
             out.append(r)
         return out
+
+    # ---------------------------------------------------------------- 嵌入簇参考
+    def add_class_embedding(self, sha1: str, class_name: str, vector, *,
+                            created_at: str | None = None) -> dict:
+        """记录一张已接受图片的 L2 归一化嵌入（Path B 纯度参考；sha1 幂等）。"""
+        sha1 = str(sha1 or "").strip()
+        class_name = str(class_name or "").strip()
+        if not sha1:
+            raise ValueError("sha1 不能为空")
+        if not class_name:
+            raise ValueError("class_name 不能为空")
+        dim, blob = pack_vector(vector)
+        if dim == 0:
+            raise ValueError("嵌入向量为空")
+        res = self._exec(
+            "INSERT OR IGNORE INTO class_embeddings (sha1, class_name, dim, vector,"
+            " created_at) VALUES (?, ?, ?, ?, ?)",
+            (sha1, class_name, dim, blob, created_at or utc_now()))
+        return {"sha1": sha1, "class_name": class_name, "dim": dim,
+                "recorded": bool(res["rowcount"])}
+
+    def list_class_embeddings(self, class_name: str, limit: int = 200) -> list:
+        """某个新类已接受的嵌入列表（list[list[float]]，越新越靠前）。"""
+        rows = self._query(
+            "SELECT vector FROM class_embeddings WHERE class_name=?"
+            " ORDER BY created_at DESC, sha1 ASC LIMIT ?",
+            (str(class_name), max(1, int(limit))))
+        out = []
+        for row in rows:
+            vec = unpack_vector(row["vector"])
+            if vec:
+                out.append(vec)
+        return out
+
+    def count_class_embeddings(self, class_name: str | None = None) -> int:
+        if class_name:
+            return int(self._query(
+                "SELECT COUNT(*) AS n FROM class_embeddings WHERE class_name=?",
+                (str(class_name),))[0]["n"])
+        return int(self._query("SELECT COUNT(*) AS n FROM class_embeddings")[0]["n"])
 
     # ---------------------------------------------------------------- 检索审计
     def log_fetch(self, channel: str, query: str | None, n_new: int = 0,
@@ -443,6 +527,8 @@ class AutoLearnStore:
         by_trigger = {t: 0 for t in TRIGGERS}
         by_source: dict = {}
         by_label = {"human": 0, "consensus": 0, "unlabeled": 0}
+        # A/B 接受路径拆分（Path A = 共识+taxonomy 映射；Path B = 新类模型互相一致）
+        by_accept_path = {"A": 0, "B": 0, "rejected": 0, "other": 0}
         for row in candidates:
             st = str(row.get("status") or "pending")
             by_status[st] = by_status.get(st, 0) + 1
@@ -458,6 +544,14 @@ class AutoLearnStore:
                 by_label["consensus"] += 1
             elif row.get("auto_label") is None:
                 by_label["unlabeled"] += 1
+            if st == "accepted" and ls.startswith("consensus:path_b"):
+                by_accept_path["B"] += 1
+            elif st == "accepted" and ls.startswith("consensus"):
+                by_accept_path["A"] += 1
+            elif st == "accepted":
+                by_accept_path["other"] += 1
+            else:
+                by_accept_path["rejected"] += 1
         total = len(candidates)
         accepted = by_status.get("accepted", 0)
         assets_by_channel = {r["channel"]: int(r["n"]) for r in self._query(
@@ -475,6 +569,8 @@ class AutoLearnStore:
             "by_trigger": by_trigger,
             "by_source": by_source,
             "by_label": by_label,
+            "by_accept_path": by_accept_path,
+            "class_embeddings": {"count": self.count_class_embeddings()},
             "new_classes": {"count": len(new_classes),
                             "items": [{"name": r["name"], "n": int(r["n"])}
                                       for r in new_classes]},

@@ -1,20 +1,32 @@
 """app.autolearn.retrieval - D3 多通道检索 + 授权图片下载 + 去重（全部 keyless）。
 
-通道（docs/52 §1）
------------------
-- local      data4/raw/** 目录名关键词匹配（已在训练池里的图按 file_sha1 跳过）；
-- huggingface https://huggingface.co/api/datasets?search=<kw> —— **只取数据集元数据**，
-             不下载（数据集内容许可/结构不可控），dataset id 供审计与后续人工建库；
-- openverse  https://api.openverse.org/v1/images/?q=<kw>&license_type=commercial&page_size=20
-- wikimedia  https://commons.wikimedia.org/w/api.php?action=query&generator=search&...&prop=imageinfo
-             仅下载 openverse / wikimedia 返回的图片 URL，**绝不访问返回 URL 之外的域名**，
-             且必须带可商业复用的许可（cc0/pdm/by/by-sa）；许可缺失或含 nc/nd 一律跳过。
+通道（docs/52 §1；2026-10-30 扩容）
+-----------------------------------
+- local               data4/raw/** 目录名关键词匹配（已在训练池里的图按 file_sha1 跳过）；
+- huggingface         https://huggingface.co/api/datasets?search=<kw> —— **只取数据集元数据**，
+                      不下载，dataset id 供审计；
+- huggingface_download https://huggingface.co/api/datasets?search=<kw>&full=true 找图像数据集，
+                      用 /api/datasets/<id>/tree/main?recursive=true 拿文件清单，
+                      再经 https://huggingface.co/datasets/<id>/resolve/main/<path> 下载
+                      **只下载 .jpg/.jpeg/.png**；必须数据集许可可再分发（cc0/by/by-sa/mit/apache…）；
+- modelscope          https://modelscope.cn/api/v1/datasets?Name=<kw> 元数据优先；只有返回
+                      **公开可解析的文件清单** 时才按 /repo?Revision=master&FilePath=... 下载；
+- zenodo              https://zenodo.org/api/records?q=<kw>&type=dataset，只下载记录里
+                      直接暴露的 .jpg/.jpeg/.png 文件（zip/tif 等一律不碰）；
+- github              GitHub 已知数据集仓库的 git tree（https://api.github.com/repos/.../git/trees）
+                      推出 raw.githubusercontent.com 图片 URL；仓库许可必须可再分发；
+- openverse           https://api.openverse.org/v1/images/?q=<kw>&license_type=commercial
+- wikimedia           https://commons.wikimedia.org/w/api.php?action=query&generator=search&...
+                      仅下载 API/文件清单返回的图片 URL，**绝不访问返回 URL 之外的域名**，
+                      且必须带可再分发许可（cc0/pdm/by/by-sa 或 MIT/Apache 等宽松许可）；
+                      许可缺失、含 nc/nd、GPL、openrail、unknown 一律跳过。
 
 约束
 ----
-- 全部 keyless；UA 固定 'wood-thesis-research'；单请求 timeout 20 s；请求间有最小间隔
-  （尊重各站速率限制）；
-- 失败隔离：单个通道/单张图失败只记录 error，绝不向上抛（每类每轮下载 <= max_per_class）；
+- 全部 keyless；UA 固定 'wood-thesis-research'；**单请求 timeout 20 s**；请求间有最小间隔
+  （尊重各站速率限制）；单通道内部任何失败只进 error/n_errors，绝不中断整轮；
+- 失败隔离：单个通道/单张图失败只记录 error，绝不向上抛（每类每轮下载 <= max_per_class，
+  默认 60；全库每日 <= daily_download_cap）；
 - 去重：sha1(bytes) + 64-bit 平均哈希（pHash-lite，汉明距离 <= 2 视为近重复）；
 - 文件布局：artifacts/autolearn/raw/<class>/<sha1>.<ext>（class 名做 Windows 安全清洗）。
 
@@ -41,20 +53,24 @@ from app.autolearn.store import DEFAULT_RAW_DIR, sha1_file, sha1_hex
 
 __all__ = [
     "CHANNELS", "DOWNLOAD_CHANNELS", "DEFAULT_USER_AGENT", "HTTP_TIMEOUT_S",
-    "MAX_BYTES", "MAX_PER_CLASS", "RATE_LIMIT_S", "IMAGE_EXTS",
-    "RateLimiter", "Deduper", "average_hash", "normalize_license",
-    "search_local", "search_huggingface", "search_openverse", "search_wikimedia",
-    "search_channel", "download_url", "save_image_bytes", "collect_class",
-    "load_known_sha1", "safe_class_dir",
+    "MAX_BYTES", "MAX_PER_CLASS", "RATE_LIMIT_S", "IMAGE_EXTS", "IMAGE_URL_EXTS",
+    "GITHUB_DATASET_REGISTRY", "RateLimiter", "Deduper", "average_hash",
+    "normalize_license", "normalize_dataset_license",
+    "search_local", "search_huggingface", "search_huggingface_download",
+    "search_modelscope", "search_zenodo", "search_github", "search_openverse",
+    "search_wikimedia", "search_channel", "download_url", "save_image_bytes",
+    "collect_class", "load_known_sha1", "safe_class_dir",
 ]
 
-CHANNELS = ("local", "huggingface", "openverse", "wikimedia")
-DOWNLOAD_CHANNELS = ("openverse", "wikimedia")
+CHANNELS = ("local", "huggingface", "huggingface_download", "modelscope",
+            "zenodo", "github", "openverse", "wikimedia")
+DOWNLOAD_CHANNELS = ("huggingface_download", "modelscope", "zenodo", "github",
+                     "openverse", "wikimedia")
 DEFAULT_USER_AGENT = "wood-thesis-research"
 HTTP_TIMEOUT_S = 20.0
 MAX_BYTES = 8 * 1024 * 1024
-MAX_JSON_BYTES = 2 * 1024 * 1024
-MAX_PER_CLASS = 20
+MAX_JSON_BYTES = 4 * 1024 * 1024
+MAX_PER_CLASS = 60              # 2026-10-30 由 20 提升到 60（新通道扩容）
 RATE_LIMIT_S = 1.0
 MIN_SIDE = 64                   # 小于 64px 的图对训练无价值，直接跳过
 NEAR_DUP_HAMMING = 2            # 64-bit 平均哈希汉明距离 <= 2 视为近重复
@@ -62,10 +78,40 @@ DEFAULT_LOCAL_ROOT = "data4/raw"
 DEFAULT_SPLITS_CSV = "data4/splits/samples4v3.csv"
 
 HUGGINGFACE_URL = "https://huggingface.co/api/datasets"
+HUGGINGFACE_API = "https://huggingface.co/api/datasets/%s"
+HUGGINGFACE_TREE = "https://huggingface.co/api/datasets/%s/tree/%s?recursive=true"
+HUGGINGFACE_RESOLVE = "https://huggingface.co/datasets/%s/resolve/%s/%s"
+MODELSCOPE_URL = "https://modelscope.cn/api/v1/datasets"
+MODELSCOPE_API = "https://modelscope.cn/api/v1/datasets/%s"
+MODELSCOPE_TREE = "https://modelscope.cn/api/v1/datasets/%s/repo/tree"
+MODELSCOPE_FILE = "https://modelscope.cn/api/v1/datasets/%s/repo"
+ZENODO_URL = "https://zenodo.org/api/records"
+GITHUB_API = "https://api.github.com/repos/%s"
+GITHUB_TREE = "https://api.github.com/repos/%s/git/trees/%s?recursive=true"
+GITHUB_RAW = "https://raw.githubusercontent.com/%s/%s/%s"
 OPENVERSE_URL = "https://api.openverse.org/v1/images/"
 WIKIMEDIA_URL = "https://commons.wikimedia.org/w/api.php"
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+IMAGE_URL_EXTS = (".jpg", ".jpeg", ".png")      # 数据集通道只下载这三种
+# 已知垃圾/废弃物数据集仓库（仅当 git tree 里能推出 raw 图片 URL 且许可可再分发时才下载）。
+GITHUB_DATASET_REGISTRY = (
+    {"repo": "Harsh9524/AquaTrash", "path_contains": ("images/",),
+     "match_keywords": ("trash", "garbage", "waste", "litter", "rubbish",
+                        "recycl", "debris"),
+     "note": "AquaTrash 水面垃圾图像（MIT）"},
+    {"repo": "garythung/trashnet", "path_contains": ("data/",),
+     "match_keywords": ("trash", "garbage", "waste", "litter"),
+     "note": "TrashNet 官方仓库（MIT；仓库不含图片时自动跳过）"},
+    {"repo": "vasantvohra/TrashNet", "path_contains": ("data/",),
+     "match_keywords": ("trash", "garbage", "waste", "litter"),
+     "note": "TrashNet 镜像（MIT）"},
+)
+# 数据集级别可再分发许可白名单（normalize_dataset_license 的返回值）。
+DATASET_LICENSE_REJECT = ("noncommercial", "noderiv", "research-only", "openrail",
+                          "unknown", "other", "gpl", "agpl", "lgpl")
+_FALSE_IMAGE_HINTS = ("confusion", "curve", "matrix", "logo", "plot", "chart",
+                      "figure", "preview", "banner", "screenshot", "thumbnail")
 FMT_EXT = {"JPEG": ".jpg", "MPO": ".jpg", "PNG": ".png", "WEBP": ".webp",
            "BMP": ".bmp"}
 
@@ -303,6 +349,49 @@ def normalize_license(text) -> str | None:
     return None
 
 
+def normalize_dataset_license(text) -> str | None:
+    """数据集/仓库级许可归一：只接受可再分发的许可，返回不透明字符串供审计。
+
+    cc0 / by / by-sa 与 MIT / Apache-2.0 / BSD / ISC / Unlicense 通过；
+    nc/nd、GPL 系、openrail、unknown、缺失一律 None（不下载）。列表输入任一项通过即可。
+    """
+    if text is None:
+        return None
+    if isinstance(text, (list, tuple)):
+        for item in text:
+            norm = normalize_dataset_license(item)
+            if norm:
+                return norm
+        return None
+    s = str(text).strip().lower()
+    if not s:
+        return None
+    compact = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    if not compact:
+        return None
+    tokens = set(t for t in compact.split("-") if t)
+    if tokens & {"nc", "nd"} or any(tag in compact for tag in DATASET_LICENSE_REJECT):
+        return None
+    if compact.startswith("cc0") or compact in {"pd", "pdm", "pdm-1-0"} \
+            or "public-domain" in compact or "publicdomain" in compact:
+        return "cc0"
+    if "by-sa" in compact or "share-alike" in compact or "sharealike" in compact:
+        return "by-sa"
+    if compact.startswith("cc-by") or compact.startswith("by"):
+        return "by"
+    if compact.startswith("apache"):
+        return "apache-2.0"
+    if compact.startswith("mit"):
+        return "mit"
+    if compact.startswith("bsd"):
+        return "bsd"
+    if compact.startswith("isc"):
+        return "isc"
+    if compact.startswith("unlicense"):
+        return "unlicense"
+    return None
+
+
 def _strip_html(value) -> str | None:
     if value is None:
         return None
@@ -324,8 +413,9 @@ def _meta_value(meta, key) -> str | None:
 def _empty_result(channel: str, keywords, *, error: str | None = None) -> dict:
     kws = _clean_keywords(keywords)
     return {"channel": str(channel), "query": " ".join(kws), "keywords": kws,
-            "items": [], "n_items": 0, "datasets": [], "n_license_skipped": 0,
-            "n_skipped_known": 0, "error": error, "elapsed_s": 0.0}
+            "items": [], "n_items": 0, "datasets": [], "dataset_meta": [],
+            "n_datasets": 0, "n_datasets_no_files": 0, "n_license_skipped": 0,
+            "n_skipped_known": 0, "n_errors": 0, "error": error, "elapsed_s": 0.0}
 
 
 def _clean_keywords(keywords) -> list:
@@ -591,9 +681,428 @@ def search_wikimedia(keywords, *, limit: int = MAX_PER_CLASS,
     return result
 
 
+# ---------------------------------------------------------------- 数据集通道公共
+def _image_path_ok(path) -> bool:
+    """文件清单中的路径是否是可下载的普通照片（排除图表/logo 等非照片 png）。"""
+    p = str(path or "").strip().lower()
+    if not p.endswith(IMAGE_URL_EXTS):
+        return False
+    return not any(hint in p for hint in _FALSE_IMAGE_HINTS)
+
+
+def _dataset_meta(channel: str, dataset_id, raw_license, norm, query: str,
+                  url: str | None = None) -> dict:
+    return {"channel": channel, "dataset_id": str(dataset_id),
+            "url": url or "", "license": raw_license, "license_norm": norm,
+            "query": str(query)}
+
+
+def _hf_dataset_license(row: dict):
+    """HF 搜索结果的许可：cardData.license / license:* tag / 顶层 license。"""
+    card = row.get("cardData")
+    if isinstance(card, dict) and card.get("license"):
+        return card.get("license")
+    for tag in row.get("tags") or ():
+        if isinstance(tag, str) and tag.startswith("license:"):
+            return tag.split(":", 1)[1]
+    return row.get("license")
+
+
+def _tree_entries(payload):
+    """兼容 HF / GitHub / ModelScope 的文件清单载荷。
+
+    list；{"tree": [...]} / {"entries": [...]}；{"Data": {"Files": [...]}}。
+    """
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for key in ("tree", "entries", "files", "Files"):
+            if isinstance(payload.get(key), list):
+                return payload[key]
+        for key in ("Data", "data"):
+            if isinstance(payload.get(key), dict):
+                return _tree_entries(payload[key])
+    return None
+
+
+def search_huggingface_download(keywords, *, limit: int = MAX_PER_CLASS,
+                                rate: RateLimiter | None = None,
+                                timeout: float = HTTP_TIMEOUT_S,
+                                max_datasets: int = 6) -> dict:
+    """HF 数据集**下载通道**：搜索 -> tree 文件清单 -> resolve/main 下载图片 URL。
+
+    只接受可再分发许可（normalize_dataset_license）且非 gated 的数据集；
+    只挑 .jpg/.jpeg/.png；每个数据集失败只记 n_errors/error，不中断通道。
+    """
+    t0 = time.perf_counter()
+    result = _empty_result("huggingface_download", keywords)
+    kws = result["keywords"]
+    limit = max(0, int(limit))
+    if not kws:
+        result["error"] = "no_keywords"
+        return result
+    page = max(1, min(20, int(max_datasets)))
+    for kw in kws:
+        if len(result["items"]) >= limit:
+            break
+        url = HUGGINGFACE_URL + "?" + urllib.parse.urlencode(
+            {"search": kw, "limit": page, "full": "true"})
+        if rate is not None:
+            rate.wait()
+        data, err = _request_json(url, timeout=timeout)
+        if err:
+            result["error"] = _join_error(result["error"], kw + ": " + err)
+            continue
+        if not isinstance(data, list):
+            result["error"] = _join_error(result["error"], kw + ": unexpected_payload")
+            continue
+        for row in data:
+            if len(result["items"]) >= limit:
+                break
+            if not isinstance(row, dict) or not row.get("id"):
+                continue
+            if row.get("gated") not in (None, False, "false", ""):
+                result["n_license_skipped"] += 1          # gated 不可公开下载
+                continue
+            rid = str(row["id"])
+            raw_license = _hf_dataset_license(row)
+            norm = normalize_dataset_license(raw_license)
+            if norm is None:
+                result["n_license_skipped"] += 1
+                continue
+            if rate is not None:
+                rate.wait()
+            tree_url = HUGGINGFACE_TREE % (urllib.parse.quote(rid, safe="/"), "main")
+            tree, terr = _request_json(tree_url, timeout=timeout)
+            entries = None if terr else _tree_entries(tree)
+            if entries is None:
+                result["n_errors"] += 1
+                result["error"] = _join_error(result["error"],
+                                              rid + ": " + (terr or "unexpected_payload"))
+                continue
+            result["n_datasets"] += 1
+            result["datasets"].append(rid)
+            ds_url = "https://huggingface.co/datasets/" + rid
+            result["dataset_meta"].append(
+                _dataset_meta("huggingface_download", rid, raw_license, norm, kw, ds_url))
+            paths = [e.get("path") for e in entries
+                     if isinstance(e, dict) and e.get("type") == "file"
+                     and _image_path_ok(e.get("path"))]
+            if not paths:
+                result["n_datasets_no_files"] += 1
+                continue
+            for path in paths:
+                if len(result["items"]) >= limit:
+                    break
+                image_url = HUGGINGFACE_RESOLVE % (
+                    urllib.parse.quote(rid, safe="/"), "main",
+                    urllib.parse.quote(str(path), safe="/"))
+                result["items"].append({
+                    "channel": "huggingface_download", "kind": "image_url",
+                    "url": image_url, "source_url": image_url,
+                    "license": raw_license, "license_norm": norm,
+                    "author": rid.split("/")[0] if "/" in rid else None,
+                    "dataset_id": rid, "query": kw, "title": str(path)})
+    result.update({"n_items": len(result["items"]),
+                   "elapsed_s": round(time.perf_counter() - t0, 3)})
+    return result
+
+
+def _modelscope_rows(payload):
+    """ModelScope 列表载荷的若干已知形状 -> list[dict]（不认识返回 None）。"""
+    if not isinstance(payload, dict):
+        return None
+    data = payload.get("Data") if isinstance(payload.get("Data"), dict) else payload
+    if not isinstance(data, dict):
+        return None
+    for key in ("DatasetList", "Datasets", "datasets", "Items", "List"):
+        if isinstance(data.get(key), list):
+            return data[key]
+    return None
+
+
+def _modelscope_rid(row: dict) -> str | None:
+    path = row.get("Path") or row.get("path")
+    if path:
+        return str(path).strip("/")
+    name = row.get("Name") or row.get("name")
+    namespace = row.get("Namespace") or row.get("namespace") or ""
+    if not name:
+        return None
+    return (str(namespace).strip("/") + "/" + str(name)) if namespace else str(name)
+
+
+def _modelscope_license(row: dict):
+    for key in ("License", "license", "LicenseName", "LicenseType"):
+        value = row.get(key)
+        if value:
+            return value
+    return None
+
+
+def search_modelscope(keywords, *, limit: int = MAX_PER_CLASS,
+                      rate: RateLimiter | None = None,
+                      timeout: float = HTTP_TIMEOUT_S,
+                      max_datasets: int = 6) -> dict:
+    """ModelScope 镜像通道：元数据优先；只有拿到公开文件清单时才下载图片 URL。"""
+    t0 = time.perf_counter()
+    result = _empty_result("modelscope", keywords)
+    kws = result["keywords"]
+    limit = max(0, int(limit))
+    if not kws:
+        result["error"] = "no_keywords"
+        return result
+    page = max(1, min(20, int(max_datasets)))
+    for kw in kws:
+        if len(result["items"]) >= limit:
+            break
+        url = MODELSCOPE_URL + "?" + urllib.parse.urlencode(
+            {"Name": kw, "PageNumber": 1, "PageSize": page})
+        if rate is not None:
+            rate.wait()
+        data, err = _request_json(url, timeout=timeout)
+        if err:
+            result["error"] = _join_error(result["error"], kw + ": " + err)
+            continue
+        rows = _modelscope_rows(data)
+        if rows is None:
+            result["error"] = _join_error(result["error"], kw + ": unexpected_payload")
+            continue
+        for row in rows:
+            if len(result["items"]) >= limit:
+                break
+            if not isinstance(row, dict):
+                continue
+            rid = _modelscope_rid(row)
+            if not rid:
+                continue
+            raw_license = _modelscope_license(row)
+            norm = normalize_dataset_license(raw_license)
+            if norm is None:
+                result["n_license_skipped"] += 1
+                continue
+            if rate is not None:
+                rate.wait()
+            tree_url = MODELSCOPE_TREE % urllib.parse.quote(rid, safe="/") \
+                + "?" + urllib.parse.urlencode({"Revision": "master"})
+            tree, terr = _request_json(tree_url, timeout=timeout)
+            entries = None if terr else _tree_entries(tree)
+            if entries is None:
+                result["n_errors"] += 1
+                result["error"] = _join_error(result["error"],
+                                              rid + ": " + (terr or "unexpected_payload"))
+                continue
+            result["n_datasets"] += 1
+            result["datasets"].append(rid)
+            ds_url = "https://modelscope.cn/datasets/" + rid
+            result["dataset_meta"].append(
+                _dataset_meta("modelscope", rid, raw_license, norm, kw, ds_url))
+            paths = []
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                if str(entry.get("Type") or entry.get("type") or "blob").lower() \
+                        not in ("blob", "file"):
+                    continue
+                path = entry.get("Path") or entry.get("path") or entry.get("Name") \
+                    or entry.get("name")
+                if _image_path_ok(path):
+                    paths.append(str(path))
+            if not paths:
+                result["n_datasets_no_files"] += 1
+                continue
+            for path in paths:
+                if len(result["items"]) >= limit:
+                    break
+                file_url = MODELSCOPE_FILE % urllib.parse.quote(rid, safe="/") \
+                    + "?" + urllib.parse.urlencode({"Revision": "master",
+                                                    "FilePath": path})
+                result["items"].append({
+                    "channel": "modelscope", "kind": "image_url",
+                    "url": file_url, "source_url": file_url,
+                    "license": raw_license, "license_norm": norm,
+                    "author": rid.split("/")[0] if "/" in rid else None,
+                    "dataset_id": rid, "query": kw, "title": path})
+    result.update({"n_items": len(result["items"]),
+                   "elapsed_s": round(time.perf_counter() - t0, 3)})
+    return result
+
+
+def search_zenodo(keywords, *, limit: int = MAX_PER_CLASS,
+                  rate: RateLimiter | None = None,
+                  timeout: float = HTTP_TIMEOUT_S,
+                  max_datasets: int = 6) -> dict:
+    """Zenodo 数据集通道：只下载记录里直接暴露的 .jpg/.jpeg/.png（zip 等不碰）。"""
+    t0 = time.perf_counter()
+    result = _empty_result("zenodo", keywords)
+    kws = result["keywords"]
+    limit = max(0, int(limit))
+    if not kws:
+        result["error"] = "no_keywords"
+        return result
+    page = max(1, min(20, int(max_datasets)))
+    for kw in kws:
+        if len(result["items"]) >= limit:
+            break
+        url = ZENODO_URL + "?" + urllib.parse.urlencode(
+            {"q": kw, "type": "dataset", "size": page})
+        if rate is not None:
+            rate.wait()
+        data, err = _request_json(url, timeout=timeout)
+        if err:
+            result["error"] = _join_error(result["error"], kw + ": " + err)
+            continue
+        hits = None
+        if isinstance(data, dict) and isinstance(data.get("hits"), dict):
+            hits = data["hits"].get("hits")
+        if not isinstance(hits, list):
+            result["error"] = _join_error(result["error"], kw + ": unexpected_payload")
+            continue
+        for rec in hits:
+            if len(result["items"]) >= limit:
+                break
+            if not isinstance(rec, dict):
+                continue
+            rid = rec.get("id") or rec.get("conceptrecid")
+            md = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+            lic = md.get("license")
+            raw_license = lic.get("id") if isinstance(lic, dict) else lic
+            norm = normalize_dataset_license(raw_license)
+            if norm is None:
+                result["n_license_skipped"] += 1
+                continue
+            result["n_datasets"] += 1
+            result["datasets"].append(str(rid))
+            ds_url = "https://zenodo.org/records/" + str(rid)
+            result["dataset_meta"].append(
+                _dataset_meta("zenodo", rid, raw_license, norm, kw, ds_url))
+            paths = []
+            for item in rec.get("files") or ():
+                if not isinstance(item, dict):
+                    continue
+                key = item.get("key") or item.get("filename")
+                if _image_path_ok(key):
+                    paths.append((str(key), item.get("links")))
+            if not paths:
+                result["n_datasets_no_files"] += 1
+                continue
+            for key, links in paths:
+                if len(result["items"]) >= limit:
+                    break
+                link = (links or {}).get("self") if isinstance(links, dict) else None
+                if not link:
+                    link = "https://zenodo.org/records/%s/files/%s?download=1" % (
+                        rid, urllib.parse.quote(key))
+                result["items"].append({
+                    "channel": "zenodo", "kind": "image_url",
+                    "url": str(link), "source_url": str(link),
+                    "license": raw_license, "license_norm": norm,
+                    "author": None, "dataset_id": str(rid), "query": kw,
+                    "title": key})
+    result.update({"n_items": len(result["items"]),
+                   "elapsed_s": round(time.perf_counter() - t0, 3)})
+    return result
+
+
+def _github_relevant(entry: dict, keywords) -> bool:
+    """仓库是否与检索关键词沾边（英文主题词 / 仓库名 / 中文子串），避免跨类污染。"""
+    text = (str(entry.get("repo") or "") + " "
+            + " ".join(str(k) for k in entry.get("match_keywords") or ())).casefold()
+    for kw in keywords or ():
+        k = str(kw or "").strip().casefold()
+        if k and k in text:
+            return True
+    return False
+
+
+def search_github(keywords, *, limit: int = MAX_PER_CLASS,
+                  rate: RateLimiter | None = None,
+                  timeout: float = HTTP_TIMEOUT_S,
+                  registry=None) -> dict:
+    """GitHub 已知数据集仓库：git tree 推出 raw 图片 URL（许可必须可再分发）。"""
+    t0 = time.perf_counter()
+    result = _empty_result("github", keywords)
+    kws = result["keywords"]
+    limit = max(0, int(limit))
+    if not kws:
+        result["error"] = "no_keywords"
+        return result
+    entries = list(GITHUB_DATASET_REGISTRY if registry is None else registry)
+    for entry in entries:
+        if len(result["items"]) >= limit:
+            break
+        if not isinstance(entry, dict) or not entry.get("repo"):
+            continue
+        if not _github_relevant(entry, kws):
+            continue
+        repo = str(entry["repo"])
+        if rate is not None:
+            rate.wait()
+        info, ierr = _request_json(GITHUB_API % repo, timeout=timeout)
+        if ierr or not isinstance(info, dict):
+            result["n_errors"] += 1
+            result["error"] = _join_error(result["error"],
+                                          repo + ": " + (ierr or "unexpected_payload"))
+            continue
+        raw_license = (info.get("license") or {}).get("spdx_id") \
+            if isinstance(info.get("license"), dict) else None
+        norm = normalize_dataset_license(raw_license)
+        if norm is None:
+            result["n_license_skipped"] += 1
+            continue
+        branch = str(info.get("default_branch") or entry.get("branch") or "main")
+        if rate is not None:
+            rate.wait()
+        tree_url = GITHUB_TREE % (repo, urllib.parse.quote(branch, safe=""))
+        tree, terr = _request_json(tree_url, timeout=timeout)
+        tree_entries = None if terr else _tree_entries(tree)
+        if tree_entries is None:
+            result["n_errors"] += 1
+            result["error"] = _join_error(result["error"],
+                                          repo + ": " + (terr or "unexpected_payload"))
+            continue
+        contains = tuple(str(x).casefold() for x in entry.get("path_contains") or ())
+        paths = []
+        for item in tree_entries:
+            if not isinstance(item, dict) or item.get("type") != "blob":
+                continue
+            path = str(item.get("path") or "")
+            if not _image_path_ok(path):
+                continue
+            low = path.casefold()
+            if contains and not any(c in low for c in contains):
+                continue
+            paths.append(path)
+        result["n_datasets"] += 1
+        result["datasets"].append(repo)
+        result["dataset_meta"].append(
+            _dataset_meta("github", repo, raw_license, norm, " ".join(kws),
+                          "https://github.com/" + repo))
+        if not paths:
+            result["n_datasets_no_files"] += 1
+            continue
+        for path in sorted(paths):
+            if len(result["items"]) >= limit:
+                break
+            raw_url = GITHUB_RAW % (repo, urllib.parse.quote(branch, safe=""),
+                                    urllib.parse.quote(path, safe="/"))
+            result["items"].append({
+                "channel": "github", "kind": "image_url", "url": raw_url,
+                "source_url": raw_url, "license": raw_license,
+                "license_norm": norm, "author": repo.split("/")[0],
+                "dataset_id": repo, "query": " ".join(kws), "title": path})
+    result.update({"n_items": len(result["items"]),
+                   "elapsed_s": round(time.perf_counter() - t0, 3)})
+    return result
+
+
 # ---------------------------------------------------------------- 通道调度
 _SEARCH_FNS = {
     "huggingface": search_huggingface,
+    "huggingface_download": search_huggingface_download,
+    "modelscope": search_modelscope,
+    "zenodo": search_zenodo,
+    "github": search_github,
     "openverse": search_openverse,
     "wikimedia": search_wikimedia,
 }
@@ -681,6 +1190,7 @@ def collect_class(class_name: str, channels, keywords=None, *,
               "keywords": list(result["keywords"]), "n_items": 0,
               "n_downloaded": 0, "n_dup_sha1": 0, "n_dup_near": 0,
               "n_license_skipped": 0, "n_errors": 0, "n_skipped_known": 0,
+              "n_datasets": 0, "n_datasets_no_files": 0,
               "images": [], "error": None}
         try:
             limiter = RateLimiter(0.0 if channel == "local" else float(rate_interval),
@@ -711,6 +1221,16 @@ def collect_class(class_name: str, channels, keywords=None, *,
             ch["n_items"] = found.get("n_items", 0)
             ch["error"] = found.get("error")
             ch["n_license_skipped"] = found.get("n_license_skipped", 0)
+            ch["n_errors"] += int(found.get("n_errors", 0) or 0)
+            ch["n_datasets"] = int(found.get("n_datasets", 0) or 0)
+            ch["n_datasets_no_files"] = int(found.get("n_datasets_no_files", 0) or 0)
+            # 数据集通道的元数据（dataset id + 许可）也进 result["datasets"] 供审计落库
+            for meta in found.get("dataset_meta") or ():
+                result["datasets"].append({
+                    "channel": channel, "dataset_id": meta.get("dataset_id"),
+                    "url": meta.get("url"), "license": meta.get("license"),
+                    "license_norm": meta.get("license_norm"),
+                    "query": meta.get("query")})
             for item in found.get("items", []):
                 if item.get("kind") == "dataset":
                     result["datasets"].append({

@@ -2,16 +2,19 @@
 
 流程（每类）
 ------------
-1. 读 configs/autolearn.yaml 的关键词，按启用通道检索（local / huggingface /
-   openverse / wikimedia）；
-2. 只下载 openverse / wikimedia 返回的图片 URL（许可必须为 cc0/by/by-sa，
-   缺失或 nc/nd 一律跳过；绝不访问返回 URL 之外的域名）；
-3. 每张图调用 app.autolearn.labeling.auto_label（T1+T2 共识门，阈值默认 0.80）；
-4. 落库：candidates（status=accepted/rejected，triggers='new_class'）、
-   assets（下载图片的 channel/url/license/author/query 元数据）、
-   fetch_log（每通道一行，失败也写）、new_classes（n = 累计共识接受数）；
+1. 读 configs/autolearn.yaml 的关键词，按启用通道检索（local / huggingface 元数据 /
+   huggingface_download / modelscope / zenodo / github / openverse / wikimedia）；
+2. 只下载各通道文件清单里公开、且许可可再分发的图片 URL（cc0/by/by-sa 或
+   MIT/Apache 等宽松许可；缺失、nc/nd、GPL、unknown 一律跳过；绝不访问清单外域名）；
+3. 每张图调用 app.autolearn.labeling.auto_label（双接受路径）：
+   Path A = T1+T2 共识且与 query->taxonomy 映射一致（旧路径）；
+   Path B = query 不是 4 大类/12 细类的新类，T1/T2 彼此一致过 0.80 且嵌入簇纯度合理
+            （首个样本 bootstrap；之后与已接受参考嵌入最大余弦 >= purity_min）；
+4. 落库：candidates（accepted/rejected，triggers='new_class'）、assets（逐图元数据）、
+   fetch_log（每通道一行，失败也写）、new_classes（n=累计接受数 + 共识大类映射 coarse）、
+   class_embeddings（Path B 纯度参考嵌入）；
 5. 去重：sha1 + 64-bit 平均哈希；训练池已有的 file_sha1 直接跳过；
-6. 配额：每类每轮 <= max_per_class，全库每日 <= daily_download_cap（默认 300）。
+6. 配额：每类每轮 <= max_per_class（默认 60），全库每日 <= daily_download_cap（300）。
 
 网络失败/超时/许可缺失不会让工具崩溃：只写 fetch_log.error 并继续下一通道。
 
@@ -75,8 +78,23 @@ def _append_jsonl(path: Path, rows) -> bool:
         return False
 
 
-def _safe_label(image_path, cls: str, cfg: dict) -> dict:
-    """调用共识标注；任何异常折算成 rejected（绝不把异常当 accepted）。"""
+def purity_fn(store: AutoLearnStore, *, limit: int = 200):
+    """Path B 嵌入簇纯度：与同一新类历史已接受嵌入的最大余弦相似度。
+
+    返回 fn(query_class, embedding) -> {"purity": float|None, "n_refs": int}；
+    n_refs=0 表示还没有参考（labeling 侧按 bootstrap 处理）。
+    """
+    def _purity(query_class, embedding):
+        refs = store.list_class_embeddings(query_class, limit=limit)
+        if not refs:
+            return {"purity": None, "n_refs": 0}
+        sims = [labeling.cosine_similarity(embedding, ref) for ref in refs]
+        return {"purity": max(sims), "n_refs": len(sims)}
+    return _purity
+
+
+def _safe_label(image_path, cls: str, cfg: dict, purity=None) -> dict:
+    """调用共识标注（Path A/B）；任何异常折算成 rejected（绝不把异常当 accepted）。"""
     image_cfg = cfg.get("image") or {}
     thresholds = cfg.get("thresholds") or {}
     try:
@@ -85,11 +103,15 @@ def _safe_label(image_path, cls: str, cfg: dict) -> dict:
             t1_onnx=image_cfg.get("t1_onnx", labeling.DEFAULT_T1_ONNX),
             t2_onnx=image_cfg.get("t2_onnx", labeling.DEFAULT_T2_ONNX),
             min_conf=float(thresholds.get("conf", labeling.CONF_THRESHOLD)),
+        min_conf_b=float(thresholds.get("conf_b", labeling.CONF_THRESHOLD_B)),
             fine_min_conf=float(thresholds.get("fine_conf", labeling.FINE_MIN_CONF)),
-            size=int(image_cfg.get("size", labeling.DEFAULT_IMAGE_SIZE)))
+            size=int(image_cfg.get("size", labeling.DEFAULT_IMAGE_SIZE)),
+            purity_fn=purity,
+            purity_min=float(thresholds.get("purity_min", labeling.PURITY_MIN)))
     except Exception as exc:                                    # noqa: BLE001
         return {"accepted": False, "label": None, "consensus": None,
-                "source": "rejected:labeling_crashed",
+                "source": "rejected:labeling_crashed", "accept_path": None,
+                "query_taxonomy": None,
                 "error": type(exc).__name__ + ": " + str(exc)[:200]}
 
 
@@ -110,6 +132,7 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
     splits = splits_csv if splits_csv is not None else cfg.get("splits_csv")
     chans = _parse_channels(cfg, channels)
     store = AutoLearnStore(db, raw_dir=raw)
+    purity = purity_fn(store)
     known = retrieval.load_known_sha1(splits or retrieval.DEFAULT_SPLITS_CSV)
     deduper = retrieval.Deduper(known_sha1=known)
     try:
@@ -138,8 +161,10 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
             continue
         keywords = class_keywords(cfg, cls)
         cs = {"keywords": keywords, "images": 0, "inserted": 0, "accepted": 0,
-              "rejected": 0, "duplicates": 0, "downloaded": 0, "local": 0,
-              "datasets": 0, "channels": {}, "errors": []}
+              "accepted_a": 0, "accepted_b": 0, "rejected": 0, "duplicates": 0,
+              "downloaded": 0, "local": 0, "datasets": 0, "channels": {},
+              "errors": []}
+        coarse_votes: dict = {}          # Path A/B 接受图的共识大类投票（写入 new_classes）
         try:
             res = retrieval.collect_class(
                 cls, chans, keywords, raw_dir=raw, max_per_class=max_per_class,
@@ -164,9 +189,15 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
         for ch in res.get("channels", []):
             channel = str(ch.get("channel") or "")
             new_rows = accepted = rejected = 0
+            accepted_a = accepted_b = 0
             for image in ch.get("images", []):
-                out = _safe_label(image.get("image_path"), cls, cfg)
+                out = _safe_label(image.get("image_path"), cls, cfg, purity=purity)
                 status = "accepted" if out.get("accepted") else "rejected"
+                path = str(out.get("accept_path") or "")
+                source = str(out.get("source") or "")
+                if path not in ("A", "B"):
+                    path = "B" if "path_b" in source else (
+                        "A" if source.startswith("consensus") else "")
                 try:
                     info = store.add_candidate(
                         image.get("sha1"), image.get("image_path") or "",
@@ -183,6 +214,22 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
                     new_rows += 1
                     if status == "accepted":
                         accepted += 1
+                        if path == "A":
+                            accepted_a += 1
+                        elif path == "B":
+                            accepted_b += 1
+                        label = out.get("label")
+                        if label:
+                            coarse_votes[label] = coarse_votes.get(label, 0) + 1
+                        # 非 taxonomy 新类的接受图 -> 嵌入参考（Path B 纯度用）
+                        if out.get("query_taxonomy") is False and out.get("embedding"):
+                            try:
+                                store.add_class_embedding(image.get("sha1"), cls,
+                                                          out["embedding"])
+                            except Exception as exc:            # noqa: BLE001
+                                cs["errors"].append(channel + " embedding: "
+                                                    + type(exc).__name__ + ": "
+                                                    + str(exc)[:200])
                     else:
                         rejected += 1
                 else:
@@ -215,12 +262,17 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
                 "n_license_skipped": int(ch.get("n_license_skipped", 0)),
                 "n_skipped_known": int(ch.get("n_skipped_known", 0)),
                 "n_errors": int(ch.get("n_errors", 0)),
+                "n_datasets": int(ch.get("n_datasets", 0)),
+                "n_datasets_no_files": int(ch.get("n_datasets_no_files", 0)),
                 "inserted": new_rows, "accepted": accepted,
+                "accepted_a": accepted_a, "accepted_b": accepted_b,
                 "rejected": rejected, "error": error,
             }
             cs["images"] += len(ch.get("images", []))
             cs["inserted"] += new_rows
             cs["accepted"] += accepted
+            cs["accepted_a"] += accepted_a
+            cs["accepted_b"] += accepted_b
             cs["rejected"] += rejected
             cs["downloaded"] += int(ch.get("n_downloaded", 0))
             cs["local"] += sum(1 for img in ch.get("images", [])
@@ -231,12 +283,18 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
         if res.get("datasets"):
             rows = [{"class": cls, "channel": d.get("channel"),
                      "dataset_id": d.get("dataset_id"), "url": d.get("url"),
+                     "license": d.get("license"),
+                     "license_norm": d.get("license_norm"),
                      "query": d.get("query"), "created_at": utc_now()}
                     for d in res["datasets"]]
             if _append_jsonl(hf_log, rows):
                 cs["datasets"] = len(rows)
+        coarse_map = None
+        if coarse_votes:
+            coarse_map = max(coarse_votes.items(), key=lambda kv: (kv[1], kv[0]))[0]
         try:
-            store.upsert_new_class(cls, keywords=keywords, n_delta=accepted_total)
+            store.upsert_new_class(cls, keywords=keywords, n_delta=accepted_total,
+                                   coarse=coarse_map)
         except Exception as exc:                                # noqa: BLE001
             cs["errors"].append("new_classes: " + type(exc).__name__ + ": "
                                 + str(exc)[:200])
@@ -251,18 +309,25 @@ def run(classes, *, channels=None, max_per_class=None, cfg=None, db_path=None,
         "images": sum(c["images"] for c in summary["classes"].values()),
         "inserted": sum(c["inserted"] for c in summary["classes"].values()),
         "accepted": sum(c["accepted"] for c in summary["classes"].values()),
+        "accepted_a": sum(c["accepted_a"] for c in summary["classes"].values()),
+        "accepted_b": sum(c["accepted_b"] for c in summary["classes"].values()),
         "rejected": sum(c["rejected"] for c in summary["classes"].values()),
         "duplicates": sum(c["duplicates"] for c in summary["classes"].values()),
         "downloaded": sum(c["downloaded"] for c in summary["classes"].values()),
         "datasets": sum(c["datasets"] for c in summary["classes"].values()),
     }
+    summary["accept_paths"] = dict(stats.get("by_accept_path") or {})
     summary["db_rows"] = {"candidates": stats["total"],
                           "accepted": stats["by_status"].get("accepted", 0),
+                          "accepted_a": (stats.get("by_accept_path") or {}).get("A", 0),
+                          "accepted_b": (stats.get("by_accept_path") or {}).get("B", 0),
                           "rejected": stats["by_status"].get("rejected", 0),
                           "pending": stats["by_status"].get("pending", 0),
                           "fetch_log": stats["fetch_log"]["count"],
                           "new_classes": stats["new_classes"]["count"],
-                          "assets": stats["assets"]["count"]}
+                          "assets": stats["assets"]["count"],
+                          "class_embeddings": (stats.get("class_embeddings")
+                                               or {}).get("count", 0)}
     summary["stats"] = stats
     return summary
 
@@ -324,23 +389,34 @@ def main(argv=None) -> int:
     else:
         for cls, cs in summary["classes"].items():
             print("[fetch_datasets] class=%s keywords=%s images=%d inserted=%d "
-                  "accepted=%d rejected=%d dup=%d downloaded=%d datasets=%d"
+                  "accepted=%d (A=%d B=%d) rejected=%d dup=%d downloaded=%d datasets=%d"
                   % (cls, "/".join(cs["keywords"]), cs["images"], cs["inserted"],
-                     cs["accepted"], cs["rejected"], cs["duplicates"],
-                     cs["downloaded"], cs["datasets"]))
+                     cs["accepted"], cs["accepted_a"], cs["accepted_b"],
+                     cs["rejected"], cs["duplicates"], cs["downloaded"],
+                     cs["datasets"]))
+            for channel, chs in cs["channels"].items():
+                print("  [%s] found=%d downloaded=%d accepted A=%d B=%d rejected=%d "
+                      "datasets=%d lic_skip=%d errors=%d%s"
+                      % (channel, chs["n_items"], chs["n_downloaded"],
+                         chs["accepted_a"], chs["accepted_b"], chs["rejected"],
+                         chs["n_datasets"], chs["n_license_skipped"],
+                         chs["n_errors"],
+                         (" error=" + str(chs["error"])[:160]) if chs["error"] else ""))
             for err in cs["errors"]:
                 print("  ! " + err)
         t = summary["totals"]
         rows = summary["db_rows"]
-        print("[fetch_datasets] totals: images=%d inserted=%d accepted=%d rejected=%d "
-              "downloaded=%d datasets=%d" % (t["images"], t["inserted"], t["accepted"],
-                                             t["rejected"], t["downloaded"],
-                                             t["datasets"]))
-        print("[fetch_datasets] db=%s rows: candidates=%d (accepted=%d/rejected=%d/"
-              "pending=%d) fetch_log=%d new_classes=%d assets=%d"
+        print("[fetch_datasets] totals: images=%d inserted=%d accepted=%d (A=%d B=%d) "
+              "rejected=%d downloaded=%d datasets=%d"
+              % (t["images"], t["inserted"], t["accepted"], t["accepted_a"],
+                 t["accepted_b"], t["rejected"], t["downloaded"], t["datasets"]))
+        print("[fetch_datasets] db=%s rows: candidates=%d (accepted=%d [A=%d/B=%d]/"
+              "rejected=%d/pending=%d) fetch_log=%d new_classes=%d assets=%d "
+              "class_embeddings=%d"
               % (summary["db_path"], rows["candidates"], rows["accepted"],
-                 rows["rejected"], rows["pending"], rows["fetch_log"],
-                 rows["new_classes"], rows["assets"]))
+                 rows["accepted_a"], rows["accepted_b"], rows["rejected"],
+                 rows["pending"], rows["fetch_log"], rows["new_classes"],
+                 rows["assets"], rows["class_embeddings"]))
         print("[fetch_datasets] daily downloads: cap=%d used_before=%d used_now=%d "
               "remaining=%d" % (summary["daily_download"]["cap"],
                                 summary["daily_download"]["used_before"],

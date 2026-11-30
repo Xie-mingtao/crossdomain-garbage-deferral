@@ -1,0 +1,181 @@
+{
+ "dataset": "trashnet",
+ "split": "all",
+ "n": 60,
+ "tta": false,
+ "onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+ "fine_onnx": null,
+ "bank": null,
+ "knn_k": 15,
+ "knn_mode": "balanced",
+ "knn_per_class": 3,
+ "knn_pool": 100,
+ "weights": {
+  "coarse": 0.35,
+  "fine": 0.35,
+  "knn": 1.0
+ },
+ "tau_conf": 0.8,
+ "tau_entropy": 1.1018,
+ "elapsed_s": 2.2,
+ "channels": {
+  "coarse": {
+   "n": 60,
+   "accuracy": 1.0,
+   "balanced_accuracy": 1.0,
+   "macro_f1": 0.25,
+   "macro_f1_present": 1.0,
+   "majority_baseline": 1.0,
+   "per_class": [
+    {
+     "class_id": 0,
+     "class": "recyclable",
+     "support": 60,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    {
+     "class_id": 1,
+     "class": "hazardous",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 2,
+     "class": "kitchen",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "class_id": 3,
+     "class": "residual",
+     "support": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    }
+   ],
+   "confusion": [
+    [
+     60,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ },
+ "decisions": {
+  "coarse": {
+   "tau_conf": 0.8,
+   "tau_entropy": 1.1018,
+   "defer_rate": 0.0,
+   "unknown_rate": 0.0,
+   "memory_rate": 0.0,
+   "final_coverage": 1.0,
+   "final_accuracy": 1.0,
+   "state_counts": {
+    "accept": 60,
+    "accept_memory": 0,
+    "unknown": 0
+   },
+   "end_to_end_accuracy": 1.0
+  }
+ },
+ "sweep": {
+  "coarse": [
+   {
+    "tau_conf": 0.3,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.35,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.4,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.45,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.5,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.55,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.6,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.65,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.7,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.75,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.8,
+    "coverage": 1.0,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.85,
+    "coverage": 0.9833333333333333,
+    "selective_accuracy": 1.0
+   },
+   {
+    "tau_conf": 0.9,
+    "coverage": 0.95,
+    "selective_accuracy": 1.0
+   }
+  ]
+ },
+ "same_source_as_training": false,
+ "source_scope": "域外真实照片",
+ "note": "RealWaste 不含有害垃圾类，指标不代表有害垃圾识别能力；accuracy 必须与多数类基线、macro-F1、平衡准确率同读。",
+ "primary_channel": "coarse"
+}

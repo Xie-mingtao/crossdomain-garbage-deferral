@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "tool": "tools/novelty_holdout",
+  "purpose": "判别性开放集 holdout；补足饱和 new_class 分类指标，不改生产门禁",
+  "status": "diagnostic_only",
+  "old_onnx": "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx",
+  "new_onnx": "artifacts/clf4/models/auto/auto_20261029_2333/model.onnx",
+  "old_sha256": "e18d30040a9fa6ff3eb3f8c52837e2210c4d5b392ef84ce7246fea3240a69c54",
+  "new_sha256": "9a0b5da669a6dee8d396cf8fcba9fadf8676efb2be77ea4ea2ef9e11f35a4f76",
+  "old_bytes": 8462881,
+  "new_bytes": 8462881,
+  "samples_csv": "data4/splits/samples4v3.csv",
+  "seed": 0,
+  "selection": {
+    "ref_split": "train",
+    "ref_per_class": 250,
+    "ref_n": 1000,
+    "known_split": "val",
+    "known_n": 500,
+    "taco_rule": "全部标注类别均 unresolved 的 TACO 原图，排除已产出训练 crop 的来源",
+    "taco_n_available": 72,
+    "taco_n_used": 72,
+    "synthetic_n": 200,
+    "synthetic_seed": 3
+  },
+  "method": {
+    "reference": "每模型独立拟合未中心化 SVD/PCA；top-1 余弦",
+    "threshold": "已知集误拒预算内的经验分位点；cos < tau 判为新类",
+    "false_reject_max": 0.03,
+    "pca_dim_requested": 128,
+    "primary_ood": "taco_unresolved（真实场景）",
+    "secondary_ood": "synthetic（单列，不混入真实 OOD 结论）"
+  },
+  "models": {
+    "old": {
+      "summary": {
+        "tau_cos": 0.4930539131164551,
+        "false_reject_max": 0.03,
+        "known_false_reject": 0.03,
+        "known_n": 500,
+        "groups": {
+          "taco_unresolved": {
+            "n": 72,
+            "reject_rate": 0.19444444444444445,
+            "auroc": 0.7835277777777778,
+            "cos_mean": 0.6191574806968371,
+            "cos_p50": 0.6322663128376007,
+            "cos_p05": 0.4079953938722611,
+            "cos_p95": 0.8138837307691575,
+            "ci95": {
+              "reject_rate": [
+                0.1111111111111111,
+                0.28506944444444415
+              ],
+              "auroc": [
+                0.7337152777777778,
+                0.8290868055555556
+              ],
+              "n_boot": 500
+            }
+          },
+          "synthetic": {
+            "n": 200,
+            "reject_rate": 0.995,
+            "auroc": 0.9977,
+            "cos_mean": 0.3672639951109886,
+            "cos_p50": 0.36476464569568634,
+            "cos_p05": 0.2975567102432251,
+            "cos_p95": 0.4498072877526283,
+            "ci95": {
+              "reject_rate": [
+                0.985,
+                1.0
+              ],
+              "auroc": [
+                0.9955995,
+                0.9994
+              ],
+              "n_boot": 500
+            }
+          }
+        }
+      },
+      "pca": {
+        "embed_dim": 1280,
+        "pca_dim": 128,
+        "centre": false,
+        "explained_variance_ratio": 0.810196,
+        "singular_values_head": [
+          346.0028,
+          251.5768,
+          176.2833,
+          154.5025,
+          145.9166,
+          113.1731,
+          109.1271,
+          97.6755
+        ],
+        "n_fit": 1000
+      },
+      "embed_dim": 1280,
+      "bootstrap": {
+        "n_boot": 500,
+        "seed": 10
+      }
+    },
+    "new": {
+      "summary": {
+        "tau_cos": 0.5103888511657715,
+        "false_reject_max": 0.03,
+        "known_false_reject": 0.03,
+        "known_n": 500,
+        "groups": {
+          "taco_unresolved": {
+            "n": 72,
+            "reject_rate": 0.2222222222222222,
+            "auroc": 0.8159444444444445,
+            "cos_mean": 0.6195644268559085,
+            "cos_p50": 0.6170210540294647,
+            "cos_p05": 0.41046534180641175,
+            "cos_p95": 0.8052740842103958,
+            "ci95": {
+              "reject_rate": [
+                0.125,
+                0.3194444444444444
+              ],
+              "auroc": [
+                0.7654743055555555,
+                0.8604861111111112
+              ],
+              "n_boot": 500
+            }
+          },
+          "synthetic": {
+            "n": 200,
+            "reject_rate": 0.995,
+            "auroc": 0.99705,
+            "cos_mean": 0.3747672729194164,
+            "cos_p50": 0.37065359950065613,
+            "cos_p05": 0.30931496918201445,
+            "cos_p95": 0.4682243764400482,
+            "ci95": {
+              "reject_rate": [
+                0.985,
+                1.0
+              ],
+              "auroc": [
+                0.994108,
+                0.9991410000000001
+              ],
+              "n_boot": 500
+            }
+          }
+        }
+      },
+      "pca": {
+        "embed_dim": 1280,
+        "pca_dim": 128,
+        "centre": false,
+        "explained_variance_ratio": 0.796314,
+        "singular_values_head": [
+          313.3342,
+          225.6688,
+          158.1178,
+          151.4967,
+          133.0375,
+          111.3049,
+          103.5008,
+          96.521
+        ],
+        "n_fit": 1000
+      },
+      "embed_dim": 1280,
+      "bootstrap": {
+        "n_boot": 500,
+        "seed": 10
+      }
+    }
+  },
+  "comparison": {
+    "taco_unresolved": {
+      "reject_rate_old": 0.19444444444444445,
+      "reject_rate_new": 0.2222222222222222,
+      "reject_rate_delta": 0.027778,
+      "auroc_old": 0.7835277777777778,
+      "auroc_new": 0.8159444444444445,
+      "auroc_delta": 0.032417
+    },
+    "synthetic": {
+      "reject_rate_old": 0.995,
+      "reject_rate_new": 0.995,
+      "reject_rate_delta": 0.0,
+      "auroc_old": 0.9977,
+      "auroc_new": 0.99705,
+      "auroc_delta": -0.00065
+    }
+  },
+  "limitations": [
+    "TACO unresolved 仅反映该数据集中的库外类别，不代表全部新类分布",
+    "阈值在已知 val 上选取并在同一已知集报告误拒，属于诊断口径，不是独立测试集",
+    "本报告尚未接入自动 promote 门禁；接入前需冻结数据与阈值并扩大真 OOD 样本"
+  ],
+  "created_at": "2026-10-30 10:40:53",
+  "elapsed_s": 68.8
+}

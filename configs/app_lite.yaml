@@ -1,4 +1,4 @@
-# 轻量 profile（docs\\51 §10/§12/§13）：单模型多任务 + INT8 + 可选 T2 教师兜底
+# 轻量 profile（docs\\51 §10/§12/§13）：单模型多任务 + FP16 + 可选 T2 教师兜底
 # 与 app.yaml（完整版：双模型 + CLIP + kNN + 检测）共用同一套服务代码，用本文件切换。
 # 目标：主链路模型 <= 10 MB、CPU P95 <= 150 ms（N1/N2 口径见 docs/49）。
 
@@ -54,6 +54,22 @@ classifier4:
   review_dir: artifacts/review
   # 多任务学生（MobileNetV3-L）的 embedding 宽度是 1280；不写会默认 1536 导致原型记忆被维度过滤
   embed_dim: 1280
+
+  # ---- 自动增量版本指针（docs/52）：消费 artifacts/clf4/models/auto/current.json ----
+  # 指针缺失/损坏时只降级为基线 + 告警，不阻断服务；canary 按图片 sha1 的整数桶分流。
+  auto_model:
+    enabled: true
+    current_json: artifacts/clf4/models/auto/current.json
+    canary: true
+    # 在线护栏（docs/54）：按 sha1 分流的真实请求分别统计 baseline / auto；
+    # 任一侧样本不足 min_samples 不判定；触发后进程内立即回退，并把指针比例原子置 0。
+    monitor:
+      enabled: true
+      window: 200
+      min_samples: 30
+      bad_rate_delta_max: 0.05       # unknown/error 比例相对基线最多多 5 个点
+      latency_p95_ratio_max: 1.5     # auto P95 不得超过 baseline P95 的 1.5 倍
+      latency_p95_floor_ms: 5.0      # 基线 P95 太低时不做比值判定（避免噪声放大）
 
   # ---- 细类：由多任务模型的第二个头直接给出，不再单独加载 fine ONNX ----
   fine_enabled: true

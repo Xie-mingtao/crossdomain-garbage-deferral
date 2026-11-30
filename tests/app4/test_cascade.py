@@ -66,11 +66,23 @@ def test_apply_overrides_with_teacher():
     r = _router()
     r.infer = lambda data: {"code": "hazardous", "index": 1, "conf": 0.91,
                             "probs": [0.02, 0.91, 0.03, 0.04], "entropy": 0.3, "ms": 120.0}
-    body = r.apply(_body("unknown", 0.2, 1.3), b"img")
+    body = _body("unknown", 0.2, 1.3)
+    body.update({
+        "decision_reason_zh": "已转人工复核",
+        "detection_backend": "full_image_fallback",
+        "detections": [{"box": [0, 0, 10, 10], "code": "unknown",
+                        "coarse4": "unknown", "label_zh": "无法识别",
+                        "label_en": "Unknown", "score": 0.2}],
+    })
+    body = r.apply(body, b"img")
     assert body["cascade"]["escalated"] is True
     assert body["cascade"]["final_model"] == "teacher"
     assert body["prediction"]["category"] == "hazardous"
+    assert body["prediction"]["topk"][0]["category"] == "hazardous"
     assert body["decision"]["state"] == "accept"
+    assert body["decision_basis"]["source"] == "cascade_teacher"
+    assert "兜底模型复核为有害垃圾" in body["decision_reason_zh"]
+    assert body["detections"][0]["code"] == "hazardous"
     assert body["cascade"]["teacher_conf"] == pytest.approx(0.91)
 
 

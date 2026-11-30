@@ -190,6 +190,11 @@ class CascadeRouter:
         # 教师置信足够 -> 采信教师；否则维持 unknown 交人工（两模型冲突）
         if t["conf"] >= self.teacher_accept:
             idx = t["index"]
+            order = sorted(range(len(t["probs"])), key=lambda i: float(t["probs"][i]),
+                           reverse=True)
+            topk = [{"category": COARSE4[i], "category_id": int(i),
+                     "category_zh": COARSE4_ZH[COARSE4[i]],
+                     "prob": round(float(t["probs"][i]), 6)} for i in order]
             body["coarse4"] = {"code": t["code"], "label_zh": COARSE4_ZH[t["code"]],
                                "label_en": COARSE4_EN[t["code"]],
                                "conf": round(t["conf"], 6),
@@ -198,9 +203,28 @@ class CascadeRouter:
             body["prediction"].update({"category": t["code"], "category_id": idx,
                                        "category_zh": COARSE4_ZH[t["code"]],
                                        "confidence": round(t["conf"], 6),
-                                       "entropy": round(t["entropy"], 6)})
+                                       "entropy": round(t["entropy"], 6),
+                                       "topk": topk})
+            body["decision_basis"] = {"pred": idx, "conf": round(t["conf"], 6),
+                                      "entropy": round(t["entropy"], 6),
+                                      "source": "cascade_teacher"}
             body["decision"] = {"state": "accept", "label": COARSE4_ZH[t["code"]],
                                 "needs_review": False, "reason": "cascade_teacher"}
+            body["decision_reason_zh"] = (
+                f"轻量模型不确定，已由兜底模型复核为{COARSE4_ZH[t['code']]}"
+                f"（置信度 {t['conf'] * 100:.1f}%）。")
+            # lite profile 的检测是整图单框；教师接管后同步框标签，避免界面出现
+            #「结论=其他垃圾、检测框=无法识别」的矛盾展示。
+            detections = body.get("detections")
+            if (body.get("detection_backend") == "full_image_fallback"
+                    and isinstance(detections, list) and len(detections) == 1
+                    and isinstance(detections[0], dict)):
+                det = dict(detections[0])
+                det.update({"code": t["code"], "coarse4": t["code"],
+                            "label_zh": COARSE4_ZH[t["code"]],
+                            "label_en": COARSE4_EN[t["code"]],
+                            "score": round(t["conf"], 6)})
+                body["detections"] = [det]
             try:
                 from app.taxonomy4 import guidance4
 

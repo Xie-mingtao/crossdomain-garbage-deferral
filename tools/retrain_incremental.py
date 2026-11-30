@@ -5,13 +5,17 @@
 1. 只读打开 artifacts/autolearn/autolearn.db，取 status='accepted' 的候选样本，
    按 state.json（<out>/state.json）过滤出「自上次运行以来的新增」；
 2. 新增 < --min-new 时打印一行 "skip: ..." 并 exit 0（不训练、不动线上指针）；
-3. 训练集 = 新样本 + 从 samples4v3 train 里按 --replay-ratio 抽样回放（3:1 默认）；
-4. 从 --init-from 的 MT 检查点加载，冻结主干（--freeze-backbone，默认开），
+3. 新 accepted 样本按 --holdout 比例（默认 0.2）确定性切出 holdout（同一 --seed
+   下切分稳定）；holdout 不参与训练，回放里同图样本也剔除，旧/新模型的 new_class
+   指标只在 holdout 上评测，避免「训练集=评测集」的 new-class 泄漏；holdout 不足
+   new_class_min（默认 30）时退回「全部新 accepted 做 new_class」的旧行为；
+4. 训练集 = 新样本（扣除 holdout）+ 从 samples4v3 train 里按 --replay-ratio 抽样回放（3:1 默认）；
+5. 从 --init-from 的 MT 检查点加载，冻结主干（--freeze-backbone，默认开），
    只训双分类头（head lr 1e-3），跑 --epochs 轮；
-5. 用 clf4.mt.export_mt_onnx 导出，再用 tools/quantize_onnx 转 fp16（保持 8MB 量级）；
-6. app.incremental.RegressionGate 评测旧/新模型，通过则 swap（写
-   <out>/<tag>/{model.onnx,metrics.json,run.json} + current.json），不通过则写审计后
-   保留旧模型；最后更新 state.json。
+6. 用 clf4.mt.export_mt_onnx 导出，再用 tools/quantize_onnx 转 fp16（保持 8MB 量级）；
+7. app.incremental.RegressionGate 评测旧/新模型，通过则 swap（写
+   <out>/<tag>/{model.onnx,metrics.json,run.json,holdout.json} + current.json），
+   不通过则写审计后保留旧模型；最后更新 state.json。
 
 用法
 ----
@@ -48,6 +52,7 @@ DEFAULT_DB = "artifacts/autolearn/autolearn.db"
 DEFAULT_OUT = "artifacts/clf4/models/auto"
 DEFAULT_SAMPLES = "data4/splits/samples4v3.csv"
 DEFAULT_CONFIG = "configs/autolearn.yaml"
+DEFAULT_BASELINE_CONFIG = "configs/app_lite.yaml"
 STATE_NAME = "state.json"
 LABEL_TO_ID = {"recyclable": 0, "hazardous": 1, "kitchen": 2, "residual": 3}
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
@@ -157,6 +162,29 @@ def _rel_path(path):
         return path.as_posix()
 
 
+def _production_baseline_onnx(config_path=None):
+    """读生产 lite profile 的主模型路径，作为首次增量训练的门禁对照。
+
+    不能按文件名猜：生产主模型是蒸馏版 ``mobilenet_v3_large-kd-fp16.onnx``，
+    而非 ``mobilenet_v3_large-s0-mt-fp16.onnx``；拿错基线会让门禁结论失真。
+    """
+    cfg_path = _abs(config_path or DEFAULT_BASELINE_CONFIG)
+    if not cfg_path.is_file():
+        return None
+    try:
+        import yaml
+
+        payload = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+    except Exception:                       # noqa: BLE001 - 配置坏掉时退回文件名兜底
+        return None
+    rel = ((payload.get("classifier4") or {}).get("onnx_path")
+           if isinstance(payload, dict) else None)
+    if not rel:
+        return None
+    path = _abs(rel)
+    return path if path.is_file() else None
+
+
 def build_new_train_rows(rows):
     """候选行 -> MTDataset 行；分类别统计跳过的坏标签/缺图。"""
     out = []
@@ -207,6 +235,82 @@ def load_replay_rows(samples_csv, n_replay, seed):
         if (REPO_ROOT / row["rel_path"]).is_file():
             picked.append(row)
     return picked, {"train_rows": len(rows), "replay": len(picked), "requested": int(n_replay)}
+
+
+# --------------------------------------------------------------- holdout 切分
+def _row_key(row):
+    """accepted 行 -> 稳定 key（sha1）；build_new_train_rows 的 sample_id 是 auto:<sha1>。"""
+    sha1 = str(row.get("sha1") or "")
+    if sha1:
+        return sha1
+    sample_id = str(row.get("sample_id") or "")
+    if sample_id.startswith("auto:"):
+        return sample_id[len("auto:"):]
+    return sample_id
+
+
+def split_holdout(rows, holdout, seed):
+    """把新 accepted 行确定性切成 (train_rows, holdout_rows)。
+
+    排序后按 seed 洗牌，选前 round(n*holdout) 条做 holdout；因此同一输入集合 +
+    同一 seed 的结果与输入顺序无关（holdout 输出再按 key 排序）。holdout<=0 或
+    行数 < 2 时不切分，holdout 至少 1 条且至少给训练留 1 条。
+    """
+    rows = list(rows)
+    frac = float(holdout or 0.0)
+    frac = max(0.0, min(frac, 0.9))
+    if frac <= 0.0 or len(rows) < 2:
+        return rows, []
+    n_hold = max(1, min(int(round(len(rows) * frac)), len(rows) - 1))
+    order = sorted(range(len(rows)), key=lambda idx: _row_key(rows[idx]))
+    random.Random(int(seed)).shuffle(order)
+    hold_idx = set(order[:n_hold])
+    train_rows = [rows[idx] for idx in range(len(rows)) if idx not in hold_idx]
+    holdout_rows = sorted((rows[idx] for idx in hold_idx), key=_row_key)
+    return train_rows, holdout_rows
+
+
+def exclude_holdout(replay_rows, holdout_rows):
+    """从回放集剔除与 holdout 同图（resolved 路径相同）的样本，防止回放侧泄漏。"""
+    if not holdout_rows:
+        return list(replay_rows)
+    blocked = set()
+    for row in holdout_rows:
+        raw = row.get("abs_path") or row.get("path")
+        if not raw:
+            continue
+        p = Path(str(raw))
+        if not p.is_absolute():
+            p = REPO_ROOT / p
+        blocked.add(str(p.resolve()))
+    kept = []
+    for row in replay_rows:
+        rel = str(row.get("rel_path") or "")
+        if not rel:
+            kept.append(row)
+            continue
+        p = Path(rel)
+        if not p.is_absolute():
+            p = REPO_ROOT / p
+        if str(p.resolve()) not in blocked:
+            kept.append(row)
+    return kept
+
+
+def save_holdout(run_dir, holdout_rows, holdout, seed, n_pool):
+    """把 holdout 的 sha1 清单与切分参数写到 <version_dir>/holdout.json（审计/复现用）。"""
+    payload = {
+        "holdout": float(holdout),
+        "seed": int(seed),
+        "n_pool": int(n_pool),
+        "n_holdout": len(holdout_rows),
+        "sha1": [_row_key(r) for r in holdout_rows],
+        "sample_ids": [str(r.get("sample_id") or "") for r in holdout_rows],
+        "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+    (run_dir / "holdout.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return payload
 
 
 # ------------------------------------------------------------------ 微调
@@ -371,47 +475,67 @@ def export_fp16(run_dir, model_name, image_size):
 
 # ------------------------------------------------------------------ 门禁
 def _old_onnx_path(args, gate, model_name, run_dir):
+    """返回 (旧模型绝对路径, 证据来源)，来源写进 run.json 供上线审计复算。"""
     from app.incremental import resolve_onnx
 
     if args.old_onnx:
         path = _abs(args.old_onnx)
         if not path.is_file():
             raise FileNotFoundError("--old-onnx 不存在：%s" % path)
-        return path
+        return path, "explicit"
     current = gate.read_current()
     if current and gate._pointer_ok(current):
-        return resolve_onnx(current["onnx"])
+        return resolve_onnx(current["onnx"]), "current_pointer"
     if current:
         print("WARN: current.json 指向的 onnx 缺失，改用基线模型做门禁对比")
-    for pattern in ("%s-s0-mt-fp16.onnx", "%s-mt-fp16.onnx", "%s-s0-kd-fp16.onnx"):
+    production = _production_baseline_onnx(getattr(args, "baseline_config", None))
+    if production is not None:
+        return production, "production_config"
+    for pattern in ("%s-kd-fp16.onnx", "%s-s0-kd-fp16.onnx",
+                    "%s-s0-mt-fp16.onnx", "%s-mt-fp16.onnx"):
         candidate = REPO_ROOT / "artifacts" / "clf4" / "models" / (pattern % model_name)
         if candidate.is_file():
-            return candidate
+            return candidate, "fallback_pattern"
     from clf4.mt import export_mt_onnx
 
     baseline = run_dir / "baseline_fp16.onnx"
     print("[retrain] 无可用旧 ONNX，导出 init-from 作为基线：%s" % baseline)
     export_mt_onnx(model_name, str(_abs(args.init_from)), str(baseline),
                    image_size=int(args.image_size), n_coarse=4, n_fine=12)
-    return baseline
+    return baseline, "exported_init"
 
 
-def run_gate(args, new_rows, run_dir, model_name):
-    from app.incremental import RegressionGate, GateError, load_gate_config, resolve_onnx
+def run_gate(args, new_rows, run_dir, model_name, holdout_rows=None):
+    """门禁评测：domain/strict_unseen 照旧，new_class 只在 holdout 上算（无 holdout 时退回旧行为）。
+
+    new_class 的行源用注入 new_class_rows 固定下来，绝不让 RegressionGate 内部
+    再按 db 把全部 accepted 重新评测一遍；old/new 两个模型用的是同一份行清单。
+    """
+    from app.incremental import RegressionGate, GateError, load_gate_config
 
     gate_cfg = load_gate_config(args.config)
     gate_cfg["out"] = str(_abs(args.out))
     gate_cfg["db"] = str(_abs(args.db))
     gate_cfg["image_size"] = int(args.image_size)
+    new_class_min = int(gate_cfg.get("new_class_min") or 0)
+    holdout_rows = list(holdout_rows or [])
+    if holdout_rows and len(holdout_rows) >= new_class_min:
+        eval_rows, new_class_source = holdout_rows, "holdout"
+    else:
+        # 回退旧行为：holdout 不足 new_class_min 时，用全部新 accepted 做 new_class。
+        eval_rows, new_class_source = list(new_rows), "all_accepted"
+        if holdout_rows:
+            print("[retrain] WARN: holdout n=%d < new_class_min=%d，new_class 退回全部新 accepted（%d）"
+                  % (len(holdout_rows), new_class_min, len(eval_rows)))
     gate_cfg["new_class_rows"] = [
-        {"path": r["abs_path"], "label": r["auto_label"]} for r in new_rows]
+        {"path": r["abs_path"], "label": r["auto_label"]} for r in eval_rows]
     if args.smoke:
         gate_cfg["domain_n"] = min(int(gate_cfg.get("domain_n") or 2000), 24)
         gate_cfg["unseen_max"] = 30
         gate_cfg["new_class_max"] = 40
         gate_cfg["num_threads"] = 2
     gate = RegressionGate(gate_cfg)
-    old_path = _old_onnx_path(args, gate, model_name, run_dir)
+    old_path, old_onnx_source = _old_onnx_path(args, gate, model_name, run_dir)
     new_path = run_dir / "model_fp16.onnx"
     if not new_path.is_file():
         new_path = run_dir / "model_fp32.onnx"
@@ -419,8 +543,13 @@ def run_gate(args, new_rows, run_dir, model_name):
         raise GateError("导出产物缺失：%s" % new_path)
     old_metrics = gate.evaluate(str(old_path))
     new_metrics = gate.evaluate(str(new_path))
+    eval_info = {"new_class_source": new_class_source,
+                 "new_class_n": len(gate_cfg["new_class_rows"])}
+    for metrics in (old_metrics, new_metrics):
+        metrics["new_class"]["source"] = new_class_source
     decision = gate.decide(old_metrics, new_metrics)
-    return gate, old_path, old_metrics, new_metrics, decision
+    eval_info["old_onnx_source"] = old_onnx_source
+    return gate, old_path, old_metrics, new_metrics, decision, eval_info
 
 
 # ---------------------------------------------------------------------- main
@@ -432,6 +561,9 @@ def build_argparser():
     ap.add_argument("--db", default=DEFAULT_DB, help="autolearn.db 路径")
     ap.add_argument("--min-new", type=int, default=300, help="触发训练的最少新增 accepted 数")
     ap.add_argument("--replay-ratio", type=float, default=3.0, help="旧样本:新样本 = ratio:1")
+    ap.add_argument("--holdout", type=float, default=0.2,
+                    help="新 accepted 样本的 holdout 比例（0-1，默认 0.2）；"
+                         "holdout 不参与训练/回放，只作为 new_class 评测集")
     ap.add_argument("--epochs", type=int, default=5)
     ap.add_argument("--freeze-backbone", action=argparse.BooleanOptionalAction, default=True,
                     help="冻结主干只训分类头（默认开）")
@@ -452,6 +584,8 @@ def build_argparser():
     ap.add_argument("--no-amp", dest="amp", action="store_false", default=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--old-onnx", default="", help="手动指定旧模型 ONNX（缺省读 current.json / 基线）")
+    ap.add_argument("--baseline-config", default=DEFAULT_BASELINE_CONFIG,
+                    help="首次运行时从该配置读取生产主模型作为门禁对照")
     ap.add_argument("--config", default=DEFAULT_CONFIG, help="configs/autolearn.yaml（gate 阈值）")
     ap.add_argument("--time-budget-s", type=int, default=3600, help="单轮训练时间上限（秒）")
     ap.add_argument("--smoke", action="store_true",
@@ -494,13 +628,25 @@ def main(argv=None):
         return 0
 
     try:
-        n_replay = int(round(float(args.replay_ratio) * len(new_rows)))
+        # 先切 holdout：它既不进训练集也不进回放集，只作为 new_class 的评测集，
+        # 否则「训练过的样本再拿去评测」会让 new_class 虚高。
+        holdout_frac = float(args.holdout or 0.0)
+        train_new_rows, holdout_rows = split_holdout(new_rows, holdout_frac, args.seed)
+        print("[retrain] holdout=%.2f pool=%d train_new=%d holdout=%d"
+              % (holdout_frac, len(new_rows), len(train_new_rows), len(holdout_rows)))
+        n_replay = int(round(float(args.replay_ratio) * len(train_new_rows)))
         replay_rows, replay_stats = load_replay_rows(args.samples, n_replay, args.seed)
-        args.n_new = len(new_rows)
+        n_replay_before = len(replay_rows)
+        replay_rows = exclude_holdout(replay_rows, holdout_rows)
+        replay_stats["holdout_excluded"] = n_replay_before - len(replay_rows)
+        print("[retrain] replay requested=%d kept=%d (holdout_excluded=%d, train_pool=%d)"
+              % (n_replay, len(replay_rows), replay_stats["holdout_excluded"],
+                 replay_stats["train_rows"]))
+        args.n_new = len(train_new_rows)
         args.n_replay = len(replay_rows)
         meta_rows = [{"sample_id": r["sample_id"], "rel_path": r["rel_path"],
                       "category_id": r["category_id"], "class_id": r["class_id"]}
-                     for r in list(new_rows) + list(replay_rows)]
+                     for r in list(train_new_rows) + list(replay_rows)]
         random.Random(int(args.seed)).shuffle(meta_rows)
 
         tag = (args.tag or _now_tag()).strip()
@@ -513,23 +659,45 @@ def main(argv=None):
             tag = tag + "_" + datetime.now().strftime("%H%M%S")
             run_dir = out_root / tag
         run_dir.mkdir(parents=True, exist_ok=True)
+        holdout_info = save_holdout(run_dir, holdout_rows, holdout_frac, args.seed,
+                                    len(new_rows))
+        print("[retrain] holdout.json: n=%d head_sha1=%s"
+              % (holdout_info["n_holdout"], holdout_info["sha1"][:3]))
 
         model_name, log = fine_tune(args, meta_rows, run_dir)
         onnx_path, export_rep = export_fp16(run_dir, model_name, args.image_size)
-        gate, old_path, old_metrics, new_metrics, decision = run_gate(
-            args, new_rows, run_dir, model_name)
+        gate, old_path, old_metrics, new_metrics, decision, eval_info = run_gate(
+            args, new_rows, run_dir, model_name, holdout_rows)
+        for label, mets in (("old", old_metrics), ("new", new_metrics)):
+            print("[retrain] %s: domain=%s(n=%d) strict_unseen=%s(n=%d) new_class=%s(n=%d, source=%s)"
+                  % (label, mets["domain"]["acc"], mets["domain"]["n"],
+                     mets["strict_unseen"]["acc"], mets["strict_unseen"]["n"],
+                     mets["new_class"]["acc"], mets["new_class"]["n"],
+                     mets["new_class"].get("source")))
         run_info = {
             "tool": "tools/retrain_incremental.py", "tag": run_dir.name,
             "init_from": str(_abs(args.init_from)), "model": model_name,
+            "n_train": len(meta_rows), "n_train_new": len(train_new_rows),
             "n_new": args.n_new, "n_replay": args.n_replay,
             "replay_ratio": float(args.replay_ratio), "epochs": int(args.epochs),
             "freeze_backbone": bool(args.freeze_backbone),
             "device": log["device"], "export": export_rep,
-            "old_onnx": str(old_path), "onnx": str(onnx_path),
+            "old_onnx": str(old_path), "old_onnx_source": eval_info["old_onnx_source"],
+            "onnx": str(onnx_path),
             "old_metrics": old_metrics, "new_metrics": new_metrics,
+            "holdout": {"frac": holdout_frac, "seed": int(args.seed),
+                        "n_pool": len(new_rows), "n_holdout": len(holdout_rows),
+                        "sha1": holdout_info["sha1"],
+                        "new_class_source": eval_info["new_class_source"],
+                        "new_class_n": eval_info["new_class_n"]},
+            "replay": replay_stats,
             "decision": decision,
             "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
+        metrics_payload = {"old": old_metrics, "new": new_metrics,
+                           "decision": decision,
+                           "new_class_source": eval_info["new_class_source"],
+                           "holdout": run_info["holdout"]}
 
         if decision["pass"]:
             # 版本目录只留 model.onnx（gate.swap 会把 fp16 产物复制成该名），
@@ -537,9 +705,7 @@ def main(argv=None):
             run_info["onnx"] = str(run_dir / "model.onnx")
             run_info["onnx_staging"] = str(onnx_path)
             pointer = gate.swap(str(onnx_path), run_dir,
-                                metrics={"old": old_metrics, "new": new_metrics,
-                                         "decision": decision},
-                                run=run_info)
+                                metrics=metrics_payload, run=run_info)
             for stale in (Path(onnx_path), run_dir / "model_fp32.json"):
                 try:
                     stale.unlink()
@@ -551,8 +717,7 @@ def main(argv=None):
             return 0
 
         (run_dir / "metrics.json").write_text(
-            json.dumps({"old": old_metrics, "new": new_metrics, "decision": decision},
-                       ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            json.dumps(metrics_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         (run_dir / "run.json").write_text(
             json.dumps(run_info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         update_state(args.out, new_raw, "reject", run_dir.name)

@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import io
+import json
 
 import pytest
 
@@ -125,6 +126,18 @@ def test_unknown_path_shape(service):
     assert out["memory"]["hit"] is False and out["memory"]["cos"] is None
     assert out["detections"][0]["code"] == "unknown"
     assert out["n_items"] == 1
+
+
+def test_tta_triggered_response_is_json_serializable(service):
+    """低置信触发 TTA 时，probs 必须已从 ndarray 转为 JSON 数组（防线上 500）。"""
+    service.cfg["tau_conf"] = 0.9999
+    service.cfg["tau_entropy"] = 1e-6
+    service.tta_enabled = True
+    out = service.classify(jpg((7, 8, 9)))
+    assert out["tta"] is not None and "error" not in out["tta"]
+    assert isinstance(out["tta"]["probs"], list)
+    assert len(out["tta"]["probs"]) == 4
+    json.dumps(out, ensure_ascii=False)
 
 
 def test_accept_memory_uses_human_label_and_fine(service):
