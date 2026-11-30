@@ -819,6 +819,13 @@ html.no-motion *{animation:none !important;transition:none !important}
           </svg>
           刷新队列
         </button>
+        <a class="btn btn-ghost btn-sm" href="/review/temp_zone.csv" download="temp_zone.csv"
+           title="导出临时分类区待标注样本（供人工标注与离线迭代）">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" />
+          </svg>
+          导出临时区标注表
+        </a>
         <span class="sub mono" id="reviewMsg" role="status"></span>
       </div>
       <hr class="divider" />
