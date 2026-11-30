@@ -685,6 +685,7 @@ html.no-motion *{animation:none !important;transition:none !important}
           </svg>
         </div>
       </div>
+      <p class="note-strip" id="sortNote">分拣指令：—</p>
       <div class="fine-block">
         <div class="fine-row">
           <span class="fine-label">细类</span>
@@ -762,6 +763,10 @@ html.no-motion *{animation:none !important;transition:none !important}
         <div class="m-item">
           <span class="m-k">P95 延迟</span><span class="m-v" id="mP95">—</span>
           <span class="m-s" id="mP95Sub">CPU · 224 px</span>
+        </div>
+        <div class="m-item">
+          <span class="m-k">吞吐</span><span class="m-v" id="mThr">—</span>
+          <span class="m-s" id="mThrSub">CPU 4 线程 · 单张</span>
         </div>
         <div class="m-item">
           <span class="m-k">标定状态</span><span class="m-v" id="mCalib">—</span>
@@ -1092,6 +1097,8 @@ function adaptClassify(raw) {
     guess: pickGuess(raw), detections: dets, nItems: nRaw === null ? Math.max(1, dets.length || 1) : nRaw,
     guidance: pickGuidance(raw, coarse), timing: pickTiming(raw), cascade: pickCascade(raw),
     objectHint: (raw.object_hint && typeof raw.object_hint === "object") ? raw.object_hint : null,
+    /* 分拣线三态指令（后端 /classify 的 dispatch 块原样透传） */
+    dispatch: (raw.dispatch && typeof raw.dispatch === "object") ? raw.dispatch : null,
     evidence: (raw.evidence && typeof raw.evidence === "object") ? raw.evidence : null,
     decisionBasis: (raw.decision_basis && typeof raw.decision_basis === "object") ? raw.decision_basis : null,
     fallback: raw.fallback === true,
@@ -1360,6 +1367,7 @@ function renderResult(res) {
     $("decisionTag").className = "head-note";
     setRing(null, "#6E7A93");
     $("fineName").textContent = "–"; $("fineConf").textContent = ""; $("fineTopk").innerHTML = "";
+    if ($("sortNote")) { $("sortNote").textContent = "分拣指令：—"; $("sortNote").style.removeProperty("color"); }
     hide($("guessRow")); hide($("decisionReason"));
     $("guideTitle").textContent = "投放指引"; $("guideBin").innerHTML = "";
     $("guideSteps").innerHTML = "<li>识别后显示该类的投放步骤。</li>";
@@ -1383,6 +1391,23 @@ function renderResult(res) {
     (res.decision.state === "accept_memory" ? "记忆命中 · 采用人工标签" : "弃权 · 待人工补充");
   $("decisionTag").textContent = tag;
   $("decisionTag").className = "head-note" + (res.decision.state === "unknown" ? " is-on" : "");
+  /* 分拣线三态指令：sort（按类分拣）/ temp_zone（临时分类区，待人工分拣） */
+  if ($("sortNote")) {
+    const dsp = res.dispatch || null;
+    const sn = $("sortNote");
+    if (dsp) {
+      if (dsp.action === "temp_zone") {
+        sn.textContent = "分拣指令：送入临时分类区 · 待人工分拣（" + (dsp.reason || "unknown") + "）";
+        sn.style.color = "#B45309";
+      } else {
+        sn.textContent = "分拣指令：按「" + (dsp.label_zh || res.coarse.zh) + "」分拣";
+        sn.style.color = "#0F766E";
+      }
+    } else {
+      sn.textContent = "分拣指令：—";
+      sn.style.removeProperty("color");
+    }
+  }
   /* 细类：未知态不臆测，明确留白 */
   if (unknown || !res.fine) {
     $("fineName").textContent = unknown ? "待人工补充细类" : "–";
@@ -1579,6 +1604,9 @@ function renderModel(res) {
       : (numOrNull(st.p95) !== null ? "/review/stats" : ("本会话 n=" + S.lat.length));
     $("mP95Sub").textContent = "CPU" + (img === null ? "" : " · " + img + " px") + " · " + src;
   }
+  const thr = numOrNull(perf.throughput);
+  $("mThr").textContent = thr === null ? "—" : (fmt(thr, 0) + " 张/秒");
+  $("mThrSub").textContent = thr === null ? "模型卡未上报" : "CPU 4 线程 · 单张";
 
   $("mCalib").textContent = cal === true ? "已校准" : (cal === false ? "未校准" : "—");
   const T = numOrNull(m.T);
@@ -2061,6 +2089,7 @@ function bindEvents() {
   });
   $("submitReview").addEventListener("click", submitReview);
   $("reloadQueue").addEventListener("click", () => { refreshQueue(); refreshStats(); });
+  autoDemo();
   $("boxesToggle").addEventListener("change", (e) => {
     S.boxes = e.target.checked;
     drawBoxes(S.result ? S.result.detections : [], S.result ? S.result.nItems : 0);
@@ -2074,6 +2103,21 @@ function bindEvents() {
 /* ==========================================================================
    17. 启动
    ========================================================================== */
+async function autoDemo() {
+  /* 演示辅助：?auto=paper|battery|biological|shoes|noise 自动加载示例图并识别一次 */
+  const auto = new URLSearchParams(location.search).get("auto");
+  if (!auto) { return; }
+  try {
+    const resp = await fetch("/demo/sample/" + encodeURIComponent(auto));
+    if (!resp.ok) { return; }
+    const blob = await resp.blob();
+    setFile(new File([blob], auto + (blob.type === "image/png" ? ".png" : ".jpg"), { type: blob.type || "image/jpeg" }));
+    await runClassify();
+  } catch (err) {
+    /* 自动演示失败不影响手动使用 */
+  }
+}
+
 async function init() {
   bindEvents();
   renderLegend();

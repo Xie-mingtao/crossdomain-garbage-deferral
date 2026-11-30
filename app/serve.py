@@ -1320,6 +1320,37 @@ def create_app(cfg: dict, log_name: str = "serve"):
             return _error("not_found", f"无此图片：{sha1}", 404, _rid())
         return send_file(path, mimetype="image/jpeg")
 
+    @app.get("/demo/sample/<cls>")
+    def demo_sample(cls):
+        """演示用示例图：分拣线四类各一张（取训练池首张）+ 合成噪声图（触发临时区）。"""
+        from flask import send_file
+
+        rid = _rid()
+        if cls == "noise":
+            import io as _io
+
+            from PIL import Image as _Image
+
+            rng = np.random.default_rng(0)
+            buf = _io.BytesIO()
+            _Image.fromarray(rng.integers(0, 256, (600, 600, 3), dtype=np.uint8)).save(buf, format="PNG")
+            buf.seek(0)
+            return send_file(buf, mimetype="image/png", download_name="noise.png")
+        mapping = {
+            "paper": "data4/raw/garbage12/paper",
+            "battery": "data4/raw/garbage12/battery",
+            "biological": "data4/raw/garbage12/biological",
+            "shoes": "data4/raw/garbage12/shoes",
+        }
+        if cls not in mapping:
+            return _error("invalid_request", "未知示例类别", 400, rid)
+        root_dir = Path(__file__).resolve().parent.parent
+        files = sorted(p for p in (root_dir / mapping[cls]).rglob("*")
+                       if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
+        if not files:
+            return _error("not_found", "示例图缺失", 404, rid)
+        return send_file(str(files[0]))
+
     @app.get("/review/temp_zone")
     def temp_zone_list():
         rid = _rid()
