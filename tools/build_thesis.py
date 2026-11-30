@@ -678,9 +678,20 @@ for i, ref in enumerate([
     body(ref, indent=False, size=10.5)
 doc.add_page_break()
 h1("致谢")
-body("【待撰写】")
+body("本课题从选题、开题到系统实现与论文撰写，得到了指导教师娄渊胜老师的悉心指导。"
+     "在开题答辩中，答辩组老师指出应用场景需要进一步限定，这一意见直接促成了本文把场景收窄为分拣流水线，"
+     "并补充了临时分类区与标注沉淀的设计，在此一并致谢。")
+body("感谢实验室同学在数据整理、标注核对与系统测试中的帮助，感谢家人一直以来的支持。"
+     "论文中如有疏漏，均由作者本人负责。")
 h1("附录")
-body("【待撰写：测试用例表、阈值扫描全表、接口示例】")
+h2("附录 A 主要接口示例")
+body("识别接口：POST /classify，表单字段 image；返回字段包括 coarse4、fine、decision、dispatch 与 timing。"
+     "其中 dispatch.action 取 sort 或 temp_zone，sort_target 取四大类之一或 temp_zone。")
+body("临时区导出：GET /review/temp_zone.csv，返回 UTF-8 BOM 的 CSV，列为 sha1、image_url、"
+     "predicted_category、created_at。")
+h2("附录 B 阈值扫描摘要")
+body("阈值在 0.50 至 0.95 之间以 0.01 为步长扫描，完整曲线数据见 artifacts/clf4/tables/T-L12_scene_eval.json。"
+     "域内测试集在 τ=0.68 时复核率 5.8%、级联准确率 0.9318；换数据集在 τ=0.65 时复核率 1.7%、准确率 0.9222。")
 
 doc.save(OUT)
 print("saved", OUT)
