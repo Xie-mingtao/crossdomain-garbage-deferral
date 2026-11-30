@@ -20,6 +20,15 @@ M12 四分类分支（additive，不影响上面任何契约）
 - ``GET /classifier_card``：四分类模型卡（含 12→4 映射、GB/T 依据、覆盖缺口、人工审核统计）。
   该分支与 ``/predict`` 完全独立：``/predict`` 一行未改。
 
+自动增量版本指针（docs/52，additive）
+------------------------------------
+- ``classifier4.auto_model`` 让服务消费 ``artifacts/clf4/models/auto/current.json``：
+  ``/healthz`` 与 ``/classifier_card`` 暴露 ``auto_model`` 状态；指针缺失/损坏只降级、不崩。
+- canary：按图片 sha1 前 8 位十六进制的整数桶（``int(sha1[:8],16) % 1000``）与
+  ``canary_share`` 比较，命中时把 ``/classify`` 路由到 current.json 指向的第二份
+  ``Classifier4Service``（同 cfg，仅覆盖 onnx_path/run_id；惰性构建）。
+  ``/classify`` 因此多返回 ``model_source``（baseline / auto:<version>）。
+
 口径
 ----
 - 概率唯一出口 = ``analysis.lib.probs.to_probs``（契约 P5）；温度 T 只作用于 logits。
@@ -44,12 +53,16 @@ CLI
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
+import math
 import re
 import sys
+import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -62,7 +75,9 @@ from analysis.validate_artifact import CLASS_NAMES
 from app.classify4 import (SCHEMA4_CONTRACT_VERSION, SCHEMA4_VERSION, Classifier4NotLoaded,
                             Classifier4Service)
 from app import taxonomy4
-from app.review_store import ReviewStore, ReviewStoreError
+from app.canary import CanaryMonitor
+from app.review_store import ReviewStore, ReviewStoreError, sha1_16
+from app import pipeline
 from app.infer import (InferenceTimeout, pin_thread_env, submit_inference,
                        thread_report)
 
@@ -75,6 +90,9 @@ MAX_BATCH = 32
 MAX_PIXELS = 40_000_000  # 超尺寸保护：>4000 万像素直接拒绝（invalid_image）
 # server.cors_origins 合法来源：scheme + host[:port]，不支持路径与通配符（D-55）
 CORS_ORIGIN_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d+)?$")
+# ---- 自动增量版本指针（docs/52）：``classifier4.auto_model`` 的缺省值 ----
+AUTO_CURRENT_JSON = "artifacts/clf4/models/auto/current.json"
+CANARY_BUCKETS = 1000          # sha1 前 8 位十六进制 -> [0, 999] 整数桶
 
 
 class ConfigError(ValueError):
@@ -163,6 +181,23 @@ def load_app_config(path: str | Path) -> dict:
     c4 = raw.get("classifier4") or {}
     if not isinstance(c4, dict):
         raise ConfigError("classifier4 段必须是映射")
+    auto_raw = c4.get("auto_model") or {}
+    if not isinstance(auto_raw, dict):
+        raise ConfigError("classifier4.auto_model 段必须是映射")
+    auto_current_json = str(auto_raw.get("current_json") or AUTO_CURRENT_JSON).strip()
+    if not auto_current_json:
+        raise ConfigError("classifier4.auto_model.current_json 不能为空")
+    monitor_raw = auto_raw.get("monitor") or {}
+    if not isinstance(monitor_raw, dict):
+        raise ConfigError("classifier4.auto_model.monitor 段必须是映射")
+    auto_model = {
+        # 默认关闭：只有配置显式 enabled 才消费版本指针，既有 app.yaml 行为不变。
+        "enabled": bool(auto_raw.get("enabled", False)),
+        "current_json": auto_current_json,
+        "canary": bool(auto_raw.get("canary", True)),
+        # 在线护栏：按来源统计 unknown/error 与延迟；触发后服务层立即回退。
+        "monitor": dict(monitor_raw),
+    }
     classifier4 = {
         # 只有配置文件显式写了 classifier4 段才默认启用（避免无关调用创建审核库）
         "enabled": bool(c4.get("enabled", "classifier4" in raw)),
@@ -262,6 +297,9 @@ def load_app_config(path: str | Path) -> dict:
         "clip_knn_bias": str(c4.get("clip_knn_bias") or ""),
         "clip_knn_views": str(c4.get("clip_knn_views") or ""),
         "fuse_w_clipknn": float(c4.get("fuse_w_clipknn", 0.0)),
+        # ---- 自动增量版本指针（docs/52）：current.json + canary 分流 ----
+        # 默认关闭；configs/app_lite.yaml 显式开启后，服务端才消费该指针。
+        "auto_model": auto_model,
     }
     for key in ("tau_conf", "memory_accept_cos", "memory_hint_cos", "memory_margin",
                 "memory_override_cos", "detector_conf", "detector_iou"):
@@ -336,6 +374,127 @@ def load_app_config(path: str | Path) -> dict:
                    "cors_origins": list(cors_origins)},
         "classifier4": classifier4,
     }
+
+
+def canary_bucket(sha1: str) -> int:
+    """sha1 前 8 位十六进制 -> [0, 999] 整数桶（确定性，跨进程/跨请求稳定）。
+
+    非法/空 sha1 返回 ``CANARY_BUCKETS``（1000），保证任何 share < 1 都落回基线。
+    """
+    s = str(sha1 or "").strip().lower()
+    try:
+        return int(s[:8], 16) % CANARY_BUCKETS
+    except (TypeError, ValueError):
+        return CANARY_BUCKETS
+
+
+def disable_canary_pointer(current_json: str, reason: str, *,
+                           expected_version: str | None = None) -> dict:
+    """把 current.json 的 canary_share 原子置 0，并写入回退审计字段。
+
+    仅修改版本指针的 canary 路由比例，不删除任何权重；服务重启后仍保持基线。
+    指针缺失/损坏或版本已变化时抛错，由调用方决定是否只做进程内回退。
+    """
+    path = project_path(current_json)
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("current.json 必须是 JSON 对象")
+    if expected_version and str(payload.get("version") or "") != str(expected_version):
+        raise ValueError("current.json 版本已变化，拒绝覆盖新指针")
+    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    payload["canary_share"] = 0.0
+    payload["rollback"] = {"at": at, "reason": str(reason), "automatic": True}
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                   encoding="utf-8")
+    tmp.replace(path)
+    return payload
+
+
+def auto_model_state(c4cfg: dict) -> dict:
+    """解析 ``classifier4.auto_model`` 与 current.json，返回 JSON 安全的健康状态。
+
+    绝不抛错：指针缺失/损坏/字段非法都只体现在 ``status`` / ``error`` 上，
+    服务继续以基线模型正常对外（docs/52 的「指针永远可回退」口径）。
+    """
+    auto = c4cfg.get("auto_model") if isinstance(c4cfg, dict) else None
+    auto = auto if isinstance(auto, dict) else {}
+    state = {
+        "enabled": bool(auto.get("enabled", False)),
+        "canary_enabled": bool(auto.get("canary", True)),
+        "current_json": str(auto.get("current_json") or AUTO_CURRENT_JSON),
+        "status": "disabled",
+        "version": None,
+        "onnx": None,
+        "onnx_path": None,
+        "onnx_exists": False,
+        "canary_share": 0.0,
+        "since": None,
+        "previous": None,
+        "rollback": None,
+        "error": None,
+    }
+    if not state["enabled"]:
+        return state
+    path = project_path(state["current_json"])
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        state["status"] = "missing"
+        return state
+    except (OSError, ValueError) as exc:
+        state["status"] = "corrupt"
+        state["error"] = f"{type(exc).__name__}: {exc}"
+        return state
+    if not isinstance(payload, dict):
+        state["status"] = "corrupt"
+        state["error"] = "current.json 必须是 JSON 对象"
+        return state
+    onnx = str(payload.get("onnx") or "").strip()
+    if not onnx:
+        state["status"] = "corrupt"
+        state["error"] = "current.json 缺少 onnx 字段"
+        return state
+    raw_share = payload.get("canary_share")
+    try:
+        share = float(raw_share) if raw_share is not None else 0.0
+    except (TypeError, ValueError):
+        share = 0.0
+        state["error"] = f"canary_share 非法（{raw_share!r}），按 0 处理"
+    if not math.isfinite(share):
+        share = 0.0
+        state["error"] = "canary_share 非有限数，按 0 处理"
+    share = min(1.0, max(0.0, share))
+    onnx_path = project_path(onnx)
+    exists = onnx_path.is_file()
+    state.update({
+        "status": "ready" if exists else "missing_onnx",
+        "version": str(payload.get("version") or "").strip() or None,
+        "onnx": onnx,
+        "onnx_path": str(onnx_path),
+        "onnx_exists": exists,
+        "canary_share": share,
+        "since": payload.get("since"),
+        "previous": payload.get("previous"),
+        "rollback": payload.get("rollback"),
+    })
+    if not exists and state["error"] is None:
+        state["error"] = f"current.json 指向的 ONNX 不存在：{onnx_path}"
+    return state
+
+
+def _should_route_auto(state: dict, sha1: str) -> bool:
+    """canary 分流判定：share<=0 恒基线；share>=1 恒 auto；其余按 sha1 整数桶。"""
+    if not state or not state.get("enabled") or not state.get("canary_enabled"):
+        return False
+    if state.get("status") != "ready":
+        return False
+    share = float(state.get("canary_share") or 0.0)
+    if share <= 0.0:
+        return False
+    if share >= 1.0:
+        return True
+    return canary_bucket(sha1) < share * CANARY_BUCKETS
 
 
 def _resize_shorter_side(img: Image.Image, size: int) -> Image.Image:
@@ -718,6 +877,92 @@ def create_app(cfg: dict, log_name: str = "serve"):
     app.extensions["wood_service4"] = service4
     app.extensions["wood_service4_error"] = service4_error
 
+    # ---------- 自动增量版本指针（docs/52）：current.json -> canary 分流 ----------
+    # 指针缺失/损坏只让 auto_model.status 变成 missing/corrupt，不影响基线服务。
+    auto_state = auto_model_state(c4cfg)
+    app.extensions["wood_auto_model"] = auto_state
+    canary_monitor = CanaryMonitor((c4cfg.get("auto_model") or {}).get("monitor") or {})
+    app.extensions["wood_canary_monitor"] = canary_monitor
+    _auto_lock = threading.Lock()
+    _auto_slot = {"attempted": False, "service": None, "error": None}
+
+    def _auto_health() -> dict:
+        out = dict(auto_state)
+        out["canary_monitor"] = canary_monitor.snapshot()
+        return out
+
+    def _get_auto_service():
+        """惰性构建 current.json 指向的第二份 Classifier4Service（同一 cfg/审核库）。
+
+        只在 canary 命中时调用；构建/装载失败只记一条 warning 并永久回落基线，
+        避免每个请求都重试（一次失败 = 该进程内 canary 关闭）。
+        """
+        if (not auto_state.get("enabled") or auto_state.get("status") != "ready"
+                or store4 is None):
+            return None
+        with _auto_lock:
+            if not _auto_slot["attempted"]:
+                _auto_slot["attempted"] = True
+                acfg = dict(c4cfg)
+                acfg["onnx_path"] = auto_state["onnx_path"]
+                acfg["run_id"] = auto_state.get("version") or ""
+                try:
+                    svc = Classifier4Service(acfg, store4, preprocess_image,
+                                             decode_image)
+                    err = getattr(svc, "load_error", None)
+                    if err is None and not getattr(svc, "loaded", False):
+                        err = "auto 模型未装载"
+                    if err is not None:
+                        _auto_slot["error"] = err
+                        logger.log("auto_model_load_failed", level="warning",
+                                   version=auto_state.get("version"),
+                                   onnx=auto_state.get("onnx_path"), msg=str(err))
+                    else:
+                        _auto_slot["service"] = svc
+                except Exception as exc:                        # noqa: BLE001
+                    _auto_slot["error"] = f"{type(exc).__name__}: {exc}"
+                    logger.log("auto_model_load_failed", level="warning",
+                               version=auto_state.get("version"),
+                               onnx=auto_state.get("onnx_path"),
+                               msg=_auto_slot["error"])
+            return _auto_slot["service"]
+
+    def _observe_canary(model_source: str, state: str, *,
+                        latency_ms=None, error: str | None = None) -> None:
+        """记录一次真实结果；首次异常自动回退到基线并持久化 canary_share=0。"""
+        try:
+            event = canary_monitor.record(model_source, state,
+                                          latency_ms=latency_ms, error=error)
+            if event is None or auto_state.get("status") == "rolled_back":
+                return
+            rollback = event.get("rollback") or {}
+            reasons = rollback.get("reasons") or ["canary monitor triggered"]
+            old_share = float(auto_state.get("canary_share") or 0.0)
+            auto_state.update({
+                "status": "rolled_back",
+                "canary_share": 0.0,
+                "rolled_back_from_share": old_share,
+                "rolled_back_at": rollback.get("at"),
+                "rollback_reason": "; ".join(str(r) for r in reasons),
+            })
+            persisted = False
+            try:
+                disable_canary_pointer(auto_state["current_json"], auto_state["rollback_reason"],
+                                       expected_version=auto_state.get("version"))
+                persisted = True
+            except Exception as exc:                            # noqa: BLE001
+                logger.log("canary_rollback_persist_failed", level="warning",
+                           version=auto_state.get("version"),
+                           msg=f"{type(exc).__name__}: {exc}")
+            logger.log("auto_model_rollback", level="warning",
+                       version=auto_state.get("version"),
+                       reason=auto_state["rollback_reason"],
+                       persisted=persisted,
+                       metrics=rollback.get("metrics_at_trigger"))
+        except Exception as exc:                                # noqa: BLE001
+            logger.log("canary_monitor_failed", level="warning",
+                       msg=f"{type(exc).__name__}: {exc}")
+
     # ---------- T2 教师兜底（docs\51 §13 三级决策；配置 classifier4.cascade） ----------
     cascade4 = None
     try:
@@ -740,6 +985,8 @@ def create_app(cfg: dict, log_name: str = "serve"):
                 "model_loaded": bool(service.loaded), "run_id": cfg["model"]["run_id"]}
         if not service.loaded:
             body["reason"] = service.load_error
+        # 自动增量版本指针（docs/52）：只读快照，指针缺失/损坏不改变 /healthz 的 200
+        body["auto_model"] = _auto_health()
         # D-53：线程泄漏会先在这里暴露，而不是等到进程因 commit 上限崩掉
         body["threads"] = thread_report()
         return jsonify(body)
@@ -913,9 +1160,21 @@ def create_app(cfg: dict, log_name: str = "serve"):
             return _error("invalid_image", "上传内容为空", 400, rid)
         if len(data) > max_bytes:
             return _error("payload_too_large", f"图片超过 {max_bytes} 字节", 413, rid)
+        # ---- 自动增量 canary（docs/52）：整数桶由图片 sha1 决定，跨请求稳定 ----
+        # 桶 = int(sha1[:8], 16) % 1000；body 里的 sha1 就是 sha1_16(图片字节)，
+        # 所以分流结果与分类器无关、同图必同桶（可复现，便于审计/对账）。
+        sha1 = sha1_16(data)
+        model_source = "baseline"
+        canary_svc = _get_auto_service() if _should_route_auto(auto_state, sha1) else None
+        if canary_svc is not None:
+            model_source = f"auto:{auto_state.get('version') or 'unknown'}"
         try:
-            body = submit_inference(service4.classify, data)
+            if canary_svc is not None:
+                body = submit_inference(canary_svc.classify, data)
+            else:
+                body = submit_inference(service4.classify, data)
         except InferenceTimeout as exc:
+            _observe_canary(model_source, "unknown", error="inference_timeout")
             return _error("inference_timeout", str(exc), 504, rid)
         except ImageError as exc:
             logger.log("classify_failed", level="warning", request_id=rid, code="invalid_image",
@@ -938,8 +1197,18 @@ def create_app(cfg: dict, log_name: str = "serve"):
             except Exception as exc:                            # noqa: BLE001
                 body["cascade"] = {"enabled": False,
                                    "error": f"{type(exc).__name__}: {exc}"}
-        out = {"request_id": rid, **body}
+        _observe_canary(model_source, (body.get("decision") or {}).get("state") or "unknown",
+                        latency_ms=(body.get("timing") or {}).get("total_ms"))
+        # 分拣线指令：把“结论/不确定”翻译成 sort / temp_zone（异常不影响主结论）
+        try:
+            body["dispatch"] = pipeline.dispatch(body)
+        except Exception as exc:                                # noqa: BLE001
+            body["dispatch"] = {"action": "temp_zone", "sort_target": "temp_zone",
+                                "label_zh": "临时分类区", "temp_zone": True,
+                                "error": f"{type(exc).__name__}: {exc}"}
+        out = {"request_id": rid, "model_source": model_source, **body}
         logger.log("classify", request_id=rid, sha1=body["sha1"],
+                   model_source=model_source,
                    state=body["decision"]["state"],
                    category_zh=body["prediction"]["category_zh"],
                    conf=body["prediction"]["confidence"],
@@ -1051,6 +1320,44 @@ def create_app(cfg: dict, log_name: str = "serve"):
             return _error("not_found", f"无此图片：{sha1}", 404, _rid())
         return send_file(path, mimetype="image/jpeg")
 
+    @app.get("/review/temp_zone")
+    def temp_zone_list():
+        rid = _rid()
+        if store4 is None:
+            return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, rid)
+        try:
+            limit = int(request.args.get("limit", 50))
+        except ValueError:
+            return _error("invalid_request", "limit 必须是整数", 400, rid)
+        limit = max(1, min(limit, 200))
+        rows = store4.queue(status="pending", limit=limit)
+        items = [{"sha1": r["sha1"], "image_url": f"/review/image/{r['sha1']}",
+                  "predicted_category": r.get("predicted_category"),
+                  "created_at": r.get("created_at")} for r in rows]
+        return jsonify({"request_id": rid, "n": len(items),
+                        "total": store4.queue_total("pending"), "items": items})
+
+    @app.get("/review/temp_zone.csv")
+    def temp_zone_csv():
+        if store4 is None:
+            return _error("classifier_not_loaded", service4_error or "审核库未启用", 422, _rid())
+        import csv as _csv
+        import io as _io
+
+        from flask import Response
+
+        rows = store4.queue(status="pending", limit=10000)
+        buf = _io.StringIO()
+        buf.write("\ufeff")
+        w = _csv.writer(buf)
+        w.writerow(["sha1", "image_url", "predicted_category", "created_at"])
+        for r in rows:
+            w.writerow([r["sha1"], f"/review/image/{r['sha1']}",
+                        r.get("predicted_category"), r.get("created_at")])
+        return Response(buf.getvalue(), mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition":
+                                 "attachment; filename=temp_zone.csv"})
+
     @app.get("/review/stats")
     def review_stats():
         rid = _rid()
@@ -1122,7 +1429,11 @@ def create_app(cfg: dict, log_name: str = "serve"):
         rid = _rid()
         if service4 is None:
             return _error("classifier_not_loaded", service4_error or "四分类服务未启用", 422, rid)
-        return jsonify(service4.card())
+        card = service4.card()
+        card = dict(card) if isinstance(card, dict) else {"card": card}
+        # 自动增量版本指针（docs/52）：模型卡与 /healthz 用同一份快照
+        card["auto_model"] = _auto_health()
+        return jsonify(card)
 
     @app.errorhandler(HTTPException)
     def _http_error(exc: HTTPException):

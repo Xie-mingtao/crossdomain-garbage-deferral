@@ -1,14 +1,29 @@
 """app.autolearn.labeling - D3 自动标注：T1+T2 双模型共识门（无人工，但非无校验）。
 
-接受条件（docs/52 §3，产品负责人 2026-10-29 复核）
-------------------------------------------------
+接受条件（docs/52 §3，产品负责人 2026-10-29 复核；2026-10-30 新增 Path B）
+-------------------------------------------------------------------------
+两条接受路径，互斥且都可审计（返回 accept_path = "A" / "B"）：
+
+Path A（原有路径：共识 + taxonomy 映射）
 1. T1 与 T2 的 **coarse argmax 一致**，且该类别与检索关键词的 taxonomy 映射一致；
 2. min(conf1, conf2) >= conf 阈值（默认 0.80），consensus = mean(conf1, conf2)；
 3. 若 query_class 能解析到 **12 细类**（如 battery），额外要求两个模型的 fine argmax
-   都等于它且 min(fine_conf) >= fine 阈值（默认 0.50）——细类标签是比大类更强的断言，
-   不满足则拒绝；若 query_class 只能解析到大类（如 灯管 -> hazardous），
-   label 只写大类（label_level='coarse'），绝不把「大类共识」冒充成未验证的细类标签；
-4. 任何模型缺失 / 推理失败 / 图像缺失 -> accepted=False，绝不抛异常给上层。
+   都等于它且 min(fine_conf) >= fine 阈值（默认 0.50）；若只能解析到大类（灯管 ->
+   hazardous），label 只写大类（label_level='coarse'），不把大类共识冒充细类标签；
+4. 无检索关键词（query_class 为空）时保留旧行为：两模型一致且过 conf 即接受大类。
+
+Path B（新增路径：新类只要求**模型彼此一致** + 嵌入簇纯度）
+- 适用对象：query_class **不是** 4 大类 / 12 细类本身（如 灯管/陶瓷/大骨头/尿不湿
+  这类开放词表物体，含未映射到 taxonomy 的物体名），且 query 不 ambiguous；
+- 条件：T1 与 T2 的 coarse **彼此一致** 且 min(conf1, conf2) >= conf；query 映射是否
+  匹配不再强制（新类本来就可能被模型判到另一个大类）；
+- 嵌入簇纯度：调用注入的 purity_fn(query_class, embedding) 拿历史已接受图的
+  最大余弦相似度；无历史参考（n_refs=0）时按 bootstrap 接受并落参考嵌入，
+  有参考时要求 purity >= purity_min（默认 0.30）；purity_fn 不可用 / 无 embedding
+  -> 拒绝（purity_unavailable / embedding_unavailable），绝不盲收；
+- auto_label = 共识 coarse，紧接 new_classes 行记录「物体名 -> 共识大类」映射。
+
+任何模型缺失 / 推理失败 / 图像缺失 -> accepted=False，绝不抛异常给上层。
 
 taxonomy 映射来源（不新造分类语义）
 ----------------------------------
@@ -38,14 +53,18 @@ from gbt.taxonomy import COARSE4, FINE12_ORDER, FINE12_ZH, normalize_coarse4
 
 __all__ = [
     "DEFAULT_T1_ONNX", "DEFAULT_T2_ONNX", "DEFAULT_IMAGE_SIZE", "CONF_THRESHOLD",
-    "FINE_MIN_CONF", "OnnxRunner", "auto_label", "resolve_query",
+    "FINE_MIN_CONF", "PURITY_MIN", "OnnxRunner", "auto_label", "resolve_query",
+    "is_taxonomy_class", "l2_normalize", "cosine_similarity", "cluster_purity",
 ]
 
 DEFAULT_T1_ONNX = "artifacts/clf4/models/mobilenet_v3_large-kd-fp16.onnx"
 DEFAULT_T2_ONNX = "artifacts/clf4/models/efficientnet_b0-s1-mt-fp16.onnx"
 DEFAULT_IMAGE_SIZE = 224
 CONF_THRESHOLD = 0.80
+CONF_THRESHOLD_B = 0.60        # 2026-11-27：新类（Path B）单独放宽，Path A 仍 0.80
 FINE_MIN_CONF = 0.50
+PURITY_MIN = 0.30               # Path B 嵌入簇纯度下限（与历史已接受图的最大余弦相似度）
+BOOTSTRAP_REFS = 20             # 新类冷启动条数：前 20 条按共识入库，之后才启用纯度门（2026-11-27）
 
 _FINE_ZH = dict(FINE12_ZH)
 _RUNNER_CACHE: dict = {}
@@ -149,6 +168,75 @@ def _en_tokens(text) -> set:
                      "with", "used", "old", "photo", "image"}
 
 
+def is_taxonomy_class(query_class) -> bool:
+    """query 是否**本身就是** taxonomy 类别（4 大类字面名 / 12 细类）。
+
+    Path B 只对「不是 taxonomy 类别」的开放物体生效（灯管/陶瓷/大骨头/尿不湿…）；
+    battery / paper / hazardous 等 taxonomy 类别仍只走 Path A，避免自我确认式放松。
+    """
+    q = resolve_query(query_class)
+    if q.get("level") == "fine":
+        return True
+    return bool(q.get("level") == "coarse" and q.get("matches") == [q.get("coarse")])
+
+
+def l2_normalize(vector) -> list:
+    """L2 归一化（空/异常向量返回全 0）。"""
+    try:
+        arr = np.asarray(vector, dtype=np.float64).reshape(-1)
+    except Exception:                                           # noqa: BLE001
+        return []
+    norm = float(np.linalg.norm(arr)) if arr.size else 0.0
+    if not np.isfinite(norm) or norm <= 1e-12:
+        return [0.0] * int(arr.size)
+    return (arr / norm).tolist()
+
+
+def cosine_similarity(a, b) -> float:
+    """两个（可未归一化）向量的余弦相似度；维度不一致/异常返回 -1.0。"""
+    try:
+        va = np.asarray(a, dtype=np.float64).reshape(-1)
+        vb = np.asarray(b, dtype=np.float64).reshape(-1)
+    except Exception:                                           # noqa: BLE001
+        return -1.0
+    if va.size == 0 or va.size != vb.size:
+        return -1.0
+    na, nb = float(np.linalg.norm(va)), float(np.linalg.norm(vb))
+    if na <= 1e-12 or nb <= 1e-12:
+        return 0.0
+    return float(np.dot(va, vb) / (na * nb))
+
+
+def cluster_purity(purity_fn, query_class, embedding):
+    """调用注入的纯度函数 -> (purity|None, n_refs, error|None)；绝不抛异常。
+
+    purity_fn 契约：fn(query_class:str, embedding:list[float]) ->
+    dict({"purity": float|None, "n_refs": int}) 或直接 float。
+    """
+    if purity_fn is None:
+        return None, 0, "purity_unavailable: no purity_fn"
+    try:
+        out = purity_fn(str(query_class), embedding)
+    except Exception as exc:                                    # noqa: BLE001
+        return None, 0, "purity_error: " + type(exc).__name__ + ": " + str(exc)[:160]
+    purity, n_refs = None, 0
+    if isinstance(out, dict):
+        purity = out.get("purity")
+        try:
+            n_refs = max(0, int(out.get("n_refs") or 0))
+        except Exception:                                       # noqa: BLE001
+            n_refs = 0
+    elif isinstance(out, (int, float)) and not isinstance(out, bool):
+        purity = float(out)
+        n_refs = 1
+    if purity is None:
+        return None, n_refs, None
+    try:
+        return float(purity), n_refs, None
+    except Exception:                                           # noqa: BLE001
+        return None, n_refs, "purity_error: not a number"
+
+
 def _fine_coarse4(fine: str) -> str | None:
     try:
         from gbt.taxonomy import FINE12_TO_COARSE4
@@ -206,13 +294,16 @@ class OnnxRunner:
         lf = by_name.get("logits_fine")
         if lf is None and len(self._names) > 1:
             lf = by_name[self._names[1]]
-        return _shape_prediction(lc, lf)
+        le = by_name.get("embedding")
+        if le is None and len(self._names) > 2:
+            le = by_name[self._names[2]]
+        return _shape_prediction(lc, lf, le)
 
     def predict_path(self, image_path: str | Path) -> dict:
         return self.predict(Path(image_path).read_bytes())
 
 
-def _shape_prediction(logits_coarse, logits_fine) -> dict:
+def _shape_prediction(logits_coarse, logits_fine, logits_embedding=None) -> dict:
     pc = _softmax(np.asarray(logits_coarse)[0])
     ci = int(pc.argmax())
     out = {
@@ -229,6 +320,13 @@ def _shape_prediction(logits_coarse, logits_fine) -> dict:
             fi = int(pf.argmax())
             out["fine"] = FINE12_ORDER[fi]
             out["fine_conf"] = float(pf[fi])
+    embedding = None
+    if logits_embedding is not None:
+        try:
+            embedding = np.asarray(logits_embedding, dtype=np.float64).reshape(-1)
+        except Exception:                                       # noqa: BLE001
+            embedding = None
+    out["embedding"] = embedding
     return out
 
 
@@ -260,10 +358,15 @@ def _base_result(image_path, query_class) -> dict:
         "source": "rejected:error",
         "consensus": None,
         "accepted": False,
+        "accept_path": None,
         "label_level": None,
         "query": None if query_class is None else str(query_class),
         "query_coarse": None,
         "query_level": None,
+        "query_taxonomy": None,
+        "purity": None,
+        "n_refs": 0,
+        "embedding": None,
         "reason": "",
         "conf1": None,
         "conf2": None,
@@ -280,19 +383,42 @@ def _reject(result: dict, reason: str, label=None, level=None) -> dict:
     result["source"] = "rejected:" + reason
     result["label"] = label
     result["label_level"] = level
+    result["accept_path"] = None
+    return result
+
+
+def _accept_a(result: dict, label, level="coarse", source="consensus:t1+t2:coarse",
+              reason="consensus") -> dict:
+    result.update({"label": label, "label_level": level, "accepted": True,
+                   "accept_path": "A", "reason": reason, "source": source})
+    return result
+
+
+def _accept_b(result: dict, common: str, purity, n_refs: int, bootstrap: bool) -> dict:
+    result.update({"label": common, "label_level": "coarse", "accepted": True,
+                   "accept_path": "B", "source": "consensus:path_b:t1+t2",
+                   "reason": "consensus_path_b_bootstrap" if bootstrap
+                   else "consensus_path_b",
+                   "purity": None if purity is None else round(float(purity), 6),
+                   "n_refs": int(n_refs)})
     return result
 
 
 def auto_label(image_path, query_class=None,
                t1_onnx=DEFAULT_T1_ONNX, t2_onnx=DEFAULT_T2_ONNX, *,
                min_conf: float = CONF_THRESHOLD,
+    min_conf_b: float = CONF_THRESHOLD_B,
                fine_min_conf: float = FINE_MIN_CONF,
-               size: int = DEFAULT_IMAGE_SIZE) -> dict:
-    """T1+T2 共识自动标注（返回契约见模块 docstring；任何失败都不抛异常）。"""
+               size: int = DEFAULT_IMAGE_SIZE,
+               purity_fn=None,
+               purity_min: float = PURITY_MIN) -> dict:
+    """T1+T2 共识自动标注（Path A / Path B，返回契约见模块 docstring；任何失败不抛）。"""
     result = _base_result(image_path, query_class)
     q = resolve_query(query_class)
     result["query_coarse"] = q["coarse"]
     result["query_level"] = q["level"]
+    is_tax = is_taxonomy_class(query_class) if (query_class or "").strip() else False
+    result["query_taxonomy"] = is_tax
 
     path = Path(str(image_path))
     if not path.is_file():
@@ -314,9 +440,16 @@ def auto_label(image_path, query_class=None,
         return _reject(result, "t2_failed")
 
     conf1, conf2 = float(p1["coarse_conf"]), float(p2["coarse_conf"])
+    min_pair = min(conf1, conf2)
     result.update({"conf1": round(conf1, 6), "conf2": round(conf2, 6),
                    "consensus": round((conf1 + conf2) / 2.0, 6),
                    "t1": _brief(p1), "t2": _brief(p2)})
+    emb = p1.get("embedding")
+    if emb is None:
+        emb = p2.get("embedding")
+    emb_norm = l2_normalize(emb) if emb is not None else None
+    if emb_norm:
+        result["embedding"] = [round(float(v), 6) for v in emb_norm]
     agree = p1["coarse"] == p2["coarse"]
     common = p1["coarse"] if agree else None
 
@@ -324,40 +457,61 @@ def auto_label(image_path, query_class=None,
         # 无检索关键词时的通用标注：只凭两个模型的一致意见（仍必须过共识门）
         if not agree:
             return _reject(result, "models_disagree")
-        if min(conf1, conf2) < float(min_conf):
+        if min_pair < float(min_conf):
             return _reject(result, "low_conf", label=common)
-        result.update({"label": common, "label_level": "coarse", "accepted": True,
-                       "reason": "consensus", "source": "consensus:t1+t2:auto"})
-        return result
+        return _accept_a(result, common, source="consensus:t1+t2:auto")
 
+    if q.get("ambiguous"):
+        # query 本身指向跨大类的物体（如 骨头 -> 大骨头/小骨头）：不猜，直接拒绝
+        return _reject(result, "query_ambiguous", label=common)
+
+    # ---------------- Path A：共识与 taxonomy 映射一致
+    if q["coarse"] and agree and common == q["coarse"]:
+        if min_pair < float(min_conf):
+            return _reject(result, "low_conf", label=common)
+        if q["level"] == "fine":
+            f1, f2 = p1.get("fine"), p2.get("fine")
+            if not (f1 == f2 == q["fine"]):
+                return _reject(result, "fine_mismatch", label=f1 if f1 == f2 else None,
+                               level="fine" if f1 == f2 else None)
+            fine_conf = min(float(p1.get("fine_conf") or 0.0),
+                            float(p2.get("fine_conf") or 0.0))
+            if fine_conf < float(fine_min_conf):
+                return _reject(result, "low_fine_conf", label=q["fine"], level="fine")
+            return _accept_a(result, q["fine"], level="fine",
+                             source="consensus:t1+t2:fine")
+        return _accept_a(result, q["coarse"], level="coarse",
+                         source="consensus:t1+t2:coarse")
+
+    # ---------------- Path B：新类只要求模型彼此一致 + 嵌入簇纯度
+    if not is_tax:
+        if not agree:
+            return _reject(result, "models_disagree")
+        if min_pair < float(min_conf_b):
+            return _reject(result, "low_conf_b", label=common)
+        if not emb_norm:
+            return _reject(result, "embedding_unavailable", label=common)
+        purity, n_refs, perr = cluster_purity(purity_fn, query_class, emb_norm)
+        result["purity"] = None if purity is None else round(float(purity), 6)
+        result["n_refs"] = int(n_refs)
+        if perr:
+            result["error"] = perr
+            return _reject(result, "purity_unavailable", label=common)
+        if n_refs < int(BOOTSTRAP_REFS):
+            # 新类冷启动：前 BOOTSTRAP_REFS 条按模型共识入库，避免"纯度门把新类锁死"
+            return _accept_b(result, common, purity, n_refs, bootstrap=True)
+        if purity is None:
+            return _reject(result, "purity_unavailable", label=common)
+        if float(purity) < float(purity_min):
+            return _reject(result, "low_cluster_purity", label=common)
+        return _accept_b(result, common, purity, n_refs, bootstrap=False)
+
+    # ---------------- 其余全部拒绝（taxonomy 类别不适用 Path B）
     if not q["coarse"]:
-        return _reject(result, "query_ambiguous" if q.get("ambiguous") else "query_unmapped",
-                       label=common)
+        return _reject(result, "query_unmapped", label=common)
     if not agree:
         return _reject(result, "models_disagree")
-    if common != q["coarse"]:
-        return _reject(result, "query_mismatch", label=common)
-    if min(conf1, conf2) < float(min_conf):
-        return _reject(result, "low_conf", label=common)
-
-    if q["level"] == "fine":
-        f1, f2 = p1.get("fine"), p2.get("fine")
-        if not (f1 == f2 == q["fine"]):
-            return _reject(result, "fine_mismatch", label=f1 if f1 == f2 else None,
-                           level="fine" if f1 == f2 else None)
-        fine_conf = min(float(p1.get("fine_conf") or 0.0),
-                        float(p2.get("fine_conf") or 0.0))
-        if fine_conf < float(fine_min_conf):
-            return _reject(result, "low_fine_conf", label=q["fine"], level="fine")
-        result.update({"label": q["fine"], "label_level": "fine", "accepted": True,
-                       "reason": "consensus",
-                       "source": "consensus:t1+t2:fine"})
-        return result
-
-    result.update({"label": q["coarse"], "label_level": "coarse", "accepted": True,
-                   "reason": "consensus",
-                   "source": "consensus:t1+t2:coarse"})
-    return result
+    return _reject(result, "query_mismatch", label=common)
 
 
 def _brief(pred: dict) -> dict:

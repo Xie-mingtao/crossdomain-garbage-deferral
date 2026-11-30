@@ -693,6 +693,13 @@ class Classifier4Service:
                     self.session,
                     lambda im, s=None: self._preprocess(im, s or self.cfg["image_size"]),
                     img, views=self.tta_views, image_size=self.cfg["image_size"])
+                # tta_probs 的内部契约保留 ndarray 便于计算；进入响应体前必须转成
+                # JSON 原生类型，否则 Flask 在低置信样本触发 TTA 时会 500。
+                tta_payload = dict(tta_payload)
+                tta_payload["probs"] = [
+                    round(float(v), 6)
+                    for v in np.asarray(tta_payload.get("probs"), dtype=np.float64).reshape(-1)
+                ]
                 if not tta_payload.get("agreement"):
                     novelty_fail = True
             except Exception as exc:                                # noqa: BLE001
@@ -1003,6 +1010,7 @@ class Classifier4Service:
                 if _Path(str(_j.get("onnx") or "")).name == _p.name:
                     _lat = _j.get("latency_ms") or {}
                     _perf.update({"p50_ms": _lat.get("p50"), "p95_ms": _lat.get("p95"),
+                                  "throughput_img_s": _j.get("throughput_qps"),
                                   "bench_source": _jf.name})
                     break
             card["performance"] = _perf

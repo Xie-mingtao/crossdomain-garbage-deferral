@@ -768,7 +768,7 @@ html.no-motion *{animation:none !important;transition:none !important}
           <span class="m-s" id="mCalibSub">温度标定 / 阈值标定</span>
         </div>
         <div class="m-item">
-          <span class="m-k">级联阈值 τ / 升级率</span><span class="m-v" id="mTau">—</span>
+          <span class="m-k">级联阈值 τ / 复核率</span><span class="m-v" id="mTau">—</span>
           <span class="m-s" id="mEsc">—</span>
         </div>
         <div class="m-item m-item--wide">
@@ -1533,7 +1533,7 @@ function drawBoxes(dets, nItems) {
 /* ==========================================================================
    7. 渲染：③ 模型与性能
    数据来源：/classify（model + timing + cascade）、/classifier_card（模型卡 +
-   可选 performance）、/review/stats（级联升级率、可选 P95）；未上报显示 —
+   可选 performance）、/review/stats（级联复核率、可选 P95）；未上报显示 —
    ========================================================================== */
 function renderModel(res) {
   const card = S.card || {};
@@ -1584,8 +1584,8 @@ function renderModel(res) {
   $("mTiming").textContent = tm && (numOrNull(tm.pre) !== null || numOrNull(tm.fwd) !== null || numOrNull(tm.total) !== null)
     ? (ms(tm.pre) + " / " + ms(tm.fwd) + " / " + ms(tm.total))
     : "— / — / —";
-  $("mEsc").textContent = escRate === null ? "升级率 —"
-    : ("升级率 " + pct(escRate) + (numOrNull(st.cascadeRate) !== null ? " · /review/stats" : (S.cascade.n >= 1 ? " · 本会话 n=" + S.cascade.n : "")));
+  $("mEsc").textContent = escRate === null ? "复核率 —"
+    : ("复核率 " + pct(escRate) + (numOrNull(st.cascadeRate) !== null ? " · /review/stats" : (S.cascade.n >= 1 ? " · 本会话 n=" + S.cascade.n : "")));
 
   const c = res && res.cascade;
   if (!c) {

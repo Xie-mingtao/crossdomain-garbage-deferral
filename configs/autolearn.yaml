@@ -10,16 +10,22 @@ schedule:
 
 channels:
   local: true
-  huggingface: true
+  huggingface: true            # 仅数据集元数据（不下载）
+  huggingface_download: true   # 数据集下载通道：tree 清单 -> resolve/main 图片
+  modelscope: true             # 元数据优先；仅公开文件清单可解析时下载
+  zenodo: true                 # 仅记录里直接暴露的 jpg/jpeg/png
+  github: true                 # 已知数据集仓库 git tree -> raw 图片 URL
   openverse: true
   wikimedia: true
 
 thresholds:
-  conf: 0.80                 # min(conf1, conf2) 共识门（docs/52 §3）
+  conf: 0.80                 # Path A（taxonomy 类）共识门
+  conf_b: 0.60               # Path B（新类）共识门：2026-11-27 由 0.80 放宽到 0.60
   fine_conf: 0.50            # 细类标签的额外置信门（细类标签是比大类更强的断言）
+  purity_min: 0.30           # Path B 嵌入簇纯度下限（与历史已接受图最大余弦相似度）
   slow_factor: 3.0           # 慢样本触发：elapsed_ms > slow_factor * 滚动 p50（只收集，不做标签）
-  max_per_class: 20          # 每类每轮下载上限
-  daily_download_cap: 300    # 全库每日下载上限（论文附录可核对数据量）
+  max_per_class: 120         # 每类每轮下载上限（2026-11-26 由 60 提升到 120）
+  daily_download_cap: 600    # 全库每日下载上限（2026-11-26 由 300 提升到 600）
 
 network:
   timeout_s: 20
@@ -38,9 +44,12 @@ image:
 
 splits_csv: data4/splits/samples4v3.csv
 
-# 新类检索关键词（中文 + 英文；local 通道按目录名匹配，API 通道按关键词搜索）
+# 新类检索关键词（中文 + 英文同义词；local 按目录名匹配，API 通道按关键词搜索）
+# 英文同义词是该类能否在 HF/Zenodo/Openverse 等英文语料里被检索到的关键。
 classes:
-  灯管: [灯管, 废荧光灯管, fluorescent tube, fluorescent lamp, light bulb]
-  陶瓷: [陶瓷, 陶瓷碎片, ceramic shard, porcelain]
-  大骨头: [大骨头, large bone, animal bone]
-  尿不湿: [尿不湿, diaper, disposable diaper]
+  灯管: [灯管, 废荧光灯管, 荧光灯管, fluorescent tube, fluorescent lamp, tube light,
+         mercury lamp, light bulb, lamp]
+  陶瓷: [陶瓷, 陶瓷碎片, ceramic, ceramic shard, ceramic plate, porcelain,
+         porcelain shard, pottery]
+  大骨头: [大骨头, large bone, animal bone, bone]
+  尿不湿: [尿不湿, diaper, disposable diaper, nappy]

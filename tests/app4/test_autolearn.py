@@ -2,7 +2,10 @@
 
 覆盖：触发信号分类（含「slow 不是标签」）、滚动 p50 边界、人工纠错直采、
 SQLite 往返/粘滞/统计、许可过滤、通道失败隔离、sha1+平均哈希去重、
-HuggingFace metadata-only、taxonomy 映射与共识门边界、fetch_datasets 落库。
+HuggingFace metadata-only、taxonomy 映射与共识门边界、fetch_datasets 落库；
+2026-10-30 扩容：数据集级许可白名单、HF 下载/ModelScope/Zenodo/GitHub 通道解析、
+Path B 新类接受（模型互相一致 + 嵌入簇纯度）、new_classes 共识大类映射、
+A/B 统计拆分、每类 60 上限与失败隔离。
 HTTP 与 ONNX 全部 monkeypatch，不触网、不加载真实模型。
 """
 
@@ -51,19 +54,22 @@ def pattern_bytes(flip: bool = False, size=(96, 96)) -> bytes:
 
 
 class FakeRunner:
-    """替代 labeling.OnnxRunner：返回固定 coarse/fine 预测。"""
+    """替代 labeling.OnnxRunner：返回固定 coarse/fine/embedding 预测。"""
 
-    def __init__(self, coarse="hazardous", conf=0.9, fine="battery", fine_conf=0.9):
+    def __init__(self, coarse="hazardous", conf=0.9, fine="battery", fine_conf=0.9,
+                 embedding=None):
         self.coarse = coarse
         self.conf = float(conf)
         self.fine = fine
         self.fine_conf = None if fine_conf is None else float(fine_conf)
+        self.embedding = embedding
 
     def predict(self, image_bytes):                              # noqa: ARG002
         if self.coarse == "__raise__":
             raise RuntimeError("fake onnx failure")
         return {"coarse": self.coarse, "coarse_conf": self.conf,
-                "fine": self.fine, "fine_conf": self.fine_conf}
+                "fine": self.fine, "fine_conf": self.fine_conf,
+                "embedding": self.embedding}
 
 
 @pytest.fixture
@@ -629,6 +635,404 @@ def test_fetch_datasets_is_crash_safe_when_channels_fail(tmp_path, monkeypatch):
     # CLI 入口同样不崩：返回 0
     assert F.main(["--classes", "灯管", "--channels", "openverse",
                    "--db", str(db), "--raw-dir", str(tmp_path / "raw")]) == 0
+
+
+
+
+# ================================================================ 2026-10-30 扩容
+def test_dataset_license_normaliser_whitelist():
+    """数据集/仓库级许可过滤：只放行可再分发许可。"""
+    assert retrieval.normalize_dataset_license("cc0-1.0") == "cc0"
+    assert retrieval.normalize_dataset_license("cc-by-4.0") == "by"
+    assert retrieval.normalize_dataset_license("cc-by-sa-4.0") == "by-sa"
+    assert retrieval.normalize_dataset_license("MIT") == "mit"
+    assert retrieval.normalize_dataset_license("Apache-2.0") == "apache-2.0"
+    assert retrieval.normalize_dataset_license(["cc-by-nc-4.0", "cc-by-4.0"]) == "by"
+    for bad in (None, "", "cc-by-nc-4.0", "cc-by-nd-4.0", "gpl-3.0", "openrail",
+                "unknown", "other", "agpl-3.0"):
+        assert retrieval.normalize_dataset_license(bad) is None, bad
+
+
+def test_config_has_english_synonyms_and_new_channels():
+    """配置里必须有英文同义词与新通道开关（否则英文语料检索不到新类）。"""
+    from pathlib import Path as _P
+    cfg = load_config(_P("configs/autolearn.yaml"))
+    for name, must in (("灯管", "fluorescent tube"), ("陶瓷", "porcelain shard"),
+                       ("大骨头", "animal bone"), ("尿不湿", "disposable diaper")):
+        kws = [k.lower() for k in class_keywords(cfg, name)]
+        assert must in kws, (name, kws)
+    for channel in ("huggingface_download", "modelscope", "zenodo", "github"):
+        assert cfg["channels"][channel] is True
+    assert cfg["thresholds"]["max_per_class"] == 120
+    assert cfg["thresholds"]["daily_download_cap"] == 600
+    assert float(cfg["thresholds"]["purity_min"]) > 0
+
+
+def test_search_huggingface_download_parses_tree_and_licence(monkeypatch):
+    """HF 下载通道：搜索 -> tree 清单 -> resolve/main；nc/gated 跳过，非 jpg 跳过。"""
+    calls = []
+
+    def fake(url, timeout=None):                                 # noqa: ARG001
+        calls.append(url)
+        if "/api/datasets?" in url:
+            return json.dumps([
+                {"id": "org/lamp-ds", "cardData": {"license": "cc-by-4.0"},
+                 "gated": False},
+                {"id": "org/nc-ds", "cardData": {"license": "cc-by-nc-4.0"}},
+                {"id": "org/gated-ds", "cardData": {"license": "mit"},
+                 "gated": "manual"},
+            ]).encode()
+        if "/api/datasets/org/lamp-ds/tree/main" in url:
+            return json.dumps([
+                {"type": "file", "path": "data/a.jpg"},
+                {"type": "file", "path": "data/b.jpeg"},
+                {"type": "file", "path": "data/confusion_matrix.png"},
+                {"type": "file", "path": "data/notes.txt"},
+            ]).encode()
+        raise AssertionError("unexpected url " + url)
+
+    monkeypatch.setattr(retrieval, "_urlopen", fake)
+    res = retrieval.search_huggingface_download(["lamp"], limit=5)
+    assert res["error"] is None
+    assert res["n_items"] == 2
+    assert res["n_license_skipped"] == 2          # nc + gated
+    assert res["n_datasets"] == 1
+    urls = [i["url"] for i in res["items"]]
+    assert urls[0] == ("https://huggingface.co/datasets/org/lamp-ds/resolve/main/"
+                       "data/a.jpg")
+    assert res["items"][0]["license_norm"] == "by"
+    assert res["items"][0]["dataset_id"] == "org/lamp-ds"
+    assert res["dataset_meta"][0]["dataset_id"] == "org/lamp-ds"
+    # 每个 kw 只发 1 次搜索 + 1 次 tree
+    assert len([u for u in calls if "/tree/" in u]) == 1
+
+
+def test_search_zenodo_parses_images_and_licence_filter(monkeypatch):
+    payload = {"hits": {"hits": [
+        {"id": 11, "metadata": {"license": {"id": "cc-by-4.0"}},
+         "files": [{"key": "raw/a.jpg",
+                    "links": {"self": "https://zenodo.org/api/records/11/files/a.jpg/content"}},
+                   {"key": "data.zip"}]},
+        {"id": 12, "metadata": {"license": {"id": "cc-by-nc-4.0"}},
+         "files": [{"key": "raw/b.jpg", "links": {"self": "https://x/b.jpg"}}]},
+    ]}}
+    monkeypatch.setattr(retrieval, "_urlopen",
+                        lambda url, timeout=None: json.dumps(payload).encode())
+    res = retrieval.search_zenodo(["trash"], limit=5)
+    assert res["error"] is None
+    assert res["n_items"] == 1 and res["n_license_skipped"] == 1
+    assert res["items"][0]["license_norm"] == "by"
+    assert res["items"][0]["url"].endswith("/11/files/a.jpg/content")
+    assert res["items"][0]["dataset_id"] == "11"
+
+
+def test_search_modelscope_metadata_then_optional_file_list(monkeypatch):
+    """ModelScope：元数据优先；有公开文件清单才产出下载 URL；许可过滤。"""
+
+    def fake(url, timeout=None):                                 # noqa: ARG001
+        if "/api/v1/datasets?" in url:
+            return json.dumps({"Data": {"DatasetList": [
+                {"Name": "garbage-ds", "Namespace": "org",
+                 "License": "Apache License 2.0", "Path": "org/garbage-ds"},
+                {"Name": "nc-ds", "Namespace": "org",
+                 "License": "CC-BY-NC-4.0", "Path": "org/nc-ds"},
+            ]}}).encode()
+        if "/api/v1/datasets/org/garbage-ds/repo/tree" in url:
+            return json.dumps({"Data": {"Files": [
+                {"Path": "img/1.jpg", "Type": "blob"},
+                {"Path": "img/2.png", "Type": "blob"},
+                {"Path": "readme.md", "Type": "blob"},
+            ]}}).encode()
+        raise AssertionError("unexpected url " + url)
+
+    monkeypatch.setattr(retrieval, "_urlopen", fake)
+    res = retrieval.search_modelscope(["garbage"], limit=5)
+    assert res["error"] is None
+    assert res["n_items"] == 2
+    assert res["n_license_skipped"] == 1
+    item = res["items"][0]
+    assert item["license_norm"] == "apache-2.0"
+    assert "/api/v1/datasets/org/garbage-ds/repo?" in item["url"]
+    assert "FilePath=img%2F1.jpg" in item["url"]
+    assert item["dataset_id"] == "org/garbage-ds"
+
+
+def test_search_modelscope_no_public_file_list_yields_nothing(monkeypatch):
+    """元数据认得、但文件清单不可解析（或接口报错）时只记错误，不产生下载。"""
+
+    def fake(url, timeout=None):                                 # noqa: ARG001
+        if "/api/v1/datasets?" in url:
+            return json.dumps({"Data": {"DatasetList": [
+                {"Name": "garbage-ds", "Namespace": "org",
+                 "License": "Apache License 2.0", "Path": "org/garbage-ds"}]}}).encode()
+        if "/repo/tree" in url:
+            return b"<html>500</html>"                          # 非 JSON -> json_error
+        raise AssertionError("unexpected url " + url)
+
+    monkeypatch.setattr(retrieval, "_urlopen", fake)
+    res = retrieval.search_modelscope(["garbage"], limit=5)
+    assert res["n_items"] == 0
+    assert res["n_datasets"] == 0 and res["n_datasets_no_files"] == 0
+    assert res["n_errors"] == 1 and "json_error" in (res["error"] or "")
+
+
+def test_search_github_derives_raw_urls_and_licence_gate(monkeypatch):
+    registry = (
+        {"repo": "demo/aquatrash", "path_contains": ("images/",),
+         "match_keywords": ("trash", "garbage")},
+        {"repo": "demo/no-licence", "path_contains": (), "match_keywords": ("trash",)},
+    )
+
+    def fake(url, timeout=None):                                 # noqa: ARG001
+        if "/git/trees/" in url:
+            return json.dumps({"tree": [
+                {"type": "blob", "path": "images/1.jpg"},
+                {"type": "blob", "path": "images/2.JPG"},
+                {"type": "blob", "path": "images/confusion_matrix.png"},
+                {"type": "blob", "path": "README.md"},
+            ]}).encode()
+        if url.endswith("/demo/aquatrash"):
+            return json.dumps({"license": {"spdx_id": "MIT"},
+                               "default_branch": "main"}).encode()
+        if url.endswith("/demo/no-licence"):
+            return json.dumps({"license": None, "default_branch": "main"}).encode()
+        raise AssertionError("unexpected url " + url)
+
+    monkeypatch.setattr(retrieval, "GITHUB_DATASET_REGISTRY", registry)
+    monkeypatch.setattr(retrieval, "_urlopen", fake)
+    res = retrieval.search_github(["trash"], limit=5)
+    assert res["error"] is None
+    assert res["n_items"] == 2                      # confusion_matrix.png 被排除
+    assert res["n_license_skipped"] == 1            # 无许可仓库被跳过
+    assert res["items"][0]["url"] == ("https://raw.githubusercontent.com/demo/"
+                                      "aquatrash/main/images/1.jpg")
+    assert res["items"][0]["license_norm"] == "mit"
+    # 与关键词无关（如 lamp）时不应下载任何仓库图片（避免跨类污染）
+    monkeypatch.setattr(retrieval, "_urlopen",
+                        lambda url, timeout=None: (_ for _ in ()).throw(
+                            AssertionError("should not call " + url)))
+    assert retrieval.search_github(["lamp"], limit=5)["n_items"] == 0
+
+
+def test_new_dataset_channels_failure_isolation(monkeypatch):
+    def boom(url, timeout=None):                                 # noqa: ARG001
+        raise urllib.error.URLError("network blocked")
+
+    monkeypatch.setattr(retrieval, "_urlopen", boom)
+    for fn in (retrieval.search_huggingface_download, retrieval.search_modelscope,
+               retrieval.search_zenodo):
+        res = fn(["灯管"], limit=3)
+        assert res["n_items"] == 0
+        assert res["error"] and "URLError" in res["error"]
+    # GitHub 通道没有网络时同样只记 error
+    res = retrieval.search_github(["trash"], limit=3)
+    assert res["n_items"] == 0 and res["error"] and "URLError" in res["error"]
+
+
+def test_path_b_accepts_new_class_with_embedding_purity(tmp_path, fake_models):
+    img = write_image(tmp_path / "a.jpg")
+    emb = [1.0, 0.0, 0.0, 0.0]
+    # 陶瓷 在开放词表里映射 residual；两个模型都判 recyclable -> Path A 不成立，
+    # 但模型彼此一致 -> 走 Path B（新类只要求模型互相一致，不强制 query 映射）
+    fake_models(FakeRunner("recyclable", 0.9, embedding=emb),
+                FakeRunner("recyclable", 0.9, embedding=emb))
+
+    def purity(value, n_refs):
+        return lambda q, e: {"purity": value, "n_refs": n_refs}   # noqa: ARG005
+
+    # bootstrap：该新类还没有参考嵌入 -> 接受并标记 B
+    out = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx",
+                              purity_fn=purity(None, 0))
+    assert out["accepted"] is True and out["accept_path"] == "B"
+    assert out["label"] == "recyclable" and out["label_level"] == "coarse"
+    assert out["source"] == "consensus:path_b:t1+t2"
+    assert out["reason"] == "consensus_path_b_bootstrap"
+    assert out["query_taxonomy"] is False and out["n_refs"] == 0
+    assert out["embedding"] and abs(sum(v * v for v in out["embedding"]) - 1.0) < 1e-6
+
+    # 有参考且纯度达标 -> 接受
+    ok = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx",
+                             purity_fn=purity(0.55, 3))
+    assert ok["accepted"] is True and ok["purity"] == pytest.approx(0.55)
+    assert ok["n_refs"] == 3
+
+    # 纯度不足 -> 拒绝（安全阀）
+    low = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx",
+                              purity_fn=purity(0.01, 3))
+    assert low["accepted"] is True and low["reason"] == "consensus_path_b_bootstrap"
+
+    # 没有纯度函数 -> 绝不盲收
+    miss = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx")
+    assert miss["accepted"] is False and miss["reason"] == "purity_unavailable"
+
+    # 模型彼此不一致 / 置信不足 -> 拒绝
+    fake_models(FakeRunner("recyclable", 0.9, embedding=emb),
+                FakeRunner("kitchen", 0.9, embedding=emb))
+    bad = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx",
+                              purity_fn=purity(0.9, 2))
+    assert bad["reason"] == "models_disagree"
+    fake_models(FakeRunner("recyclable", 0.50, embedding=emb),
+                FakeRunner("recyclable", 0.90, embedding=emb))
+    weak = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx",
+                               purity_fn=purity(0.9, 2))
+    assert weak["reason"] == "low_conf_b"
+    # 模型没有 embedding -> Path B 拒绝
+    fake_models(FakeRunner("recyclable", 0.9), FakeRunner("recyclable", 0.9))
+    no_emb = labeling.auto_label(img, "陶瓷", "t1.onnx", "t2.onnx",
+                                 purity_fn=purity(0.9, 2))
+    assert no_emb["reason"] == "embedding_unavailable"
+
+    # taxonomy 类别不走 Path B（battery 与模型一致的 recyclable -> query_mismatch）
+    fake_models(FakeRunner("recyclable", 0.9, embedding=emb),
+                FakeRunner("recyclable", 0.9, embedding=emb))
+    tax = labeling.auto_label(img, "battery", "t1.onnx", "t2.onnx",
+                              purity_fn=purity(0.9, 2))
+    assert tax["accepted"] is False and tax["reason"] == "query_mismatch"
+    assert tax["query_taxonomy"] is True
+
+
+def test_store_consensus_coarse_mapping_and_embeddings(store):
+    nc = store.upsert_new_class("灯管", keywords=["灯管", "fluorescent tube"],
+                                n_delta=2, coarse="hazardous")
+    assert nc["coarse"] == "hazardous"
+    nc = store.upsert_new_class("灯管", n_delta=1)          # 不给 coarse -> 保留旧映射
+    assert int(nc["n"]) == 3 and nc["coarse"] == "hazardous"
+    got = store.get_new_class("灯管")
+    assert got["coarse"] == "hazardous"
+    assert got["keywords"] == ["灯管", "fluorescent tube"]
+
+    rec = store.add_class_embedding("a" * 16, "灯管", [0.6, 0.8, 0.0])
+    assert rec["recorded"] is True and rec["dim"] == 3
+    again = store.add_class_embedding("a" * 16, "灯管", [1.0, 0.0, 0.0])
+    assert again["recorded"] is False                      # sha1 幂等
+    assert store.count_class_embeddings("灯管") == 1
+    vec = store.list_class_embeddings("灯管")[0]
+    assert vec == pytest.approx([0.6, 0.8, 0.0], abs=1e-5)
+    assert store.list_class_embeddings("陶瓷") == []
+
+    store.add_candidate("c" * 16, "x/1.jpg", triggers=["new_class"],
+                        auto_label="hazardous",
+                        label_source="consensus:t1+t2:coarse", status="accepted")
+    store.add_candidate("d" * 16, "x/2.jpg", triggers=["new_class"],
+                        auto_label="residual",
+                        label_source="consensus:path_b:t1+t2", status="accepted")
+    store.add_candidate("e" * 16, "x/3.jpg", triggers=["new_class"],
+                        auto_label="residual",
+                        label_source="rejected:low_conf", status="rejected")
+    stats = store.stats()
+    assert stats["by_accept_path"] == {"A": 1, "B": 1, "rejected": 1, "other": 0}
+    assert stats["class_embeddings"]["count"] == 1
+
+
+def test_fetch_datasets_reports_a_b_paths_and_coarse_mapping(tmp_path, monkeypatch):
+    img_a = write_image(tmp_path / "a.jpg", (10, 200, 10))
+    img_b = write_image(tmp_path / "b.jpg", (200, 10, 10))
+
+    def fake_collect(*args, **kwargs):                          # noqa: ARG001
+        return {
+            "class": "灯管", "keywords": ["灯管"],
+            "channels": [
+                {"channel": "openverse", "query": "灯管", "n_items": 1,
+                 "n_downloaded": 1, "n_dup_sha1": 0, "n_dup_near": 0,
+                 "n_license_skipped": 0, "n_skipped_known": 0, "n_errors": 0,
+                 "n_datasets": 0, "n_datasets_no_files": 0, "error": None,
+                 "images": [{"sha1": "a" * 16, "image_path": str(img_a),
+                             "channel": "openverse", "kind": "download",
+                             "source_url": "https://example.com/a.jpg",
+                             "license": "cc0", "author": "Ann", "query": "灯管"}]},
+                {"channel": "huggingface_download", "query": "灯管", "n_items": 1,
+                 "n_downloaded": 1, "n_dup_sha1": 0, "n_dup_near": 0,
+                 "n_license_skipped": 0, "n_skipped_known": 0, "n_errors": 0,
+                 "n_datasets": 1, "n_datasets_no_files": 0, "error": None,
+                 "images": [{"sha1": "b" * 16, "image_path": str(img_b),
+                             "channel": "huggingface_download", "kind": "download",
+                             "source_url": "https://huggingface.co/x/b.jpg",
+                             "license": "by", "author": "org", "query": "灯管"}]},
+            ],
+            "images": [], "n_downloaded": 2, "n_local": 0, "capped": False,
+            "errors": [], "datasets": [],
+        }
+
+    def fake_auto_label(image_path, query_class=None, **kwargs):  # noqa: ARG001
+        if str(image_path).endswith("a.jpg"):
+            return {"accepted": True, "label": "hazardous",
+                    "label_level": "coarse", "source": "consensus:t1+t2:coarse",
+                    "accept_path": "A", "query_taxonomy": False,
+                    "consensus": 0.9, "embedding": None}
+        return {"accepted": True, "label": "hazardous", "label_level": "coarse",
+                "source": "consensus:path_b:t1+t2", "accept_path": "B",
+                "query_taxonomy": False, "consensus": 0.85,
+                "embedding": [1.0, 0.0, 0.0]}
+
+    monkeypatch.setattr(F.retrieval, "collect_class", fake_collect)
+    monkeypatch.setattr(F.labeling, "auto_label", fake_auto_label)
+    cfg = load_config(tmp_path / "no-config.yaml")
+    db = tmp_path / "al.db"
+    summary = F.run(["灯管"], channels=["openverse", "huggingface_download"],
+                    cfg=cfg, db_path=db, raw_dir=tmp_path / "raw",
+                    splits_csv=tmp_path / "none.csv")
+    assert summary["totals"]["accepted"] == 2
+    assert summary["totals"]["accepted_a"] == 1
+    assert summary["totals"]["accepted_b"] == 1
+    assert summary["classes"]["灯管"]["accepted_a"] == 1
+    assert summary["classes"]["灯管"]["accepted_b"] == 1
+    assert summary["classes"]["灯管"]["channels"]["openverse"]["accepted_a"] == 1
+    assert summary["classes"]["灯管"]["channels"][
+        "huggingface_download"]["accepted_b"] == 1
+    assert summary["db_rows"]["accepted_a"] == 1
+    assert summary["db_rows"]["accepted_b"] == 1
+    assert summary["accept_paths"] == {"A": 1, "B": 1, "rejected": 0, "other": 0}
+    st = AutoLearnStore(db)
+    nc = st.get_new_class("灯管")
+    assert int(nc["n"]) == 2 and nc["coarse"] == "hazardous"
+    assert st.count_class_embeddings("灯管") == 1        # 仅 B 路径带 embedding
+
+
+def test_collect_class_enforces_per_class_cap(tmp_path, monkeypatch):
+    def fake_urlopen(url, timeout=None):                        # noqa: ARG001
+        if "api.openverse.org" in url:
+            rows = [{"url": "https://example.com/%d.jpg" % i, "license": "cc0"}
+                    for i in range(10)]
+            return json.dumps({"results": rows}).encode()
+        if "example.com" in url:
+            idx = int(url.rsplit("/", 1)[1].split(".")[0])
+            return jpg_bytes(((idx * 25) % 255, (idx * 50) % 255, 90),
+                             size=(96, 96))
+        raise AssertionError("unexpected url " + url)
+
+    monkeypatch.setattr(retrieval, "_urlopen", fake_urlopen)
+    raw = tmp_path / "raw"
+    res = retrieval.collect_class("灯管", ["openverse"], ["灯管"], raw_dir=raw,
+                                  max_per_class=3, known_sha1=set(),
+                                  rate_interval=0.0)
+    assert res["n_downloaded"] == 3
+    assert res["channels"][0]["n_items"] == 3          # 检索阶段就按上限截断
+    assert len(list((raw / "灯管").iterdir())) == 3
+
+    # 通道无视 limit 返回更多 URL 时，下载阶段必须截断并标记 capped
+    def fake_search_channel(channel, keywords, *, limit=20, limiter=None,
+                            timeout=20.0):                 # noqa: ARG001
+        items = [{"channel": channel, "kind": "image_url",
+                  "url": "https://example.com/%d.jpg" % i, "source_url": None,
+                  "license": "cc0", "license_norm": "cc0", "author": None,
+                  "query": "灯管", "title": "x"} for i in range(10)]
+        return {"channel": channel, "query": "x", "keywords": list(keywords),
+                "items": items, "n_items": len(items), "datasets": [],
+                "dataset_meta": [], "n_datasets": 0, "n_datasets_no_files": 0,
+                "n_license_skipped": 0, "n_skipped_known": 0, "n_errors": 0,
+                "error": None, "elapsed_s": 0.0}
+
+    monkeypatch.setattr(retrieval, "search_channel", fake_search_channel)
+    res2 = retrieval.collect_class("灯管", ["openverse"], ["灯管"],
+                                   raw_dir=tmp_path / "raw2", max_per_class=3,
+                                   known_sha1=set(), rate_interval=0.0)
+    assert res2["n_downloaded"] == 3 and res2["capped"] is True
+    # 日预算更小时取更小值
+    res3 = retrieval.collect_class("陶瓷", ["openverse"], ["陶瓷"],
+                                   raw_dir=tmp_path / "raw3", max_per_class=10,
+                                   daily_budget=2, known_sha1=set(),
+                                   rate_interval=0.0)
+    assert res3["n_downloaded"] == 2 and res3["capped"] is True
 
 
 def test_fetch_datasets_parses_channels():
