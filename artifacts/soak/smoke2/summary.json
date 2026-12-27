@@ -1,0 +1,23 @@
+{
+  "total_hours_planned": 0.017,
+  "samples": 7,
+  "alive_samples": 7,
+  "requests": 60,
+  "errors": 0,
+  "restarts": 0,
+  "rss_mb_min": 231.32,
+  "rss_mb_max": 364.34,
+  "rss_mb_first_quarter_mean": 231.32,
+  "rss_mb_last_quarter_mean": 360.56,
+  "rss_mb_drift": 129.24,
+  "rss_mb_per_hour": 5167.3318,
+  "threads_min": 105,
+  "threads_max": 131,
+  "handles_min": 406,
+  "handles_max": 563,
+  "p95_ms_first_quarter_mean": 353.26,
+  "p95_ms_last_quarter_mean": 96.58,
+  "completed_at": "2026-12-14T16:01:23+08:00",
+  "error_rate_pct": 0.0,
+  "completed_normally": true
+}

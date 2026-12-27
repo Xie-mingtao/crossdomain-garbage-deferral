@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>系统可用性问卷（SUS）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F7F5;color:#101614;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65}
+header{max-width:760px;margin:0 auto;padding:24px 18px 6px}
+h1{font-size:20px;margin:0 0 6px}
+.sub{color:#6B7671;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:10px 18px 40px}
+.card{background:#fff;border:1px solid #E4E8E5;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 1px 2px rgba(16,22,20,.04)}
+.task{background:#ECFDF5;border:1px solid #B7E6D7;border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 14px}
+.q{padding:12px 0;border-bottom:1px solid #EEF1EF}
+.q:last-child{border-bottom:0}
+.q p{margin:0 0 8px;font-size:14px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts label{display:flex;align-items:center;gap:5px;font-size:12px;color:#3F4A45;border:1px solid #DDE3DF;border-radius:999px;padding:5px 9px;cursor:pointer}
+.opts input{accent-color:#0E7C66}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.row label{font-size:13px;color:#3F4A45}
+select,textarea{font:inherit;border:1px solid #DDE3DF;border-radius:10px;padding:8px 10px;background:#fff}
+textarea{width:100%;min-height:64px;resize:vertical}
+button{margin-top:14px;background:#0E7C66;color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.ok{background:#ECFDF5;border:1px solid #B7E6D7;color:#0B6152;border-radius:12px;padding:12px 14px;margin-top:14px}
+.err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:12px;padding:12px 14px;margin-top:14px}
+footer{max-width:760px;margin:0 auto;padding:0 18px 30px;color:#6B7671;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>系统可用性问卷（SUS）</h1>
+  <p class="sub">社区投放引导 + 分拣线看板 · 约 3 分钟 · 匿名</p>
+</header>
+<main>
+  <div class="card">
+    <p class="task"><b>请先完成两个任务，再填写：</b><br>1）打开 <b>社区版</b>，上传一张垃圾照片，查看分类与投放建议；<br>2）打开 <b>分拣线看板</b>，查看一次识别结果、分拣指令与审核台/统计区。</p>
+    <div class="row">
+      <label>身份：<select id="role"><option>社区居民</option><option>分拣线操作员</option><option>审核员</option><option>管理员</option><option>其他</option></select></label>
+      <label>年龄段：<select id="age"><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55 及以上</option></select></label>
+    </div>
+  </div>
+  <form class="card" id="form">
+    <div id="qs"></div>
+    <label style="font-size:13px;color:#3F4A45">补充意见（可选）</label>
+    <textarea id="comment" placeholder="哪里最有用？哪里最容易困惑？"></textarea>
+    <button type="submit" id="submit">提交问卷</button>
+    <div class="ok" id="ok" hidden>已提交，感谢参与！可以关闭本页。</div>
+    <div class="err" id="err" hidden></div>
+  </form>
+</main>
+<footer>本问卷用于本科毕业设计可用性评测，不收集姓名、手机号等个人信息。</footer>
+<script>
+(function(){
+  var QS = [
+    "我愿意经常使用这个系统。",
+    "我觉得系统过于复杂。",
+    "我认为系统容易使用。",
+    "我认为需要技术人员帮助才能使用这个系统。",
+    "我觉得系统的各项功能整合得很好。",
+    "我觉得系统存在太多不一致。",
+    "我认为大多数人能很快学会使用这个系统。",
+    "我觉得这个系统使用起来很麻烦。",
+    "使用这个系统时我感到很有信心。",
+    "我需要先学习很多东西才能使用这个系统。"
+  ];
+  var OPTS = [["1","非常不同意"],["2","不同意"],["3","一般"],["4","同意"],["5","非常同意"]];
+  var box = document.getElementById("qs");
+  QS.forEach(function(text, i){
+    var d = document.createElement("div"); d.className = "q";
+    var p = document.createElement("p"); p.textContent = (i+1) + ". " + text; d.appendChild(p);
+    var opts = document.createElement("div"); opts.className = "opts";
+    OPTS.forEach(function(o){
+      var lab = document.createElement("label");
+      var inp = document.createElement("input"); inp.type="radio"; inp.name="q"+(i+1); inp.value=o[0];
+      lab.appendChild(inp); lab.appendChild(document.createTextNode(o[1])); opts.appendChild(lab);
+    });
+    d.appendChild(opts); box.appendChild(d);
+  });
+  var form = document.getElementById("form");
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var answers = [];
+    for (var i=1;i<=10;i++){
+      var el = form.querySelector('input[name="q'+i+'"]:checked');
+      if (!el) { showErr("请回答第 " + i + " 题。"); return; }
+      answers.push(parseInt(el.value,10));
+    }
+    var body = {role:document.getElementById("role").value, age:document.getElementById("age").value,
+                answers:answers, comment:document.getElementById("comment").value.trim()};
+    document.getElementById("submit").disabled = true;
+    try {
+      var r = await fetch("/sus/submit", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+      var d = await r.json();
+      if (!r.ok) throw new Error((d && d.message) || "提交失败");
+      form.querySelectorAll("input,select,textarea,button").forEach(function(x){x.disabled=true;});
+      document.getElementById("ok").hidden = false;
+    } catch (err) {
+      document.getElementById("submit").disabled = false;
+      showErr(String(err.message || err));
+    }
+  });
+  function showErr(msg){ var e=document.getElementById("err"); e.textContent=msg; e.hidden=false; }
+})();
+</script>
+</body>
+</html>

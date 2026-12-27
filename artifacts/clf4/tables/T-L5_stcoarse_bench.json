@@ -1,0 +1,22 @@
+{
+  "onnx": "D:\\wood\\artifacts\\clf4\\models\\mobilenet_v3_large-s0-stcoarse-fp16.onnx",
+  "size_mb": 8.0819,
+  "params": 4195004,
+  "opset": 17,
+  "image_size": 224,
+  "n": 200,
+  "warmup": 20,
+  "threads": 4,
+  "images": 300,
+  "latency_ms": {
+    "p50": 3.7459,
+    "p95": 4.0676,
+    "mean": 3.8026,
+    "min": 3.5863,
+    "max": 5.4423
+  },
+  "throughput_qps": 262.98,
+  "cold_start_ms": 5.9147,
+  "peak_rss_mb": 107.438,
+  "created_at": "2026-12-14T12:31:32+00:00"
+}

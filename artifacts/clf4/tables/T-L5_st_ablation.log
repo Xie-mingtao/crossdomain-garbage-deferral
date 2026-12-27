@@ -1,0 +1,94 @@
+﻿=== start 2026-12-14T16:07:03.2089035+08:00 ===
+=== seed=0 task=coarse 2026-12-14T16:07:03.2179903+08:00 ===
+[mobilenet_v3_large-s0-stcoarse] ph1 ep1 loss=1.1250 val_acc=0.6882 val_macroF1=0.6398
+[mobilenet_v3_large-s0-stcoarse] ph1 ep2 loss=1.0810 val_acc=0.6566 val_macroF1=0.6235
+[mobilenet_v3_large-s0-stcoarse] ph1 ep3 loss=1.0818 val_acc=0.6667 val_macroF1=0.6330
+[mobilenet_v3_large-s0-stcoarse] ph1 ep4 loss=1.0802 val_acc=0.6921 val_macroF1=0.6508
+[mobilenet_v3_large-s0-stcoarse] ph1 ep5 loss=1.0791 val_acc=0.7290 val_macroF1=0.6751
+[mobilenet_v3_large-s0-stcoarse] ph2 ep1 loss=0.9631 val_acc=0.7605 val_macroF1=0.7243
+[mobilenet_v3_large-s0-stcoarse] ph2 ep2 loss=0.8497 val_acc=0.7945 val_macroF1=0.7571
+[mobilenet_v3_large-s0-stcoarse] ph2 ep3 loss=0.8017 val_acc=0.8454 val_macroF1=0.8021
+[mobilenet_v3_large-s0-stcoarse] ph2 ep4 loss=0.7719 val_acc=0.8679 val_macroF1=0.8270
+[mobilenet_v3_large-s0-stcoarse] ph2 ep5 loss=0.7486 val_acc=0.8852 val_macroF1=0.8484
+[mobilenet_v3_large-s0-stcoarse] ph2 ep6 loss=0.7322 val_acc=0.8884 val_macroF1=0.8558
+[mobilenet_v3_large-s0-stcoarse] ph2 ep7 loss=0.7215 val_acc=0.9056 val_macroF1=0.8820
+[mobilenet_v3_large-s0-stcoarse] ph2 ep8 loss=0.7101 val_acc=0.9106 val_macroF1=0.8861
+[mobilenet_v3_large-s0-stcoarse] ph2 ep9 loss=0.7001 val_acc=0.9099 val_macroF1=0.8866
+[mobilenet_v3_large-s0-stcoarse] ph2 ep10 loss=0.6943 val_acc=0.9128 val_macroF1=0.8896
+[mobilenet_v3_large-s0-stcoarse] ph2 ep11 loss=0.6879 val_acc=0.9172 val_macroF1=0.8982
+[mobilenet_v3_large-s0-stcoarse] ph2 ep12 loss=0.6832 val_acc=0.9172 val_macroF1=0.8973
+[mobilenet_v3_large-s0-stcoarse] ph2 ep13 loss=0.6824 val_acc=0.9173 val_macroF1=0.8987
+[mobilenet_v3_large-s0-stcoarse] ph2 ep14 loss=0.6788 val_acc=0.9180 val_macroF1=0.8991
+[mobilenet_v3_large-s0-stcoarse] ph2 ep15 loss=0.6791 val_acc=0.9170 val_macroF1=0.8977
+[mobilenet_v3_large-s0-stcoarse] done test_acc=0.9127 test_f1=0.8895 n=2830 3906.3s
+=== exit=0 2026-12-14T17:12:18.0301648+08:00 ===
+=== seed=0 task=fine 2026-12-14T17:12:18.0468128+08:00 ===
+[mobilenet_v3_large-s0-stfine] ph1 ep1 loss=1.6475 val_acc=0.7227 val_macroF1=0.6904
+[mobilenet_v3_large-s0-stfine] ph1 ep2 loss=1.5216 val_acc=0.7455 val_macroF1=0.7175
+[mobilenet_v3_large-s0-stfine] ph1 ep3 loss=1.5114 val_acc=0.7513 val_macroF1=0.7277
+[mobilenet_v3_large-s0-stfine] ph1 ep4 loss=1.5125 val_acc=0.7477 val_macroF1=0.7187
+[mobilenet_v3_large-s0-stfine] ph1 ep5 loss=1.5123 val_acc=0.7363 val_macroF1=0.7078
+[mobilenet_v3_large-s0-stfine] ph2 ep1 loss=1.3566 val_acc=0.8287 val_macroF1=0.8169
+[mobilenet_v3_large-s0-stfine] ph2 ep2 loss=1.1984 val_acc=0.8509 val_macroF1=0.8350
+[mobilenet_v3_large-s0-stfine] ph2 ep3 loss=1.1273 val_acc=0.8589 val_macroF1=0.8518
+[mobilenet_v3_large-s0-stfine] ph2 ep4 loss=1.0784 val_acc=0.8663 val_macroF1=0.8547
+[mobilenet_v3_large-s0-stfine] ph2 ep5 loss=1.0418 val_acc=0.8804 val_macroF1=0.8751
+[mobilenet_v3_large-s0-stfine] ph2 ep6 loss=1.0144 val_acc=0.8920 val_macroF1=0.8923
+[mobilenet_v3_large-s0-stfine] ph2 ep7 loss=0.9958 val_acc=0.8916 val_macroF1=0.8933
+[mobilenet_v3_large-s0-stfine] ph2 ep8 loss=0.9764 val_acc=0.8945 val_macroF1=0.8877
+[mobilenet_v3_large-s0-stfine] ph2 ep9 loss=0.9634 val_acc=0.8968 val_macroF1=0.8972
+[mobilenet_v3_large-s0-stfine] ph2 ep10 loss=0.9497 val_acc=0.8988 val_macroF1=0.9009
+[mobilenet_v3_large-s0-stfine] ph2 ep11 loss=0.9406 val_acc=0.9035 val_macroF1=0.9030
+[mobilenet_v3_large-s0-stfine] ph2 ep12 loss=0.9304 val_acc=0.9059 val_macroF1=0.9054
+[mobilenet_v3_large-s0-stfine] ph2 ep13 loss=0.9300 val_acc=0.9047 val_macroF1=0.9059
+[mobilenet_v3_large-s0-stfine] ph2 ep14 loss=0.9253 val_acc=0.9073 val_macroF1=0.9076
+[mobilenet_v3_large-s0-stfine] ph2 ep15 loss=0.9236 val_acc=0.9059 val_macroF1=0.9062
+[mobilenet_v3_large-s0-stfine] done test_acc=0.9115 test_f1=0.9145 n=2395 3862.3s
+=== exit=0 2026-12-14T18:16:49.0394510+08:00 ===
+=== seed=1 task=coarse 2026-12-14T18:16:49.0631044+08:00 ===
+[mobilenet_v3_large-s1-stcoarse] ph1 ep1 loss=1.1370 val_acc=0.7115 val_macroF1=0.6629
+[mobilenet_v3_large-s1-stcoarse] ph1 ep2 loss=1.0771 val_acc=0.6691 val_macroF1=0.6286
+[mobilenet_v3_large-s1-stcoarse] ph1 ep3 loss=1.0782 val_acc=0.6528 val_macroF1=0.6215
+[mobilenet_v3_large-s1-stcoarse] ph1 ep4 loss=1.0773 val_acc=0.6857 val_macroF1=0.6476
+[mobilenet_v3_large-s1-stcoarse] ph1 ep5 loss=1.0842 val_acc=0.6669 val_macroF1=0.6304
+[mobilenet_v3_large-s1-stcoarse] ph2 ep1 loss=0.9660 val_acc=0.8030 val_macroF1=0.7526
+[mobilenet_v3_large-s1-stcoarse] ph2 ep2 loss=0.8504 val_acc=0.8454 val_macroF1=0.7985
+[mobilenet_v3_large-s1-stcoarse] ph2 ep3 loss=0.8005 val_acc=0.8692 val_macroF1=0.8343
+[mobilenet_v3_large-s1-stcoarse] ph2 ep4 loss=0.7721 val_acc=0.8733 val_macroF1=0.8365
+[mobilenet_v3_large-s1-stcoarse] ph2 ep5 loss=0.7481 val_acc=0.8884 val_macroF1=0.8548
+[mobilenet_v3_large-s1-stcoarse] ph2 ep6 loss=0.7331 val_acc=0.8968 val_macroF1=0.8697
+[mobilenet_v3_large-s1-stcoarse] ph2 ep7 loss=0.7165 val_acc=0.9038 val_macroF1=0.8780
+[mobilenet_v3_large-s1-stcoarse] ph2 ep8 loss=0.7076 val_acc=0.9079 val_macroF1=0.8818
+[mobilenet_v3_large-s1-stcoarse] ph2 ep9 loss=0.7008 val_acc=0.9099 val_macroF1=0.8895
+[mobilenet_v3_large-s1-stcoarse] ph2 ep10 loss=0.6943 val_acc=0.9144 val_macroF1=0.8916
+[mobilenet_v3_large-s1-stcoarse] ph2 ep11 loss=0.6858 val_acc=0.9131 val_macroF1=0.8908
+[mobilenet_v3_large-s1-stcoarse] ph2 ep12 loss=0.6830 val_acc=0.9165 val_macroF1=0.8922
+[mobilenet_v3_large-s1-stcoarse] ph2 ep13 loss=0.6796 val_acc=0.9189 val_macroF1=0.8971
+[mobilenet_v3_large-s1-stcoarse] ph2 ep14 loss=0.6793 val_acc=0.9191 val_macroF1=0.8965
+[mobilenet_v3_large-s1-stcoarse] ph2 ep15 loss=0.6787 val_acc=0.9183 val_macroF1=0.8952
+[mobilenet_v3_large-s1-stcoarse] done test_acc=0.9095 test_f1=0.8824 n=2830 3790.0s
+=== exit=0 2026-12-14T19:20:07.5253503+08:00 ===
+=== seed=1 task=fine 2026-12-14T19:20:07.5329241+08:00 ===
+[mobilenet_v3_large-s1-stfine] ph1 ep1 loss=1.6549 val_acc=0.7232 val_macroF1=0.6957
+[mobilenet_v3_large-s1-stfine] ph1 ep2 loss=1.5272 val_acc=0.7401 val_macroF1=0.7129
+[mobilenet_v3_large-s1-stfine] ph1 ep3 loss=1.5212 val_acc=0.7353 val_macroF1=0.7028
+[mobilenet_v3_large-s1-stfine] ph1 ep4 loss=1.5139 val_acc=0.7341 val_macroF1=0.7050
+[mobilenet_v3_large-s1-stfine] ph1 ep5 loss=1.5109 val_acc=0.7384 val_macroF1=0.7065
+[mobilenet_v3_large-s1-stfine] ph2 ep1 loss=1.3607 val_acc=0.8261 val_macroF1=0.8048
+[mobilenet_v3_large-s1-stfine] ph2 ep2 loss=1.1939 val_acc=0.8492 val_macroF1=0.8367
+[mobilenet_v3_large-s1-stfine] ph2 ep3 loss=1.1244 val_acc=0.8594 val_macroF1=0.8440
+[mobilenet_v3_large-s1-stfine] ph2 ep4 loss=1.0767 val_acc=0.8723 val_macroF1=0.8619
+[mobilenet_v3_large-s1-stfine] ph2 ep5 loss=1.0457 val_acc=0.8799 val_macroF1=0.8718
+[mobilenet_v3_large-s1-stfine] ph2 ep6 loss=1.0158 val_acc=0.8794 val_macroF1=0.8619
+[mobilenet_v3_large-s1-stfine] ph2 ep7 loss=0.9931 val_acc=0.8940 val_macroF1=0.8892
+[mobilenet_v3_large-s1-stfine] ph2 ep8 loss=0.9752 val_acc=0.9011 val_macroF1=0.8940
+[mobilenet_v3_large-s1-stfine] ph2 ep9 loss=0.9599 val_acc=0.8994 val_macroF1=0.8996
+[mobilenet_v3_large-s1-stfine] ph2 ep10 loss=0.9479 val_acc=0.8995 val_macroF1=0.8941
+[mobilenet_v3_large-s1-stfine] ph2 ep11 loss=0.9393 val_acc=0.9028 val_macroF1=0.9003
+[mobilenet_v3_large-s1-stfine] ph2 ep12 loss=0.9342 val_acc=0.9045 val_macroF1=0.9021
+[mobilenet_v3_large-s1-stfine] ph2 ep13 loss=0.9263 val_acc=0.9045 val_macroF1=0.9001
+[mobilenet_v3_large-s1-stfine] ph2 ep14 loss=0.9221 val_acc=0.9056 val_macroF1=0.9010
+[mobilenet_v3_large-s1-stfine] ph2 ep15 loss=0.9243 val_acc=0.9047 val_macroF1=0.9002
+[mobilenet_v3_large-s1-stfine] done test_acc=0.9061 test_f1=0.9045 n=2395 3847.5s
+=== exit=0 2026-12-14T20:24:22.9556808+08:00 ===
+=== done 2026-12-14T20:24:22.9638027+08:00 ===

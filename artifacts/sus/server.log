@@ -1,0 +1,26 @@
+[sus] http://0.0.0.0:5196/sus -> D:\wood\artifacts\sus\responses.jsonl
+ * Serving Flask app 'sus_server'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5196
+ * Running on http://192.168.1.90:5196
+Press CTRL+C to quit
+127.0.0.1 - - [14/Dec/2026 17:24:44] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 17:25:01] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 17:25:12] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 17:34:10] "GET /sus HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 17:34:11] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 17:34:36] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 17:34:41] "GET /sus HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 20:30:08] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 20:32:22] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 20:32:22] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 22:00:06] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 22:00:11] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 22:00:18] "POST /sus/submit HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 22:00:19] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 22:00:23] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [15/Dec/2026 10:00:07] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 10:00:04] "GET /sus/count HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 16:15:13] "GET /sus/count HTTP/1.1" 200 -

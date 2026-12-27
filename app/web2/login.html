@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>登录 · 轻量化垃圾投放引导系统</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F5F6F3;color:#101614;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.65;padding:24px}
+.shell{width:100%;max-width:420px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.mark{width:44px;height:44px;border-radius:14px;background:#0E7C66;color:#fff;display:grid;place-items:center;flex:none}
+.brand h1{font-size:20px;line-height:1.3;margin:0;letter-spacing:-.01em}
+.brand p{font-size:13px;color:#68746D;margin:2px 0 0}
+.card{background:#fff;border:1px solid #E4E8E4;border-radius:22px;padding:28px;box-shadow:0 1px 2px rgba(16,22,20,.03)}
+h2{font-size:24px;line-height:1.3;margin:0 0 6px;letter-spacing:-.02em}
+.lead{color:#68746D;font-size:14px;margin:0 0 22px}
+label{display:block;font-size:13px;color:#53605A;font-weight:600;margin-bottom:6px}
+input[type=password]{width:100%;height:48px;padding:0 14px;border:1px solid #D7DED9;border-radius:14px;background:#FBFCFA;font-size:16px;color:#101614}
+input[type=password]:focus{outline:2px solid #0E7C66;outline-offset:2px;border-color:#0E7C66}
+button{width:100%;height:48px;margin-top:16px;border:0;border-radius:14px;background:#0E7C66;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+button:hover{background:#0B6152}
+.error{margin:0 0 16px;padding:10px 12px;border-radius:12px;background:#FFF1ED;border:1px solid #F7C7B8;color:#9A3412;font-size:14px}
+.note{margin:18px 0 0;font-size:12px;color:#68746D;line-height:1.6}
+.links{margin-top:18px;display:flex;justify-content:space-between;gap:12px;font-size:13px}
+a{color:#0B6152;text-decoration:none;border-bottom:1px solid #A9DCCB}
+@media(max-width:480px){.card{padding:22px 18px;border-radius:18px}h2{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16" /><path d="M10 4h4" />
+        <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+        <path d="M10 11v6" /><path d="M14 11v6" />
+      </svg>
+    </span>
+    <div>
+      <h1>轻量化垃圾投放引导系统</h1>
+      <p>社区投放引导 · 分拣线自动分拣</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>受保护的演示环境</h2>
+    <p class="lead">请输入项目负责人发给你的访问口令。</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/login" autocomplete="off">
+      <input type="hidden" name="next" value="{{ next }}" />
+      <label for="password">访问口令</label>
+      <input type="password" id="password" name="password" required autofocus autocomplete="current-password" placeholder="输入访问口令" />
+      <button type="submit">登录并进入看板</button>
+    </form>
+    <p class="note">登录状态默认保持 {{ days }} 天，并在每次访问时自动续期；请勿把口令公开转发。该环境仅用于论文演示与评审，模型结果不构成投放的唯一依据。</p>
+  </div>
+  <div class="links">
+    <a href="/community">查看社区投放页（公开）</a>
+    <span style="color:#68746D">需要口令？请联系项目负责人</span>
+  </div>
+</div>
+</body>
+</html>

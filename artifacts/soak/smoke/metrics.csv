@@ -1,0 +1,9 @@
+ts,elapsed_h,pid,alive,restarts,rss_mb,vms_mb,threads,handles,cpu_pct,io_read_mb,io_write_mb,requests,errors,error_rate_pct,p50_ms,p95_ms,p99_ms,last_state,last_model_source,maint_ok,maint_detail
+2026-12-14T15:59:05+08:00,0.0,15564,1,0,4.12,0.79,2,55,0.0,0.0,0.0,1,0,0.0,428.594,428.594,428.594,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T15:59:15+08:00,0.0029,15564,1,0,4.12,0.79,2,55,0.0,0.0,0.0,10,0,0.0,60.565,601.214,714.202,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T15:59:25+08:00,0.0057,15564,1,0,4.12,0.79,2,55,0.0,0.0,0.0,20,0,0.0,62.136,444.287,682.816,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T15:59:35+08:00,0.0085,15564,1,0,4.11,0.76,1,55,0.0,0.0,0.0,30,0,0.0,58.299,279.003,651.431,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T15:59:45+08:00,0.0113,15564,1,0,4.11,0.76,1,55,0.0,0.0,0.0,40,0,0.0,57.864,112.792,620.046,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T15:59:55+08:00,0.0141,15564,1,0,4.11,0.76,1,55,0.0,0.0,0.0,50,0,0.0,56.974,96.551,588.66,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T16:00:05+08:00,0.0168,15564,1,0,4.11,0.76,1,55,0.0,0.0,0.0,60,0,0.0,56.766,100.32,557.275,accept,baseline,1,decisions=None size=8.071 temp=518
+2026-12-14T16:00:15+08:00,0.0196,15564,1,0,3.89,0.76,1,55,0.0,0.0,0.0,70,0,0.0,56.226,101.969,525.889,accept,baseline,1,decisions=None size=8.071 temp=518

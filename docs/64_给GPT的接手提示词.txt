@@ -1,0 +1,23 @@
+你接手一个本科毕业设计项目，工作目录 D:\wood（Windows，PowerShell；Python 为 D:\wood\_venv\gpu313\Scripts\python.exe）。论文题目《轻量化迁移学习驱动的垃圾投放引导系统研究与实现》，工程型系统论文，服务两类场景：社区投放引导（/community，居民拍照获得四类/细类+投放建议，不确定时提示咨询督导员）和垃圾处理厂分拣线（/dashboard，摄像头+系统+分拣装置；不确定进临时分类区 temp_zone，由人工审核标注，标注只做离线升级样本、不自动训练）。两类共用同一套模型与 /classify，用 scene=community|line 区分。
+
+请先按顺序阅读：D:\wood\docs\63_给GPT的接手文档.md、D:\wood\README.md 第 2 节、D:\wood\docs\59_论文定稿核查报告.md（进度快照/数据口径/清单）、D:\wood\docs\60_双场景与SUS评测.md、D:\wood\docs\61_界面改版记录.md、D:\wood\docs\62_长期访问与分享方案.md。以磁盘文件和产物为准。
+
+当前状态（2026-12-23 终稿；2026-12-26 交接）：
+- 终稿 PDF：D:\wood\论文_轻量化迁移学习驱动的垃圾投放引导系统_终稿.pdf，45 页、22,144 字、17 表、13 图；docx 同名。
+- 论文由 tools/build_thesis.py 生成 docx；Word COM 脚本 D:\wood\.tmp\export_final.ps1 更新目录并导出 PDF；改论文请改 build_thesis.py 后重建，不要直接把 docx 当唯一源。
+- 关键数字：训练池 39,147；学生四类 0.9180；级联域内 0.9318（复核 5.8%）；换数据集严格未见 0.9222（复核 1.7%）；FP16 8.07 MB、P50 4.16 ms、P95 9.13 ms；5.4 消融：ST 0.9111/0.9088 vs MT 0.9060/0.9052（低 0.51/0.35 点），双单任务 16.18 MB/7.49 ms vs 多任务 8.07 MB/3.84 ms；新类增量 +1.98 点 < +5 门限，门禁 reject；全量测试 1,053 项通过（pytest_final5.xml，503.2 s，2026-12-23）。
+- 72 h 长跑是墙钟 72 h，主机休眠 9.51 h，有效活跃 62.5 h；0 错误/0 重启；VMS 漂移 +0.77 MB；不能写“严格连续 72 h 无中断”。6.4/7.2/图 6-1 已如实披露。SUS 有效问卷为 0，6.6 表 6-5 为“—”，7.2 如实写样本不足。
+- 用户已明确要求“暂时搁置 SUS 有效问卷和严格连续 72 h 跑满”，没有用户新指示不要处理这两项，绝不编造 SUS 均值或长跑结论。
+- 系统已实现：双场景前端（识别/审核台/统计/模型四标签，审核队列默认 5 条可展开、按类别筛选带 category_counts、社区移动优先页）、访问口令登录（/login、wood_session 30 天滑动会话、/logout、受保护路由、auth.py）、公开反馈页 /feedback 与登录后 /feedback/list、分享脚本 tools/share_setup.py / start_shared.py。详细见 docs/62。
+- 仍需外部条件：永久固定公网 HTTPS 入口尚未配置，需要用户提供 Cloudflare 托管域名并 cloudflared tunnel login，或 VPS/Tailscale；trycloudflare quick tunnel 不可作为长期入口。不要声称已永久上线。
+
+必须遵守：
+1) 不编造数据/引用/测试；所有数字核对对应 artifacts；旧重模型 0.9864/97.73%/72.77% 和 800 子集 0.9725 只作历史参照，不能当最终指标，也不能与 8.07 MB 混写。
+2) 未完成项：真实分拣硬件联调、真实新类样本（灯管/陶瓷/大骨头）、ResNet50/λ 消融、细类跨域、正式查重、SUS 数据；不要在正文隐瞒或删除 7.2 的限制。
+3) 改 UI 前看 tests/app4/test_web2_dashboard.py：页面只能有 1 个 <style> 和 1 个 <script>、零外部链接、保留所有关键 id；build_pages 要求 dashboard 中 href="/" 恰 1 次；JS 必须通过 node --check。
+4) 改测试数/文字后同步 build_thesis.py 6.3 文本、tools/terminology_check.py 的 KEY_NUMBERS、docs/59、README，并重跑 terminology_check。
+5) 重建导出前关闭 WINWORD；终稿从 rebuild 后的草稿复制并导出；最终核对 PDF 的页数、字数、图号与关键数字。
+6) 当前工作区有大量未提交修改/未跟踪产物；不要 revert 用户或前序工作，不要提交敏感文件（configs/share.local.json、artifacts/auth/、artifacts/feedback/、artifacts/share/ 已在 .gitignore）。不要公开泄露访问口令。
+7) 不要更改/重启与你任务无关的服务；保持回答简洁、先说明将做什么，再动手，最后报告已验证事实与未验证事项。
+
+你的第一项工作：先不要修改任何文件；阅读上述文档和最终 PDF/关键产物，给出 10 行以内的现状复述、你确认的下一步优先事项（若用户已给任务则以用户任务为准）以及可能的风险。然后等待/按用户当前请求执行。如果用户未指定新任务，默认选择：核对终稿一致性与可复现性、整理导师反馈后的论文修订、或在不触碰已搁置项的前提下改进小问题；不要自行编数据。

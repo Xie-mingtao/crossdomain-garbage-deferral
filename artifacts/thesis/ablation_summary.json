@@ -1,0 +1,84 @@
+{
+  "n_seeds": 2,
+  "st_coarse": {
+    "acc_mean": 0.911131,
+    "f1_mean": 0.88596,
+    "params": 4207156,
+    "size_mb": 8.082,
+    "per_seed": [
+      {
+        "seed": 0,
+        "acc": 0.912721,
+        "f1": 0.889486,
+        "params": 4207156,
+        "seconds": 3906.3,
+        "run_id": "mobilenet_v3_large-s0-stcoarse"
+      },
+      {
+        "seed": 1,
+        "acc": 0.909541,
+        "f1": 0.882435,
+        "params": 4207156,
+        "seconds": 3790.0,
+        "run_id": "mobilenet_v3_large-s1-stcoarse"
+      }
+    ]
+  },
+  "st_fine": {
+    "acc_mean": 0.908768,
+    "f1_mean": 0.909488,
+    "params": 4217404,
+    "size_mb": 8.101,
+    "per_seed": [
+      {
+        "seed": 0,
+        "acc": 0.911482,
+        "f1": 0.914453,
+        "params": 4217404,
+        "seconds": 3862.3,
+        "run_id": "mobilenet_v3_large-s0-stfine"
+      },
+      {
+        "seed": 1,
+        "acc": 0.906054,
+        "f1": 0.904524,
+        "params": 4217404,
+        "seconds": 3847.5,
+        "run_id": "mobilenet_v3_large-s1-stfine"
+      }
+    ]
+  },
+  "mt": {
+    "acc_mean": 0.906007,
+    "fine_mean": 0.905219,
+    "params": 4222528,
+    "per_seed": [
+      {
+        "seed": 0,
+        "acc": 0.906714,
+        "fine": 0.908142,
+        "params": 4222528,
+        "run_id": "mobilenet_v3_large-s0-mt"
+      },
+      {
+        "seed": 1,
+        "acc": 0.9053,
+        "fine": 0.902296,
+        "params": 4222528,
+        "run_id": "mobilenet_v3_large-s1-mt"
+      }
+    ]
+  },
+  "latency_ms": {
+    "st_p50": 3.7459,
+    "st_p95": 4.0676,
+    "mt_p50": 3.8418,
+    "mt_p95": 4.1322
+  },
+  "size_mb": {
+    "single": 8.082,
+    "two": 16.183,
+    "mt": 8.071
+  },
+  "created_at": "2026-12-14T20:31:41+08:00"
+}

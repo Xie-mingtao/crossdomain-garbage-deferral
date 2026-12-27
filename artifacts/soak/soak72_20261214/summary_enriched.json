@@ -1,0 +1,53 @@
+{
+  "csv": "D:\\wood\\artifacts\\soak\\soak72_20261214\\metrics.csv",
+  "samples": 3749,
+  "elapsed_h": 71.9958,
+  "requests": 209456,
+  "errors": 0,
+  "restarts": 0,
+  "rss_mb": {
+    "min": 52.7,
+    "max": 140.94,
+    "first_quarter_mean": 118.77,
+    "last_quarter_mean": 127.35,
+    "drift": 8.58,
+    "per_hour": 0.1337
+  },
+  "vms_mb": {
+    "min": 1135.33,
+    "max": 1148.38,
+    "first_quarter_mean": 1143.65,
+    "last_quarter_mean": 1144.42,
+    "drift": 0.77,
+    "per_hour": 0.0194
+  },
+  "threads": {
+    "min": 105,
+    "max": 129
+  },
+  "handles": {
+    "min": 406,
+    "max": 642
+  },
+  "p95_ms": {
+    "first_quarter_mean": 197.58,
+    "last_quarter_mean": 189.56
+  },
+  "total_hours_planned": 71.9958,
+  "completed_normally": true,
+  "error_rate_pct": 0.0,
+  "rss_mb_min": 52.7,
+  "rss_mb_max": 140.94,
+  "rss_mb_drift": 8.58,
+  "rss_mb_per_hour": 0.1337,
+  "vms_mb_min": 1135.33,
+  "vms_mb_max": 1148.38,
+  "vms_mb_drift": 0.77,
+  "vms_mb_per_hour": 0.0194,
+  "threads_min": 105,
+  "threads_max": 129,
+  "handles_min": 406,
+  "handles_max": 642,
+  "p95_ms_first_quarter_mean": 197.58,
+  "p95_ms_last_quarter_mean": 189.56
+}

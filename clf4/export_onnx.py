@@ -37,7 +37,7 @@ class Export4Error(RuntimeError):
 
 
 def export(model_name: str, weights: str, out_path: str, image_size: int = 224,
-           n_classes: int = 4, opset: int = 17) -> dict:
+           n_classes: int = 4, opset: int = 17, tol: float = TOL) -> dict:
     import torch
 
     wpath = Path(weights)
@@ -81,7 +81,7 @@ def export(model_name: str, weights: str, out_path: str, image_size: int = 224,
                 do_constant_folding=True,
             )
 
-    report = verify_and_report(out, ref_logits, ref_emb, model.feature_dim, image_size)
+    report = verify_and_report(out, ref_logits, ref_emb, model.feature_dim, image_size, tol)
     report.update({"model": model_name, "weights": str(wpath), "onnx": str(out),
                    "n_classes": n_classes, "opset": opset,
                    "train_meta": {"run_id": meta.get("run_id"), "seed": meta.get("seed"),
@@ -93,7 +93,7 @@ def export(model_name: str, weights: str, out_path: str, image_size: int = 224,
 
 
 def verify_and_report(onnx_path: Path, ref_logits: np.ndarray, ref_emb: np.ndarray,
-                      feature_dim: int, image_size: int) -> dict:
+                      feature_dim: int, image_size: int, tol: float = TOL) -> dict:
     import onnxruntime as ort
 
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
@@ -104,15 +104,15 @@ def verify_and_report(onnx_path: Path, ref_logits: np.ndarray, ref_emb: np.ndarr
     got = sess.run(["logits", "embedding"], {"input": x})
     d_logits = float(np.max(np.abs(got[0] - ref_logits)))
     d_emb = float(np.max(np.abs(got[1] - ref_emb)))
-    if d_logits >= TOL or d_emb >= TOL:
-        raise Export4Error(f"ONNX 校验失败：Δlogits={d_logits:.3e} Δemb={d_emb:.3e} (tol {TOL:g})")
+    if d_logits >= tol or d_emb >= tol:
+        raise Export4Error(f"ONNX 校验失败：Δlogits={d_logits:.3e} Δemb={d_emb:.3e} (tol {tol:g})")
 
     x5 = np.zeros((5, 3, image_size, image_size), dtype=np.float32)
     o5 = sess.run(["logits", "embedding"], {"input": x5})
     if tuple(o5[0].shape) != (5, ref_logits.shape[1]) or tuple(o5[1].shape) != (5, feature_dim):
         raise Export4Error(f"dynamic batch 失败：logits={o5[0].shape} emb={o5[1].shape}")
     onnx_mb = onnx_path.stat().st_size / (1024 * 1024)
-    return {"delta_logits": d_logits, "delta_embedding": d_emb, "tol": TOL,
+    return {"delta_logits": d_logits, "delta_embedding": d_emb, "tol": tol,
             "dynamic_batch": "ok", "feature_dim": feature_dim,
             "onnx_size_mb": round(onnx_mb, 3), "outputs": names,
             "status": "ok"}
@@ -127,10 +127,12 @@ def main(argv=None) -> int:
     ap.add_argument("--image-size", type=int, default=224)
     ap.add_argument("--n-classes", type=int, default=4)
     ap.add_argument("--opset", type=int, default=17)
+    ap.add_argument("--tol", type=float, default=TOL,
+                    help="ONNX 数值自检容差（默认 1e-4；12 类细类头可放宽到 5e-4）")
     args = ap.parse_args(argv)
     out = args.out or f"{DEFAULT_OUT}/{args.model}.onnx"
     try:
-        rep = export(args.model, args.weights, out, args.image_size, args.n_classes, args.opset)
+        rep = export(args.model, args.weights, out, args.image_size, args.n_classes, args.opset, args.tol)
     except Export4Error as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>社区垃圾分类拍照助手</title>
+<style>
+:root{--bg:#F5F6F3;--surface:#FFFFFF;--ink:#101614;--muted:#68746D;--line:#E4E8E4;--brand:#0E7C66;--brand-ink:#0B6152;--brand-soft:#D9F2EA;--radius:22px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--brand-ink)}
+.wrap{max-width:720px;margin:0 auto;padding:22px 18px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{width:42px;height:42px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+h1{font-size:19px;line-height:1.3;margin:0;letter-spacing:-.01em}
+.sub{font-size:13px;color:var(--muted);margin:2px 0 0}
+.pill{font-size:12px;color:var(--brand-ink);background:var(--brand-soft);border-radius:999px;padding:5px 12px;white-space:nowrap;flex:none}
+.hero{padding:8px 2px 22px}
+.hero h2{font-size:34px;line-height:1.25;margin:0 0 8px;letter-spacing:-.025em;color:var(--ink)}
+.hero p{margin:0;color:var(--muted);font-size:15px;max-width:560px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:0 0 16px;box-shadow:0 1px 2px rgba(16,22,20,.03)}
+.drop{border:1.5px dashed #C8D2CC;border-radius:18px;padding:30px 16px;text-align:center;background:#FBFCFA;transition:border-color .18s,background .18s}
+.drop:hover,.drop.is-on{border-color:var(--brand);background:#F7FCF9}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop label{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;background:var(--brand);color:#fff;border-radius:14px;padding:0 24px;font-weight:600;font-size:16px;cursor:pointer;transition:background .18s}
+.drop label:hover{background:var(--brand-ink)}
+.drop p{color:var(--muted);font-size:13px;margin:12px 0 0}
+#preview{display:none;width:100%;max-height:360px;object-fit:contain;border-radius:16px;margin-top:14px;background:#F1F5F2}
+.loading{color:var(--muted);font-size:13px;margin:10px 0 0}
+#result{--accent:var(--brand);box-shadow:0 1px 2px rgba(16,22,20,.03),inset 4px 0 0 var(--accent)}
+.cat{font-size:34px;font-weight:700;line-height:1.2;letter-spacing:-.02em;margin:0 0 4px}
+.conf{color:var(--muted);font-size:14px;margin:0}
+.fine{display:inline-block;margin-top:10px;font-size:13px;color:var(--brand-ink);background:var(--brand-soft);border-radius:999px;padding:4px 12px}
+.bar{height:6px;border-radius:999px;background:#E8ECE9;margin:16px 0 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .3s}
+h3{font-size:16px;margin:20px 0 8px;color:var(--ink)}
+ol{margin:0;padding:0;list-style:none;counter-reset:step}
+ol li{counter-increment:step;position:relative;padding:0 0 0 34px;margin:10px 0;font-size:15px;color:var(--ink)}
+ol li::before{content:counter(step);position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);font-size:12px;font-weight:700;display:grid;place-items:center}
+.tip{color:var(--muted);font-size:13px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.warn{background:#FFF7ED;border:1px solid #FED7AA;color:#9A3412;border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
+.again{display:inline-flex;align-items:center;justify-content:center;margin-top:18px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--brand-ink);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none}
+.again:hover{border-color:var(--brand)}
+.foot{color:var(--muted);font-size:13px;text-align:center;padding:4px 0 0;margin:0}
+.foot a{color:var(--brand-ink);text-decoration:none;border-bottom:1px solid #A9DCCB}
+@media(max-width:520px){.wrap{padding:16px 14px 30px}.hero h2{font-size:28px}.hero{padding:4px 2px 18px}.cat{font-size:30px}.card{padding:18px;border-radius:20px}.brand h1{font-size:17px}.sub{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16" /><path d="M10 4h4" />
+          <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+          <path d="M10 11v6" /><path d="M14 11v6" />
+        </svg>
+      </span>
+      <div>
+        <h1>社区垃圾分类拍照助手</h1>
+        <p class="sub">拿不准的垃圾，拍一张就知道</p>
+      </div>
+    </div>
+    <span class="pill">社区版 · 离线</span>
+  </header>
+
+  <section class="hero">
+    <h2>这是什么垃圾？<br>拍一下就知道。</h2>
+    <p>上传一张清晰照片，系统会给出分类和投放建议。图片只在本机处理，不上传云端。</p>
+  </section>
+
+  <main>
+    <section class="card" id="uploadCard">
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept="image/*" capture="environment" />
+        <label for="file">拍照 / 选择图片</label>
+        <p>单张不超过 10 MB · 图片不出本机</p>
+      </div>
+      <img id="preview" alt="待识别图片预览" />
+      <p class="loading" id="loading" hidden>正在本机识别，请稍候…</p>
+    </section>
+
+    <section class="card" id="result" hidden>
+      <p class="cat" id="cat"></p>
+      <p class="conf" id="conf"></p>
+      <span class="fine" id="fine" hidden></span>
+      <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+      <h3 id="gtitle"></h3>
+      <ol id="steps"></ol>
+      <p class="tip" id="tip"></p>
+      <div class="warn" id="warn" hidden>系统对这张照片没有把握。请补拍单物体、光线充足的照片，或咨询社区垃圾分类督导员；不确定时请勿随意投放。</div>
+      <label for="file" class="again">换一张照片</label>
+    </section>
+  </main>
+
+  <p class="foot">本页面用于社区投放引导；垃圾处理厂分拣线模式请使用 <a href="/dashboard">分拣线看板</a>。</p>
+</div>
+<script>
+(function(){
+  var file = document.getElementById("file");
+  var drop = document.getElementById("drop");
+  var preview = document.getElementById("preview");
+  var loading = document.getElementById("loading");
+  var result = document.getElementById("result");
+  var cat = document.getElementById("cat");
+  var conf = document.getElementById("conf");
+  var fine = document.getElementById("fine");
+  var gtitle = document.getElementById("gtitle");
+  var steps = document.getElementById("steps");
+  var tip = document.getElementById("tip");
+  var warn = document.getElementById("warn");
+  var barFill = document.getElementById("barFill");
+  var colors = {recyclable:"#2563EB",hazardous:"#DC2626",kitchen:"#16A34A",residual:"#6E7A93"};
+
+  function setBusy(b){ loading.hidden = !b; file.disabled = b; }
+  function clearList(el){ while(el.firstChild) el.removeChild(el.firstChild); }
+
+  function render(d){
+    var p = d.prediction || {};
+    var g = d.guidance || {};
+    var state = (d.decision || {}).state || "unknown";
+    var accepted = (state === "accept" || state === "accept_memory");
+    var code = p.category || (d.coarse4 || {}).code || "";
+    var accent = accepted ? (colors[code] || "#0E7C66") : "#B45309";
+    cat.textContent = accepted ? (p.category_zh || "识别结果") : "无法确定";
+    cat.style.color = accent;
+    result.style.setProperty("--accent", accent);
+    var c = typeof p.confidence === "number" ? (p.confidence * 100).toFixed(1) + "%" : "—";
+    conf.textContent = accepted ? ("置信度 " + c) : ("模型置信度 " + c + "，低于可直接投放的门槛");
+    barFill.style.width = (typeof p.confidence === "number" ? Math.max(0, Math.min(100, p.confidence * 100)).toFixed(1) : "0") + "%";
+    var f = d.fine || {};
+    if (accepted && f.label_zh) { fine.hidden = false; fine.textContent = "细类：" + f.label_zh; }
+    else { fine.hidden = true; }
+    gtitle.textContent = g.title_zh || (accepted ? "投放指引" : "无法判定：请人工确认");
+    clearList(steps);
+    (g.steps_zh || []).forEach(function(s){ var li=document.createElement("li"); li.textContent=s; steps.appendChild(li); });
+    tip.textContent = g.tip || "";
+    warn.hidden = accepted;
+    result.hidden = false;
+  }
+
+  async function classify(f){
+    var fd = new FormData();
+    fd.append("image", f);
+    fd.append("scene", "community");
+    setBusy(true);
+    try {
+      var r = await fetch("/classify", {method:"POST", body:fd});
+      var d = await r.json();
+      if (!r.ok) throw new Error((d && d.message) || "识别失败");
+      render(d);
+    } catch (e) {
+      cat.textContent = "暂时无法连接识别服务";
+      cat.style.color = "#9A3412";
+      conf.textContent = String(e.message || e);
+      fine.hidden = true; gtitle.textContent = ""; clearList(steps); tip.textContent = "";
+      warn.hidden = true; barFill.style.width = "0"; result.style.setProperty("--accent", "#B45309");
+      result.hidden = false;
+    } finally { setBusy(false); }
+  }
+
+  function onFile(f){
+    if (!f) return;
+    preview.src = URL.createObjectURL(f);
+    preview.style.display = "block";
+    classify(f);
+  }
+
+  file.addEventListener("change", function(){ onFile(file.files && file.files[0]); });
+  var demo = new URLSearchParams(location.search).get("demo");
+  if (demo) {
+    fetch("/demo/sample/" + encodeURIComponent(demo)).then(function(r){ return r.blob(); }).then(function(b){
+      var f = new File([b], "demo.jpg", {type: b.type || "image/jpeg"});
+      preview.src = URL.createObjectURL(f);
+      preview.style.display = "block";
+      classify(f);
+    }).catch(function(){});
+  }
+  ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("is-on"); }); });
+  ["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("is-on"); }); });
+  drop.addEventListener("drop", function(e){ var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; onFile(f); });
+})();
+</script>
+</body>
+</html>

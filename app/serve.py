@@ -57,6 +57,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import sys
 import threading
@@ -76,6 +77,8 @@ from app.classify4 import (SCHEMA4_CONTRACT_VERSION, SCHEMA4_VERSION, Classifier
                             Classifier4Service)
 from app import taxonomy4
 from app.canary import CanaryMonitor
+from app.auth import install_auth
+from app.feedback import FeedbackStore, FeedbackError
 from app.review_store import ReviewStore, ReviewStoreError, sha1_16
 from app import pipeline
 from app.infer import (InferenceTimeout, pin_thread_env, submit_inference,
@@ -1014,6 +1017,44 @@ def create_app(cfg: dict, log_name: str = "serve"):
             return send_from_directory(web2_dir, "index.html")
         return jsonify({"note": "M12 Dashboard 未部署（app/web2/index.html 缺失）"}), 404
 
+    @app.get("/community")
+    def community():
+        """社区投放引导页：与分拣线共用 /classify，只展示投放建议，不下发分拣动作。"""
+        if (web2_dir / "community.html").is_file():
+            return send_from_directory(web2_dir, "community.html")
+        return jsonify({"note": "社区版未部署（app/web2/community.html 缺失）"}), 404
+
+    feedback_path = ((cfg.get("feedback") or {}).get("path")
+                     or os.environ.get("WOOD_FEEDBACK_FILE") or None)
+    feedback_store = FeedbackStore(feedback_path)
+    app.extensions["wood_feedback_store"] = feedback_store
+
+    @app.get("/feedback")
+    def feedback_page():
+        if (web2_dir / "feedback.html").is_file():
+            return send_from_directory(web2_dir, "feedback.html")
+        return jsonify({"note": "反馈页未部署"}), 404
+
+    @app.post("/feedback/submit")
+    def feedback_submit():
+        payload = request.get_json(silent=True) or request.form.to_dict() or {}
+        try:
+            rec = feedback_store.add(name=payload.get("name"), role=payload.get("role"),
+                                     rating=payload.get("rating"), message=payload.get("message"),
+                                     contact=payload.get("contact"))
+        except FeedbackError as exc:
+            return _error("invalid_feedback", str(exc), 400, _rid())
+        return jsonify({"ok": True, "id": rec["id"], "created_at": rec["created_at"]})
+
+    @app.get("/feedback/list")
+    def feedback_list():
+        try:
+            limit = max(1, min(int(request.args.get("limit", 200)), 1000))
+        except ValueError:
+            limit = 200
+        items = feedback_store.list(limit=limit)
+        return jsonify({"count": len(items), "items": items})
+
     def _check_method(rid: str):
         """请求 method 缺省 = 部署方法；显式指定时必须是部署方法。"""
         deployed = cfg["model"]["method"]
@@ -1149,6 +1190,9 @@ def create_app(cfg: dict, log_name: str = "serve"):
     @app.post("/classify")
     def classify4():
         rid = _rid()
+        scene = (request.form.get("scene") or request.args.get("scene") or "line").strip().lower()
+        if scene not in ("community", "line"):
+            scene = "line"
         err = _require_classifier4(rid)
         if err is not None:
             return err
@@ -1206,7 +1250,10 @@ def create_app(cfg: dict, log_name: str = "serve"):
             body["dispatch"] = {"action": "temp_zone", "sort_target": "temp_zone",
                                 "label_zh": "临时分类区", "temp_zone": True,
                                 "error": f"{type(exc).__name__}: {exc}"}
-        out = {"request_id": rid, "model_source": model_source, **body}
+        out = {"request_id": rid, "model_source": model_source,
+               "scene": {"mode": scene,
+                         "audience": "resident" if scene == "community" else "operator"},
+               **body}
         logger.log("classify", request_id=rid, sha1=body["sha1"],
                    model_source=model_source,
                    state=body["decision"]["state"],
@@ -1275,8 +1322,14 @@ def create_app(cfg: dict, log_name: str = "serve"):
         except ValueError:
             return _error("invalid_request", "limit 必须是整数", 400, rid)
         limit = max(1, min(limit, 200))
-        rows = store4.queue(status=norm_status, limit=limit)
-        total = store4.queue_total(norm_status)
+        category = (request.args.get("category") or "").strip() or None
+        try:
+            store4.normalize_category(category)
+        except ReviewStoreError as exc:
+            return _error("invalid_request", str(exc), 400, rid)
+        rows = store4.queue_filtered(status=norm_status, limit=limit, category=category)
+        total = store4.queue_total(norm_status, category=category)
+        counts = store4.queue_category_counts(norm_status)
         items = []
         from clf4.mapping import CATEGORY_KEYS, CATEGORY_ZH
         for r in rows:
@@ -1307,7 +1360,8 @@ def create_app(cfg: dict, log_name: str = "serve"):
                 item["detections"] = None
             items.append(item)
         return jsonify({"schema_version": SCHEMA4_CONTRACT_VERSION, "request_id": rid,
-                        "count": len(items), "total": total, "items": items})
+                        "count": len(items), "total": total, "items": items,
+                        "category": category or "all", "category_counts": counts})
 
     @app.get("/review/image/<sha1>")
     def review_image(sha1: str):
@@ -1482,6 +1536,7 @@ def create_app(cfg: dict, log_name: str = "serve"):
                    msg=f"{type(exc).__name__}: {exc}")
         return _error("internal_error", f"{type(exc).__name__}: {exc}", 500, rid)
 
+    install_auth(app)
     return app, service
 
 

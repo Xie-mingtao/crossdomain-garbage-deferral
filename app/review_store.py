@@ -310,27 +310,88 @@ class ReviewStore:
         raise ReviewStoreError(f"status 必须是 pending|confirmed|reviewed|all，得到 {status!r}")
 
     def queue(self, status: str | None = None, limit: int = 50) -> list:
+        return self.queue_filtered(status=status, limit=limit, category=None)
+
+    @staticmethod
+    def normalize_category(category: str | None):
+        """有效类别筛选：human 优先，否则 model；未识别 = 两者皆空。"""
+        if category in (None, "", "all"):
+            return None
+        s = str(category).strip().lower()
+        if s in ("unknown", "unrecognized", "none"):
+            return "unknown"
+        codes = {"recyclable": 0, "hazardous": 1, "kitchen": 2, "residual": 3}
+        if s in codes:
+            return codes[s]
+        if s in ("可回收物", "有害垃圾", "厨余垃圾", "其他垃圾"):
+            return {"可回收物": 0, "有害垃圾": 1, "厨余垃圾": 2, "其他垃圾": 3}[s]
+        if s.isdigit() and 0 <= int(s) <= 3:
+            return int(s)
+        raise ReviewStoreError(
+            f"category 必须是 recyclable|hazardous|kitchen|residual|unknown|all，得到 {category!r}")
+
+    def queue_filtered(self, status: str | None = None, limit: int = 50,
+                       category: str | None = None) -> list:
         sql = "SELECT * FROM review_records"
         args: list = []
         st = self.normalize_status(status)
         if st:
             sql += " WHERE status=?"
             args.append(st)
+        cat = self.normalize_category(category)
+        if cat is not None:
+            sql += (" AND " if st else " WHERE ")
+            if cat == "unknown":
+                sql += "COALESCE(human_category, predicted_category) IS NULL"
+            else:
+                sql += "COALESCE(human_category, predicted_category)=?"
+                args.append(int(cat))
         sql += " ORDER BY updated_at DESC LIMIT ?"
         args.append(int(limit))
         with self._connect() as conn:
             rows = conn.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
 
-    def queue_total(self, status: str | None = None) -> int:
+    def queue_total(self, status: str | None = None, category: str | None = None) -> int:
         st = self.normalize_status(status)
         sql = "SELECT COUNT(*) c FROM review_records"
+        args: list = []
+        where: list[str] = []
+        if st:
+            where.append("status=?")
+            args.append(st)
+        cat = self.normalize_category(category)
+        if cat is not None:
+            if cat == "unknown":
+                where.append("COALESCE(human_category, predicted_category) IS NULL")
+            else:
+                where.append("COALESCE(human_category, predicted_category)=?")
+                args.append(int(cat))
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        with self._connect() as conn:
+            return int(conn.execute(sql, args).fetchone()["c"])
+
+    def queue_category_counts(self, status: str | None = None) -> dict:
+        """当前 status 下，各有效类别的数量（供审核台筛选下拉展示）。"""
+        st = self.normalize_status(status)
+        sql = ("SELECT COALESCE(human_category, predicted_category) AS c, COUNT(*) AS n "
+               "FROM review_records")
         args: list = []
         if st:
             sql += " WHERE status=?"
             args.append(st)
+        sql += " GROUP BY COALESCE(human_category, predicted_category)"
+        keys = {0: "recyclable", 1: "hazardous", 2: "kitchen", 3: "residual"}
+        out = {"all": 0, "recyclable": 0, "hazardous": 0, "kitchen": 0, "residual": 0, "unknown": 0}
         with self._connect() as conn:
-            return int(conn.execute(sql, args).fetchone()["c"])
+            for row in conn.execute(sql, args).fetchall():
+                n = int(row["n"])
+                c = row["c"]
+                key = "unknown" if c is None else keys.get(int(c), "unknown")
+                out[key] += n
+                out["all"] += n
+        return out
 
     # ---------------- 纠正回流导出（再训练输入） ----------------
     def export_records(self, status: str = "reviewed") -> list:

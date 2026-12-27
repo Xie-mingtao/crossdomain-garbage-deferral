@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>提建议 · 轻量化垃圾投放引导系统</title>
+<style>
+:root{--bg:#F5F6F3;--surface:#fff;--ink:#101614;--muted:#68746D;--line:#E4E8E4;--brand:#0E7C66;--brand-ink:#0B6152;--brand-soft:#D9F2EA}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.65}
+a{color:var(--brand-ink)}
+.wrap{max-width:680px;margin:0 auto;padding:22px 18px 44px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 20px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:42px;height:42px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+h1{font-size:19px;line-height:1.3;margin:0}
+.sub{font-size:13px;color:var(--muted);margin:2px 0 0}
+.pill{font-size:12px;color:var(--brand-ink);background:var(--brand-soft);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.hero{padding:4px 2px 20px}
+.hero h2{font-size:32px;line-height:1.25;letter-spacing:-.025em;margin:0 0 8px}
+.hero p{margin:0;color:var(--muted);font-size:15px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 1px 2px rgba(16,22,20,.03)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:grid;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+label{font-size:13px;color:#53605A;font-weight:600}
+input,select,textarea{width:100%;border:1px solid #D7DED9;border-radius:14px;background:#FBFCFA;color:var(--ink);font:inherit;font-size:15px;padding:11px 13px}
+input,select{height:46px}
+textarea{min-height:150px;resize:vertical;line-height:1.6}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:2px;border-color:var(--brand)}
+.hint{font-size:12px;color:var(--muted);font-weight:400}
+button{width:100%;height:48px;margin-top:18px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+button:hover{background:var(--brand-ink)}
+button:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:14px;display:none}
+.msg.ok{display:block;background:#ECFDF5;border:1px solid #B7E6D7;color:#0B6152}
+.msg.err{display:block;background:#FFF1ED;border:1px solid #F7C7B8;color:#9A3412}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin:18px 0 0}
+@media(max-width:520px){.wrap{padding:16px 14px 30px}.hero h2{font-size:26px}.card{padding:18px;border-radius:18px}.grid{grid-template-columns:1fr}.brand h1{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16" /><path d="M10 4h4" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+          <path d="M10 11v6" /><path d="M14 11v6" />
+        </svg>
+      </span>
+      <div><h1>轻量化垃圾投放引导系统</h1><p class="sub">导师与同学的使用反馈</p></div>
+    </div>
+    <span class="pill">匿名也可提交</span>
+  </header>
+
+  <section class="hero">
+    <h2>请给我们提点建议。</h2>
+    <p>哪里不好用、哪里看不懂、希望增加什么功能，都欢迎直接告诉我们。</p>
+  </section>
+
+  <form class="card" id="feedbackForm" autocomplete="off">
+    <div class="grid">
+      <label class="field"><span>怎么称呼你？<span class="hint">（可不填）</span></span>
+        <input type="text" id="fname" maxlength="40" placeholder="如：李老师 / 小王" /></label>
+      <label class="field"><span>你的身份</span>
+        <select id="frole">
+          <option value="">（不指定）</option>
+          <option value="导师">导师</option>
+          <option value="同学">同学</option>
+          <option value="其他">其他</option>
+        </select></label>
+      <label class="field full"><span>总体体验（可选）</span>
+        <select id="frating">
+          <option value="">（不评分）</option>
+          <option value="5">5 · 很好用</option>
+          <option value="4">4 · 不错，有些小问题</option>
+          <option value="3">3 · 一般</option>
+          <option value="2">2 · 比较难用</option>
+          <option value="1">1 · 很难用</option>
+        </select></label>
+      <label class="field full"><span>建议或意见 <span class="hint">（必填，最多 2000 字）</span></span>
+        <textarea id="fmessage" maxlength="2000" required placeholder="例如：审核队列筛选很好用，但希望在手机上也能快速切换类别……"></textarea></label>
+      <label class="field full"><span>联系方式（可选）<span class="hint">（仅用于回复你的建议）</span></span>
+        <input type="text" id="fcontact" maxlength="120" placeholder="邮箱 / 微信 / 手机，可不填" /></label>
+    </div>
+    <button type="submit" id="fsubmit">提交建议</button>
+    <div class="msg" id="fmsg" role="status"></div>
+  </form>
+
+  <p class="foot">本页只用于毕业论文系统的改进收集，不收集与建议无关的个人信息。<br /><a href="/community">返回社区投放页</a> · <a href="/dashboard">进入看板</a></p>
+</div>
+<script>
+(function () {
+  var form = document.getElementById("feedbackForm");
+  var msg = document.getElementById("fmsg");
+  var btn = document.getElementById("fsubmit");
+  function show(type, text) { msg.className = "msg " + type; msg.textContent = text; }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var message = (document.getElementById("fmessage").value || "").trim();
+    if (message.length < 2) { show("err", "请填写至少 2 个字的建议或意见。"); return; }
+    btn.disabled = true;
+    fetch("/feedback/submit", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: document.getElementById("fname").value,
+        role: document.getElementById("frole").value,
+        rating: document.getElementById("frating").value || null,
+        message: message, contact: document.getElementById("fcontact").value }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { throw new Error((res.d && res.d.error && res.d.error.message) || "提交失败"); }
+        show("ok", "已收到，谢谢你！反馈编号 " + res.d.id + "。");
+        form.reset();
+      })
+      .catch(function (err) { show("err", "提交失败：" + (err.message || err)); })
+      .finally(function () { btn.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+{
+ "docx": "D:\\wood\\论文_轻量化迁移学习驱动的垃圾投放引导系统_草稿.docx",
+ "n_paragraphs": 101,
+ "n_corpus_files": 48,
+ "shingle": 13,
+ "overall_overlap_with_local_corpus": 0.0193,
+ "note": "本地 shingle 重合率不是知网/维普复制比；正式查重必须在学院系统完成。",
+ "n_paragraphs_over_25pct": 2,
+ "top_paragraphs": [
+  {
+   "index": 0,
+   "n_shingles": 80,
+   "max_overlap": 0.4,
+   "best_source": "docs\\archive\\开题报告_md重复副本.md",
+   "text": "Research and Implementation of a Garbage Disposal Guidance System Driven by Lightweight Transfer Learning"
+  },
+  {
+   "index": 7,
+   "n_shingles": 81,
+   "max_overlap": 0.3951,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "Key words: garbage classification; transfer learning; lightweight model; knowledge distillation; sorting line"
+  },
+  {
+   "index": 100,
+   "n_shingles": 109,
+   "max_overlap": 0.2294,
+   "best_source": "docs\\50_测试与性能评估执行手册.md",
+   "text": "阈值扫描覆盖 0.50 至 0.95、步长 0.01，逐点记录复核率与级联准确率，原始结果保存在 artifacts/clf4/tables/T-L12_scene_eval.json。域内测试集在 τ=0.68 时复核率 5.8%、级联准"
+  },
+  {
+   "index": 98,
+   "n_shingles": 108,
+   "max_overlap": 0.213,
+   "best_source": "docs\\00_项目总方案_轻量化系统.md",
+   "text": "识别接口：POST /classify，表单字段 image；返回字段包括 coarse4、fine、decision、dispatch 与 timing。其中 dispatch.action 取 sort 或 temp_zone，sort"
+  },
+  {
+   "index": 15,
+   "n_shingles": 156,
+   "max_overlap": 0.1923,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "国内研究更偏工程实现：申立朝等（2022）设计了基于深度学习的智能垃圾分类系统[22]；沈家城（2023）实现了基于 Java 的垃圾分类管理系统[23]；苏洇如等（2023）构建了基于计算机视觉的垃圾识别分拣系统[24]。这些工作打通了从"
+  },
+  {
+   "index": 46,
+   "n_shingles": 257,
+   "max_overlap": 0.1868,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "轻量化的第一步是选型。为使比较结果可信，本文固定三项条件：同一训练池与同一内容哈希划分、同一两阶段迁移学习协议（先冻结主干训练分类头，再全解冻并以差分学习率精调，配合余弦退火与早停）、同一超参数搜索空间。候选骨干包括 MobileNetV3"
+  },
+  {
+   "index": 88,
+   "n_shingles": 176,
+   "max_overlap": 0.0852,
+   "best_source": "docs\\00_项目总方案_轻量化系统.md",
+   "text": "稳定性由 72 小时长跑给出。测试在 2026-12-14 16:02 启动独立的 lite 服务实例，以每秒 1 次的节拍持续请求 /classify（轮换固定图片集），每 60 s 采样服务进程树的 RSS、虚拟内存、线程数与句柄数，每"
+  },
+  {
+   "index": 8,
+   "n_shingles": 130,
+   "max_overlap": 0.0692,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "生活垃圾分类是城市固废处理的第一道关口。GB/T 19095—2019 将生活垃圾统一划分为可回收物、有害垃圾、厨余垃圾与其他垃圾四类[1]，为分类投放与分类处理提供了统一标准。然而标准统一并不等于判断容易：奶茶杯、沾油纸盒、大骨头、陶瓷碎"
+  },
+  {
+   "index": 16,
+   "n_shingles": 140,
+   "max_overlap": 0.0643,
+   "best_source": "docs\\00_项目总方案_轻量化系统.md",
+   "text": "本文将应用场景限定为中小型垃圾处理厂的分拣流水线，研究目标是设计并实现一套可在厂区工控机上离线运行的垃圾投放引导系统，并满足三项可验收指标：模型体积不超过 10 MB；单张推理 P95 不超过 150 ms；四类分类的域内准确率不低于 96"
+  },
+  {
+   "index": 65,
+   "n_shingles": 103,
+   "max_overlap": 0.0485,
+   "best_source": "docs\\51_轻量化选型与部署.md",
+   "text": "为同时反映上限与泛化性，本文设置两套评测口径：域内测试集（与训练同分布，2,830 张）与换数据集严格未见（garbage12 与 trashnet 中未进入训练池的 5,023 张）。阈值在 0.50 至 0.95 上扫描，在“复核率不超"
+  },
+  {
+   "index": 60,
+   "n_shingles": 133,
+   "max_overlap": 0.0451,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "知识蒸馏以两个随机种子的 EfficientNet-B0 集成作为教师，温度取 4、软标签权重取 0.5，学生为 MobileNetV3-Large[14]。在相同数据划分下，同种子基线的四类准确率为 0.9081，蒸馏后提升到 0.918"
+  },
+  {
+   "index": 14,
+   "n_shingles": 87,
+   "max_overlap": 0.0345,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "近年的工作进一步在不平衡数据、轻量检测与蒸馏结合等方向推进[17-21]。本文的切入点正在于此：不追求新的网络结构，而是把轻量化、迁移学习与不确定性处理组合成一条可复现、可验收的工程路线，并在真实可运行的系统上给出证据。"
+  },
+  {
+   "index": 43,
+   "n_shingles": 180,
+   "max_overlap": 0.0333,
+   "best_source": "docs\\30_人工审核闭环与原型记忆.md",
+   "text": "按第三范式拆分后，主要数据表如表 4-1 所示。review_records 以 sha1 为主键，human_category 与 status 建索引；review_embeddings 以 sha1 为主键并与 review_reco"
+  },
+  {
+   "index": 4,
+   "n_shingles": 391,
+   "max_overlap": 0.0307,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "Garbage sorting is the first gate of municipal solid waste disposal. On the sorting lines of small and medium-sized wast"
+  },
+  {
+   "index": 2,
+   "n_shingles": 297,
+   "max_overlap": 0.0303,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "系统以迁移学习为训练主线：选用 ImageNet 预训练的 MobileNetV3-Large 与 EfficientNet-B0 等轻量骨干，在同一训练池与协议下比较五个候选骨干，以精度、体积、延迟完成选型；采用共享主干加双输出头的多任务"
+  },
+  {
+   "index": 75,
+   "n_shingles": 165,
+   "max_overlap": 0.0303,
+   "best_source": "docs\\55_判别性留出集与开放集评估.md",
+   "text": "这一结果必须连同口径一起解释：候选池中的 accepted 样本都带有四类 auto_label，旧模型在新类留出上的准确率本来就有 0.8218，说明这些样本并不是“旧模型完全没见过的新类”，该指标实质上是“接受候选的四类保持率”，只能检"
+  },
+  {
+   "index": 5,
+   "n_shingles": 745,
+   "max_overlap": 0.0282,
+   "best_source": "docs\\archive\\开题报告_md重复副本.md",
+   "text": "This thesis designs and implements a lightweight garbage disposal guidance system for sorting lines. Transfer learning i"
+  },
+  {
+   "index": 58,
+   "n_shingles": 291,
+   "max_overlap": 0.0241,
+   "best_source": "docs\\29_模型对比实验_GCNetEB3与基线.md",
+   "text": "选型实验在统一训练池、统一两阶段迁移学习协议与统一超参数搜索空间下比较五个候选骨干。综合精度、体积与延迟三项指标，MobileNetV3-Large 与 EfficientNet-B0 进入最终方案：前者作为第一级主模型，FP16 后 8."
+  },
+  {
+   "index": 80,
+   "n_shingles": 213,
+   "max_overlap": 0.0235,
+   "best_source": "docs\\24_变更交接记录.md",
+   "text": "系统在 Windows 11 上开发，训练使用 PyTorch，推理使用 ONNX Runtime 的 CPU 执行器。部署端不需要 GPU 与深度学习框架，只依赖 Python 运行时、ONNX Runtime 与 Flask；数据库为单"
+  },
+  {
+   "index": 22,
+   "n_shingles": 183,
+   "max_overlap": 0.0219,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "MobileNetV3 以深度可分离卷积为基础，结合神经架构搜索得到的结构、SE 注意力与 h-swish 激活[12]，在较小参数量下保持较强特征表达能力；EfficientNet 以复合缩放统一调节深度、宽度与输入分辨率[11]，在同等"
+  },
+  {
+   "index": 92,
+   "n_shingles": 378,
+   "max_overlap": 0.0212,
+   "best_source": "docs\\00_项目总方案_轻量化系统.md",
+   "text": "本文面向中小型垃圾处理厂的分拣流水线，设计并实现了一套轻量化垃圾投放引导系统。主要工作包括五方面。第一，完成了数据治理与评测协议：整理 39,147 张训练池，统一四类与十二细类映射，按内容哈希划分集合，并建立域内与换数据集两套评测口径。第"
+  },
+  {
+   "index": 51,
+   "n_shingles": 97,
+   "max_overlap": 0.0206,
+   "best_source": "docs\\52_自动学习闭环设计.md",
+   "text": "该流程的关键在于把“模型无法判断”从异常情形变成一等状态：临时区不是错误处理分支，而是数据闭环的入口。临时区样本经人工标注后统一入库并可导出为 CSV，作为后续离线模型升级的训练数据；系统本身不执行在线训练，模型升级由人工评估后离线完成。"
+  },
+  {
+   "index": 39,
+   "n_shingles": 199,
+   "max_overlap": 0.0201,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "系统采用四层架构，自下而上依次为数据层、模型层、服务层与应用层。数据层以 SQLite 保存分类记录、人工审核结论、图片内容哈希与原型特征，训练与评测记录以文件形式归档；模型层包含第一级轻量学生模型与第二级复核模型，两者均导出为 ONNX "
+  },
+  {
+   "index": 56,
+   "n_shingles": 113,
+   "max_overlap": 0.0177,
+   "best_source": "docs\\archive\\开题报告_md重复副本.md",
+   "text": "实验数据为本文整理的训练池，共 39,147 张，按图片内容哈希分组划分训练集 30,088 张、验证集 6,229 张、测试集 2,830 张，划分时保持各类比例稳定，并保证近似重复图片不跨集合。四类标注依据 GB/T 19095—201"
+  },
+  {
+   "index": 1,
+   "n_shingles": 135,
+   "max_overlap": 0.0148,
+   "best_source": "docs\\57_答辩后修改清单.md",
+   "text": "垃圾分类是城市固废处理的第一道关口。在中小型垃圾处理厂的分拣流水线上，垃圾逐份经过传送带，目前仍以人工目视判断四大类，存在标准不一、易疲劳、难统计的问题；而现有深度学习方案多为数十兆字节的大模型，依赖 GPU 或云端，厂区工控机难以承载，图"
+  },
+  {
+   "index": 9,
+   "n_shingles": 142,
+   "max_overlap": 0.0141,
+   "best_source": "docs\\57_答辩后修改清单.md",
+   "text": "在中小型垃圾处理厂的分拣流水线上，垃圾由传送带逐份经过，目前主要依靠人工目视判断类别并分拣。人工方式存在三个现实问题：一是判断标准依赖个人经验，不同班次、不同人员之间难以保持一致；二是分拣线节拍快、工作重复，长时间作业容易疲劳，错分率随时间"
+  },
+  {
+   "index": 28,
+   "n_shingles": 145,
+   "max_overlap": 0.0138,
+   "best_source": "docs\\57_答辩后修改清单.md",
+   "text": "系统部署在中小型垃圾处理厂的分拣流水线上。垃圾由传送带逐份经过摄像头，系统对每一份垃圾给出四类判断，并把分拣指令下发给分拣装置；装置据此把垃圾送入对应的可回收物、有害垃圾、厨余垃圾或其他垃圾料斗。当系统对某一份垃圾没有把握时，指令为“送入临"
+  },
+  {
+   "index": 84,
+   "n_shingles": 150,
+   "max_overlap": 0.0133,
+   "best_source": "docs\\52_自动学习闭环设计.md",
+   "text": "审核模块保存模型预测、人工确认类别、审核员与备注，并以图片内容哈希作为幂等键，重复提交不会产生重复记录。人工确认后，系统写入原型特征，使相同或高度相似的图片在后续识别中直接复用人工结论（原型记忆热加载）。临时区样本可通过接口导出为 CSV，"
+  },
+  {
+   "index": 24,
+   "n_shingles": 151,
+   "max_overlap": 0.0132,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "知识蒸馏让小模型同时拟合真实标签与教师模型的输出分布[14]。教师输出的软标签包含类别之间的相似性信息（例如某张图是纸张，但与纸板也有一定相似度），这种信息在硬标签中不存在。训练时按温度 T 软化双方分布，学生损失为软标签散度与硬标签交叉熵"
+  },
+  {
+   "index": 21,
+   "n_shingles": 170,
+   "max_overlap": 0.0118,
+   "best_source": "开题报告_轻量化迁移学习驱动的垃圾投放引导系统.md",
+   "text": "迁移学习把在大规模数据上学到的通用特征迁移到目标任务[10]。本文以 ImageNet 预训练权重为起点，采用两阶段微调：第一阶段冻结主干，只训练新初始化的分类头，使随机初始化的头部先收敛、避免大梯度破坏预训练特征；第二阶段解冻全部参数，以"
+  }
+ ]
+}

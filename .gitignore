@@ -16,6 +16,12 @@ artifacts/clf4/logs/
 # 人工审核库（含用户上传图与 SQLite，绝不入库）
 artifacts/review/
 
+# 分享配置与本地凭据（访问口令/会话密钥/反馈，不入库）
+configs/share.local.json
+artifacts/auth/
+artifacts/feedback/
+artifacts/share/
+
 # 本地冒烟目录
 .clf4_smoke/
 
