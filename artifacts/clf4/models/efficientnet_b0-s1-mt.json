@@ -1,0 +1,12 @@
+{
+  "onnx": "D:\\wood\\artifacts\\clf4\\models\\efficientnet_b0-s1-mt.onnx",
+  "size_mb": 15.361,
+  "delta_max": 6.031990051269531e-05,
+  "dynamic_batch": true,
+  "outputs": [
+    "logits_coarse",
+    "logits_fine",
+    "embedding"
+  ],
+  "status": "ok"
+}

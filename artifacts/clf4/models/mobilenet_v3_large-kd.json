@@ -1,0 +1,12 @@
+{
+  "onnx": "artifacts\\clf4\\models\\mobilenet_v3_large-kd.onnx",
+  "size_mb": 16.101,
+  "delta_max": 3.993511199951172e-06,
+  "dynamic_batch": true,
+  "outputs": [
+    "logits_coarse",
+    "logits_fine",
+    "embedding"
+  ],
+  "status": "ok"
+}
